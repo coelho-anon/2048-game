@@ -310,7 +310,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();devShortcutCount++;
   if(devShortcutCount>=5){devShortcutCount=0;score=1;combo=0;updateUI(true);startGameOver()}
  }else devShortcutCount=0;
-});document.getElementById('playAgain').addEventListener('click',()=>{if(confirm('Começar uma nova partida?'))init()});
+});document.getElementById('playAgain').addEventListener('click',init);
 document.getElementById('submitScore').addEventListener('click',submitCurrentScore);
 document.getElementById('playerNickname').addEventListener('keydown',e=>{if(e.key==='Enter')submitCurrentScore()});document.getElementById('playerNickname').addEventListener('input',renderGameOverRanking);
 document.getElementById('ranking').addEventListener('click',()=>{loadRanking();rankingOverlay.classList.add('open')});
