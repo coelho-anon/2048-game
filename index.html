@@ -67,7 +67,7 @@ function shake(hard){stage.classList.remove('shake','hard');void stage.offsetWid
 function snapshot(){history.push({grid:clone(grid),score,combo,turn,debris:clone(debris)});if(history.length>30)history.shift()}
 function move(dir){
  if(busy||overlay.classList.contains('open'))return;
- const before=clone(grid),next=empty(),merged=[],events=[],moved=false;let gained=0;
+ const before=clone(grid),next=empty(),merged=[],events=[];let moved=false,gained=0;
  const lines=[];
  for(let i=0;i<N;i++){const line=[];for(let j=0;j<N;j++){let r,c;if(dir==='left'){r=i;c=j}else if(dir==='right'){r=i;c=N-1-j}else if(dir==='up'){r=j;c=i}else{r=N-1-j;c=i}line.push({r,c,v:grid[r][c]})}lines.push(line)}
  lines.forEach(line=>{const vals=line.filter(x=>x.v);let out=[],k=0;while(k<vals.length){const a=vals[k],b=vals[k+1];if(b&&a.v===b.v){out.push({v:a.v*2,from:[a,b],merged:true});gained+=a.v*2;events.push({a,b,value:a.v*2});k+=2}else{out.push({v:a.v,from:[a],merged:false});k++}}
