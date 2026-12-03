@@ -90,7 +90,7 @@ function move(dir){
  const lines=[];
  for(let i=0;i<N;i++){const line=[];for(let j=0;j<N;j++){let r,c;if(dir==='left'){r=i;c=j}else if(dir==='right'){r=i;c=N-1-j}else if(dir==='up'){r=j;c=i}else{r=N-1-j;c=i}line.push({r,c,v:grid[r][c]})}lines.push(line)}
  lines.forEach(line=>{const vals=line.filter(x=>x.v);let out=[],k=0;while(k<vals.length){const a=vals[k],b=vals[k+1];if(b&&a.v===b.v){out.push({v:a.v*2,from:[a,b],merged:true});gained+=a.v*2;events.push({a,b,value:a.v*2});k+=2}else{out.push({v:a.v,from:[a],merged:false});k++}}
- out.forEach((item,index)=>{const dest=line[index];next[dest.r][dest.c]=item.v;item.from.forEach((src,sourceIndex)=>{if(src.r!==dest.r||src.c!==dest.c)moved=true;if(sourceIndex===0)tileMoves.push({from:[src.r,src.c],to:[dest.r,dest.c]})});if(item.merged)merged.push([dest.r,dest.c])})});
+ out.forEach((item,index)=>{const dest=line[index];next[dest.r][dest.c]=item.v;item.from.forEach(src=>{if(src.r!==dest.r||src.c!==dest.c)moved=true});const movingSource=item.from.find(src=>src.r!==dest.r||src.c!==dest.c)||item.from[0];tileMoves.push({from:[movingSource.r,movingSource.c],to:[dest.r,dest.c]});if(item.merged)merged.push([dest.r,dest.c])})});
  if(!moved){statusEl.textContent='SEM MOVIMENTO';return}
  snapshot();grid=next;score+=gained;turn++;
  const hadMerge=events.length>0;combo=hadMerge?combo+1:0;
