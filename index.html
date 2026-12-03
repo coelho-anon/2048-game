@@ -76,7 +76,7 @@ function animateTileMoves(moves,dir){
  const stretch=dir==='left'||dir==='right'?[1.16,.88]:[.88,1.16];
  tile.animate([
  {transform:`translate(${dx}px,${dy}px) scale(${stretch[0]},${stretch[1]})`,filter:'brightness(1.25)'},
- {transform:`translate(${dx*.72}px,${dy*.72}px) scale(${stretch[0]*.96},${stretch[1]*.96)}`},
+ {transform:`translate(${dx*.72}px,${dy*.72}px) scale(${stretch[0]*.96},${stretch[1]*.96})`},
  {transform:'translate(0,0) scale(.96,1.04)'},
  {transform:'translate(0,0) scale(1,1)',filter:'brightness(1)'}
  ],{duration:440,easing:'cubic-bezier(.16,1,.3,1)'}).onfinish=()=>tile.classList.remove('sliding');
