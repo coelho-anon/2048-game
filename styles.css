@@ -1817,3 +1817,52 @@ header {
   .cell.match-active,
   .cell.match-active:before { animation: none !important; }
 }
+
+
+/* Bordas em chanfro: brilho vindo do alto/esquerda e sombra embaixo/direita.
+   O contorno externo fica fino; o relevo cria a leitura de botão sem moldura grossa. */
+.tile {
+  border: 1px solid #ffffff55;
+  box-shadow:
+    0 4px 0 #0006,
+    0 7px 12px #0004,
+    inset 2px 2px 0 #ffffffa8,
+    inset -2px -2px 0 #00000042,
+    inset 1px -1px 0 #ffffff20;
+}
+
+/* A vibração desloca a peça, mas não gira nem altera sua escala.
+   O impacto do merge fica apenas no brilho: nada pode deixar a peça achatada. */
+@keyframes neighborJolt {
+  0%, 8%, 100% { translate: 0 0; }
+  9% { translate: -1px 1px; }
+  11% { translate: 1px -1px; }
+  13% { translate: -1px -1px; }
+  15% { translate: 1px 1px; }
+  17% { translate: 0 0; }
+  38% { translate: 0 0; }
+  39% { translate: 1px 0; }
+  41% { translate: -1px -1px; }
+  43% { translate: 1px 1px; }
+  45% { translate: 0 0; }
+  71% { translate: 0 0; }
+  72% { translate: -1px -1px; }
+  74% { translate: 1px 1px; }
+  76% { translate: 0 0; }
+}
+@keyframes mergeImpact1 {
+  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  38% { box-shadow: 0 4px 0 #0006, 0 0 0 3px #7cf7dc88, 0 0 16px #7cf7dc88, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+}
+@keyframes mergeImpact2 {
+  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  35% { box-shadow: 0 4px 0 #0006, 0 0 0 4px #36eaffaa, 0 0 20px #36eaff88, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+}
+@keyframes mergeImpact3 {
+  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  32% { box-shadow: 0 4px 0 #0006, 0 0 0 5px #7771ff, 0 0 24px #368dff99, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+}
+@keyframes mergeImpact4 {
+  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  28% { box-shadow: 0 4px 0 #0006, 0 0 0 6px #ffe27a, 0 0 30px #ffe27aaa, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+}
