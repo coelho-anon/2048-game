@@ -15,7 +15,9 @@
   ).matches;
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
-  const renderScale = mobilePerformance ? 1 : Math.min(devicePixelRatio || 1, 2);
+  const renderScale = mobilePerformance
+    ? 1
+    : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
     lastScoreFrame = 0,
@@ -385,70 +387,117 @@
       ? Math.min(2, Math.max(0.25, (ts - lastFxFrame) / 16.667))
       : 1;
     lastFxFrame = ts;
-    const w = stage.clientWidth, h = stage.clientHeight;
+    const w = stage.clientWidth,
+      h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
     if (!ambientParticles.length) {
       const count = mobilePerformance ? 10 : 20;
       for (let i = 0; i < count; i++)
-        ambientParticles.push({ x: Math.random()*w, y: Math.random()*h,
-          r: 0.6+Math.random()*1.4, a: 0.12+Math.random()*0.28 });
+        ambientParticles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.6 + Math.random() * 1.4,
+          a: 0.12 + Math.random() * 0.28,
+        });
     }
     ctx.fillStyle = "#a7ffe9";
-    ambientParticles.forEach(p => {
+    ambientParticles.forEach((p) => {
       ctx.globalAlpha = p.a;
-      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
     });
     ctx.globalAlpha = 1;
-    debris.forEach(d => {
-      ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(d.rot);
-      ctx.globalAlpha = 0.25+0.45*(d.life/2); ctx.fillStyle=d.color;
-      ctx.fillRect(-d.size/2,-d.size/2,d.size,d.size); ctx.restore();
+    debris.forEach((d) => {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.globalAlpha = 0.25 + 0.45 * (d.life / 2);
+      ctx.fillStyle = d.color;
+      ctx.fillRect(-d.size / 2, -d.size / 2, d.size, d.size);
+      ctx.restore();
     });
-    for(let i=shards.length-1;i>=0;i--){
-      const p=shards[i];
-      p.x+=p.vx*frameScale; p.y+=p.vy*frameScale;
-      p.vx*=Math.pow(0.986,frameScale);
-      p.vy=p.vy*Math.pow(0.986,frameScale)+p.gravity*frameScale;
-      p.rot+=p.spin*frameScale; p.life-=frameScale;
-      if(p.life<=0){shards.splice(i,1);continue;}
-      const sprite=getShardSprite(p.shape,p.color,p.size);
-      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
-      ctx.globalAlpha=Math.max(0,p.life/p.max);
-      ctx.drawImage(sprite,-sprite.width/2,-sprite.height/2);ctx.restore();
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const p = shards[i];
+      p.x += p.vx * frameScale;
+      p.y += p.vy * frameScale;
+      p.vx *= Math.pow(0.986, frameScale);
+      p.vy = p.vy * Math.pow(0.986, frameScale) + p.gravity * frameScale;
+      p.rot += p.spin * frameScale;
+      p.life -= frameScale;
+      if (p.life <= 0) {
+        shards.splice(i, 1);
+        continue;
+      }
+      const sprite = getShardSprite(p.shape, p.color, p.size);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+      ctx.restore();
     }
-    for(let i=particles.length-1;i>=0;i--){
-      const p=particles[i];
-      p.x+=p.vx*frameScale;p.y+=p.vy*frameScale;
-      p.vx*=Math.pow(p.drag,frameScale);
-      p.vy=p.vy*Math.pow(p.drag,frameScale)+p.gravity*frameScale;
-      p.life-=frameScale;
-      if(p.life<=0){particles.splice(i,1);continue;}
-      ctx.globalAlpha=Math.max(0,p.life/p.max);
-      ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * frameScale;
+      p.y += p.vy * frameScale;
+      p.vx *= Math.pow(p.drag, frameScale);
+      p.vy = p.vy * Math.pow(p.drag, frameScale) + p.gravity * frameScale;
+      p.life -= frameScale;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, p.size, p.size);
     }
-    for(let i=floats.length-1;i>=0;i--){
-      const f=floats[i];f.y-=0.8*frameScale;f.life-=frameScale;
-      if(f.life<=0){floats.splice(i,1);continue;}
-      ctx.globalAlpha=Math.min(1,f.life/20);
-      ctx.fillStyle="#7cf7dc";ctx.font="bold 16px DM Mono";
-      ctx.textAlign="center";ctx.fillText(f.text,f.x,f.y);
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y -= 0.8 * frameScale;
+      f.life -= frameScale;
+      if (f.life <= 0) {
+        floats.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.min(1, f.life / 20);
+      ctx.fillStyle = "#7cf7dc";
+      ctx.font = "bold 16px DM Mono";
+      ctx.textAlign = "center";
+      ctx.fillText(f.text, f.x, f.y);
     }
-    ctx.globalAlpha=1;
-    if(shards.length||particles.length||floats.length)ensureFXAnimation();
+    ctx.globalAlpha = 1;
+    if (shards.length || particles.length || floats.length) ensureFXAnimation();
   }
   // O brilho dos fragmentos é rasterizado uma vez e reutilizado durante a animação.
-  function getShardSprite(shape,color,size){
-    const px=Math.max(4,Math.round(size)),key=shape+":"+color+":"+px;
-    if(shardSpriteCache.has(key))return shardSpriteCache.get(key);
-    const side=Math.ceil(px*3.2+14),sprite=document.createElement("canvas");
-    sprite.width=side;sprite.height=side;
-    const g=sprite.getContext("2d");g.translate(side/2,side/2);
-    g.shadowBlur=color==="#ffffff"?12:5;g.shadowColor=color;g.fillStyle=color;
+  function getShardSprite(shape, color, size) {
+    const px = Math.max(4, Math.round(size)),
+      key = shape + ":" + color + ":" + px;
+    if (shardSpriteCache.has(key)) return shardSpriteCache.get(key);
+    const side = Math.ceil(px * 3.2 + 14),
+      sprite = document.createElement("canvas");
+    sprite.width = side;
+    sprite.height = side;
+    const g = sprite.getContext("2d");
+    g.translate(side / 2, side / 2);
+    g.shadowBlur = color === "#ffffff" ? 12 : 5;
+    g.shadowColor = color;
+    g.fillStyle = color;
     g.beginPath();
-    if(shape===0){g.moveTo(-px,0);g.lineTo(px*.7,-px*.55);g.lineTo(px*.35,px);g.closePath();}
-    else if(shape===1){g.moveTo(-px*.7,-px*.6);g.lineTo(px,-px*.25);g.lineTo(px*.2,px*.8);g.closePath();}
-    else g.rect(-px*.55,-px*.55,px*1.1,px*1.1);
-    g.fill();shardSpriteCache.set(key,sprite);return sprite;
+    if (shape === 0) {
+      g.moveTo(-px, 0);
+      g.lineTo(px * 0.7, -px * 0.55);
+      g.lineTo(px * 0.35, px);
+      g.closePath();
+    } else if (shape === 1) {
+      g.moveTo(-px * 0.7, -px * 0.6);
+      g.lineTo(px, -px * 0.25);
+      g.lineTo(px * 0.2, px * 0.8);
+      g.closePath();
+    } else g.rect(-px * 0.55, -px * 0.55, px * 1.1, px * 1.1);
+    g.fill();
+    shardSpriteCache.set(key, sprite);
+    return sprite;
   }
   // Feedback visual e bônus das sequências de combinações.
   function showCombo() {
@@ -546,7 +595,9 @@
   function drawScoreFlights(ts = 0) {
     scoreFlightFrame = 0;
     if (document.hidden) return;
-    const elapsed = lastScoreFrame ? Math.min(50, Math.max(1, ts-lastScoreFrame)) : 16.667;
+    const elapsed = lastScoreFrame
+      ? Math.min(50, Math.max(1, ts - lastScoreFrame))
+      : 16.667;
     const step = elapsed / 16.667;
     lastScoreFrame = ts;
     const w = innerWidth,
@@ -562,73 +613,121 @@
     }
     scoreCtx.clearRect(0, 0, w, h);
     const now = performance.now();
-    for (let i=scoreFlights.length-1;i>=0;i--) {
-      const p=scoreFlights[i];
-      p.age+=elapsed;p.life-=elapsed;
-      if(p.life<=0){scoreFlights.splice(i,1);continue;}
+    for (let i = scoreFlights.length - 1; i >= 0; i--) {
+      const p = scoreFlights[i];
+      p.age += elapsed;
+      p.life -= elapsed;
+      if (p.life <= 0) {
+        scoreFlights.splice(i, 1);
+        continue;
+      }
       if (p.age < p.burstFor) {
-        p.x += p.vx*step;
-        p.y += p.vy*step;
-        p.vx *= Math.pow(0.965,step);
-        p.vy *= Math.pow(0.965,step);
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.vx *= Math.pow(0.965, step);
+        p.vy *= Math.pow(0.965, step);
       } else {
         const dx = p.tx - p.x,
           dy = p.ty - p.y,
           dist = Math.max(1, Math.hypot(dx, dy)),
           acc = 0.85;
-        p.vx += ((dx/dist)*acc+(Math.random()-0.5)*0.7)*step;
-        p.vy += ((dy/dist)*acc+(Math.random()-0.5)*0.7)*step;
+        p.vx += ((dx / dist) * acc + (Math.random() - 0.5) * 0.7) * step;
+        p.vy += ((dy / dist) * acc + (Math.random() - 0.5) * 0.7) * step;
         const speed = Math.hypot(p.vx, p.vy),
           max = 15;
         if (speed > max) {
           p.vx = (p.vx / speed) * max;
           p.vy = (p.vy / speed) * max;
         }
-        p.x += p.vx*step;
-        p.y += p.vy*step;
+        p.x += p.vx * step;
+        p.y += p.vy * step;
       }
-      p.rot += p.spin*step;
-      if(!scoreFlightSprite){
-        scoreFlightSprite=document.createElement("canvas");
-        scoreFlightSprite.width=52;scoreFlightSprite.height=56;
-        const g=scoreFlightSprite.getContext("2d");g.translate(26,28);
-        g.shadowBlur=24;g.shadowColor="#7cf7dc";g.fillStyle="#eaffff";
-        g.beginPath();g.moveTo(0,-18);g.lineTo(12,12);g.lineTo(-12,8);
-        g.closePath();g.fill();g.strokeStyle="#7cf7dc";g.lineWidth=1;g.stroke();
+      p.rot += p.spin * step;
+      if (!scoreFlightSprite) {
+        scoreFlightSprite = document.createElement("canvas");
+        scoreFlightSprite.width = 52;
+        scoreFlightSprite.height = 56;
+        const g = scoreFlightSprite.getContext("2d");
+        g.translate(26, 28);
+        g.shadowBlur = 24;
+        g.shadowColor = "#7cf7dc";
+        g.fillStyle = "#eaffff";
+        g.beginPath();
+        g.moveTo(0, -18);
+        g.lineTo(12, 12);
+        g.lineTo(-12, 8);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = "#7cf7dc";
+        g.lineWidth = 1;
+        g.stroke();
       }
-      const fade=Math.min(1,p.life/230);
+      const fade = Math.min(1, p.life / 230);
       scoreCtx.save();
-      scoreCtx.globalAlpha=fade*(0.78+0.22*Math.sin(now*0.004+p.phase));
-      scoreCtx.translate(p.x,p.y);scoreCtx.rotate(p.rot);
-      const size=p.size*2.15;
-      scoreCtx.drawImage(scoreFlightSprite,-size/2,-size/2,size,size);
+      scoreCtx.globalAlpha =
+        fade * (0.78 + 0.22 * Math.sin(now * 0.004 + p.phase));
+      scoreCtx.translate(p.x, p.y);
+      scoreCtx.rotate(p.rot);
+      const size = p.size * 2.15;
+      scoreCtx.drawImage(scoreFlightSprite, -size / 2, -size / 2, size, size);
       scoreCtx.restore();
     }
     if (scoreFlights.length && !document.hidden)
       scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Cenário cyberpunk: chuva digital, circuitos e eventos de fundo.
-  function drawSpaceGrid(w,h,dpr){
-    const width=Math.round(w*dpr),height=Math.round(h*dpr);
-    if(spaceGridCanvas&&width===spaceGridWidth&&height===spaceGridHeight&&dpr===spaceGridDpr)return;
-    spaceGridCanvas=document.createElement("canvas");spaceGridCanvas.width=width;spaceGridCanvas.height=height;
-    spaceGridWidth=width;spaceGridHeight=height;spaceGridDpr=dpr;
-    const g=spaceGridCanvas.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
-    g.globalAlpha=.22;g.strokeStyle="#00d9ff";g.lineWidth=1;
-    const horizon=h*.58;
-    for(let i=mobilePerformance?-7:-12;i<=(mobilePerformance?7:12);i++){
-      g.beginPath();g.moveTo(w/2+i*9,horizon);g.lineTo(w/2+i*w*.12,h);g.stroke();
+  function drawSpaceGrid(w, h, dpr) {
+    const width = Math.round(w * dpr),
+      height = Math.round(h * dpr);
+    if (
+      spaceGridCanvas &&
+      width === spaceGridWidth &&
+      height === spaceGridHeight &&
+      dpr === spaceGridDpr
+    )
+      return;
+    spaceGridCanvas = document.createElement("canvas");
+    spaceGridCanvas.width = width;
+    spaceGridCanvas.height = height;
+    spaceGridWidth = width;
+    spaceGridHeight = height;
+    spaceGridDpr = dpr;
+    const g = spaceGridCanvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.globalAlpha = 0.22;
+    g.strokeStyle = "#00d9ff";
+    g.lineWidth = 1;
+    const horizon = h * 0.58;
+    for (
+      let i = mobilePerformance ? -7 : -12;
+      i <= (mobilePerformance ? 7 : 12);
+      i++
+    ) {
+      g.beginPath();
+      g.moveTo(w / 2 + i * 9, horizon);
+      g.lineTo(w / 2 + i * w * 0.12, h);
+      g.stroke();
     }
-    const rows=mobilePerformance?8:13;
-    for(let j=0;j<rows;j++){const t=j/(rows-1),y=horizon+(h-horizon)*t*t;
-      g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+    const rows = mobilePerformance ? 8 : 13;
+    for (let j = 0; j < rows; j++) {
+      const t = j / (rows - 1),
+        y = horizon + (h - horizon) * t * t;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.stroke();
+    }
   }
   function drawSpace(ts = 0) {
     if (document.hidden) return;
-    const delta=lastSpaceFrame?Math.min(50,Math.max(1,ts-lastSpaceFrame)):16.667;
-    const step=delta/16.667;
-    lastSpaceFrame=ts;
-    const w=innerWidth,h=innerHeight,dpr=renderScale;
+    const delta = lastSpaceFrame
+      ? Math.min(50, Math.max(1, ts - lastSpaceFrame))
+      : 16.667;
+    const step = delta / 16.667;
+    lastSpaceFrame = ts;
+    const w = innerWidth,
+      h = innerHeight,
+      dpr = renderScale;
     if (
       spaceCanvas.width !== Math.round(w * dpr) ||
       spaceCanvas.height !== Math.round(h * dpr)
@@ -654,10 +753,11 @@
         }),
       );
     }
-    const now=performance.now(),surge=now<surgeUntil;
-    drawSpaceGrid(w,h,dpr);
-    spaceCtx.clearRect(0,0,w,h);
-    spaceCtx.drawImage(spaceGridCanvas,0,0,w,h);
+    const now = performance.now(),
+      surge = now < surgeUntil;
+    drawSpaceGrid(w, h, dpr);
+    spaceCtx.clearRect(0, 0, w, h);
+    spaceCtx.drawImage(spaceGridCanvas, 0, 0, w, h);
     codeRain.forEach((col, i) => {
       col.y += col.speed * (surge ? 1.25 : 0.32) * (h / 900) * step;
       if (col.y - col.length * 0.025 > 1.1) {
