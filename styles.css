@@ -1982,3 +1982,33 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .boot-loader:before, .boot-loader:after, .boot-tile, .boot-progress i { animation-duration: 8s; }
 }
+
+
+/* Merge estável: nenhum efeito visual pode alterar a geometria do tile.
+   O impacto fica restrito ao brilho; deslocamento é controlado pelo wrapper. */
+.tile.merge-impact {
+  animation: mergeGlow .34s ease-out !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  transition: none !important;
+}
+@keyframes mergeGlow {
+  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  42% { box-shadow: 0 4px 0 #0006, 0 0 0 4px #7cf7dcbb, 0 0 22px #36eaffaa, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+}
+
+/* Em telas touch, os brilhos permanecem, mas os pulsos contínuos mais caros
+   são estáticos. A energia volta a animar no impacto do merge. */
+@media (pointer: coarse) {
+  .tile.neighbor-electric,
+  .tile.neighbor-electric:after,
+  .cell.match-active,
+  .cell.match-active:before {
+    animation: none !important;
+  }
+  .tile.neighbor-electric {
+    translate: none !important;
+    rotate: none !important;
+  }
+}
