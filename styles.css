@@ -2480,3 +2480,60 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric:not(.merge-impact):before { animation:none !important; opacity:0 !important; }
 }
+
+
+/* Merge impact: a compact gravitational kick on adjacent tiles, followed by
+   a celestial level-up column surrounding the newly created tile. */
+.tile.gravity-neighbor {
+  animation: mergeGravityKick .34s cubic-bezier(.2,.8,.25,1) both !important;
+}
+@keyframes mergeGravityKick {
+  0% { translate: 0 0; box-shadow: 0 3px 0 #080d20, 0 5px 9px #0007, inset 0 1px 0 #ffffff45; }
+  28% { translate: 0 -3px; box-shadow: 0 0 0 2px #fff8, 0 0 17px #75eaff9c, 0 3px 0 #080d20; }
+  62% { translate: 0 1px; }
+  100% { translate: 0 0; }
+}
+.tile.merge-impact { overflow: visible !important; }
+.merge-level-aura {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  inset: -72% -48%;
+  border-radius: 50%;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse at 50% 76%, #fffbdc 0%, #fff2a8a8 13%, #ffe78b55 31%, transparent 66%),
+    linear-gradient(to top, transparent 7%, #fff4bd18 28%, #fff5c766 53%, #ffffffa8 68%, transparent 100%);
+  filter: blur(7px);
+  transform: scale(.72);
+  animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
+}
+.merge-level-aura:before,
+.merge-level-aura:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  width: 42%;
+  height: 92%;
+  transform: translateX(-50%);
+  background: linear-gradient(to top, #fff8c9a8, #fff1a044 38%, transparent 100%);
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+}
+.merge-level-aura:after {
+  width: 76%;
+  opacity: .55;
+  filter: blur(8px);
+}
+.tile.merge-impact > .tile-label { position: relative; z-index: 2; }
+@keyframes celestialLevelUp {
+  0% { opacity: 0; transform: translateY(17%) scale(.65); }
+  18% { opacity: .95; transform: translateY(0) scale(1.05); }
+  48% { opacity: .78; transform: translateY(-4%) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-19%) scale(1.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.gravity-neighbor { animation: none !important; }
+  .merge-level-aura { animation: none !important; opacity: 0 !important; }
+}
