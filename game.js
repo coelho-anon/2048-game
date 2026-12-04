@@ -552,22 +552,22 @@
         dy = fr.top - to.top;
       if (Math.abs(dx) + Math.abs(dy) < 1) return;
       tile.classList.add("sliding");
-      const stretch =
-        dir === "left" || dir === "right" ? [1.48, 0.68] : [0.68, 1.48];
+      // O movimento altera somente a posição. Escala aqui fazia as peças
+      // parecerem achatadas enquanto o estado neighbor-electric estava ativo.
       const motion = tile.animate(
         [
           {
-            transform: `translate(${dx}px,${dy}px) scale(${stretch[0]},${stretch[1]})`,
+            transform: `translate(${dx}px,${dy}px)`,
             filter: "brightness(1.25)",
           },
           {
-            transform: `translate(${dx * 0.58}px,${dy * 0.58}px) scale(${stretch[0] * 0.92},${stretch[1] * 0.92})`,
+            transform: `translate(${dx * 0.58}px,${dy * 0.58}px)`,
           },
           {
-            transform: "translate(0,0) scale(1.08,.92)",
+            transform: "translate(0,0)",
           },
           {
-            transform: "translate(0,0) scale(1,1)",
+            transform: "translate(0,0)",
             filter: "brightness(1)",
           },
         ],
@@ -1412,8 +1412,39 @@
       drawSpace();
     }
   });
-  init();
-  resizeCanvas();
-  ensureFXAnimation();
-  drawSpace();
+  // A partida só fica interativa depois de fontes, imagens e primeiro frame estarem prontos.
+  async function bootGame() {
+    const loader = document.getElementById("bootLoader");
+    const startedAt = performance.now();
+    const minDisplayTime = 1050;
+    const imagesReady = Promise.all(
+      [...document.images].map((img) => {
+        if (img.complete) return Promise.resolve();
+        if (img.decode) return img.decode().catch(() => {});
+        return new Promise((resolve) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      }),
+    );
+    try {
+      await Promise.all([document.fonts.ready, imagesReady]);
+      resizeCanvas();
+      drawSpace();
+      init();
+      ensureFXAnimation();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const remaining = minDisplayTime - (performance.now() - startedAt);
+      if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    } catch (error) {
+      console.error("Falha na preparação inicial:", error);
+      init();
+      resizeCanvas();
+      drawSpace();
+    } finally {
+      loader.classList.add("is-leaving");
+      window.setTimeout(() => loader.remove(), 420);
+    }
+  }
+  bootGame();
 })();
