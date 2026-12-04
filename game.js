@@ -47,7 +47,6 @@
     best,
     combo,
     history = [],
-    debris = [],
     shards = [],
     particles = [],
     floats = [],
@@ -609,8 +608,7 @@
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
     if (busy || overlay.classList.contains("open")) return;
-    const before = clone(grid),
-      next = empty(),
+    const next = empty(),
       merged = [],
       events = [],
       tileMoves = [];
