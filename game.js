@@ -193,9 +193,17 @@
             c < N - 1 ? grid[r][c + 1] : 0,
           ];
           if (neighbors.includes(v)) tile.classList.add("neighbor-electric");
+          const nearMerge = mergeCells.some((p) =>
+            Math.abs(p.r - r) + Math.abs(p.c - c) === 1
+          );
+          if (nearMerge) tile.classList.add("gravity-neighbor");
           if (merge) {
             tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
             if (merge.critical) tile.classList.add("critical-merge");
+            const levelAura = document.createElement("span");
+            levelAura.className = "merge-level-aura";
+            levelAura.setAttribute("aria-hidden", "true");
+            tile.appendChild(levelAura);
           }
           motionLayer.appendChild(tile);
           cell.appendChild(motionLayer);
