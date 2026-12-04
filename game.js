@@ -385,7 +385,6 @@
       ? Math.min(2, Math.max(0.25, (ts - lastFxFrame) / 16.667))
       : 1;
     lastFxFrame = ts;
-    resizeCanvas();
     const w = stage.clientWidth, h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
     if (!ambientParticles.length) {
@@ -541,6 +540,7 @@
         });
       }
     });
+    ensureFXAnimation();
   }
   // Animações em canvas fora do tabuleiro.
   function drawScoreFlights(ts = 0) {
@@ -624,10 +624,7 @@
       g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
   }
   function drawSpace(ts = 0) {
-    if (document.hidden) {
-      requestAnimationFrame(drawSpace);
-      return;
-    }
+    if (document.hidden) return;
     const delta=lastSpaceFrame?Math.min(50,Math.max(1,ts-lastSpaceFrame)):16.667;
     const step=delta/16.667;
     lastSpaceFrame=ts;
@@ -1545,6 +1542,11 @@
   document.addEventListener("pointercancel", () => {
     start = null;
   });
+  const stageResizeObserver = new ResizeObserver(() => {
+    resizeCanvas();
+    ensureFXAnimation();
+  });
+  stageResizeObserver.observe(stage);
   window.addEventListener("resize", () => {
     resizeCanvas();
     spaceGridWidth = 0;
