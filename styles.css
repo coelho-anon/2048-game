@@ -2615,3 +2615,22 @@ header {
     opacity: 0 !important;
   }
 }
+
+
+/* Final override: matching tiles stay truly flat; no colored pseudo-gradient. */
+.tile.neighbor-electric {
+  background-image: none !important;
+}
+.tile.neighbor-electric:after {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: rgba(255,255,255,.72) !important;
+  box-shadow:
+    0 0 7px rgba(255,255,255,.48),
+    0 0 14px rgba(255,255,255,.2),
+    inset 0 0 7px rgba(255,255,255,.16) !important;
+}
+.tile.neighbor-electric:not(.merge-impact):before {
+  background: transparent !important;
+  background-image: none !important;
+}
