@@ -1,0 +1,87 @@
+name: Game runtime checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "game.js"
+      - ".github/workflows/runtime-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Check desktop and mobile gameplay
+        run: |
+          node <<'NODE'
+          const path = require('node:path');
+          const { chromium } = require('playwright');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            try {
+              for (const test of [
+                { name: 'desktop', viewport: { width: 1440, height: 1000 }, mobile: false },
+                { name: 'mobile', viewport: { width: 390, height: 844 }, mobile: true }
+              ]) {
+                const page = await browser.newPage({
+                  viewport: test.viewport,
+                  deviceScaleFactor: test.mobile ? 2 : 1,
+                  isMobile: test.mobile,
+                  hasTouch: test.mobile
+                });
+                const errors = [];
+                page.on('pageerror', error => errors.push(error.message));
+                await page.goto('file://' + path.resolve('index.html'), {
+                  waitUntil: 'domcontentloaded'
+                });
+                await page.waitForSelector('#board .tile', { timeout: 15000 });
+                if (await page.locator('#board .cell').count() !== 16) {
+                  throw new Error(test.name + ': tabuleiro não contém 16 células.');
+                }
+
+                for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+                  await page.keyboard.press(key);
+                  await page.waitForTimeout(480);
+                }
+
+                if (test.mobile) {
+                  await page.dispatchEvent('body', 'pointerdown', {
+                    pointerId: 7, pointerType: 'touch', isPrimary: true,
+                    clientX: 8, clientY: 8, bubbles: true
+                  });
+                  await page.dispatchEvent('body', 'pointerup', {
+                    pointerId: 7, pointerType: 'touch', isPrimary: true,
+                    clientX: 110, clientY: 8, bubbles: true
+                  });
+                  await page.waitForTimeout(500);
+                }
+
+                if (errors.length) {
+                  throw new Error(test.name + ': ' + errors.join(' | '));
+                }
+                console.log(test.name + ': inicialização e controles sem erros.');
+                await page.close();
+              }
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
