@@ -365,7 +365,6 @@
         rot: Math.random() * 6,
       });
     }
-  }
     if (scoreFlights.length && !scoreFlightFrame)
       scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
@@ -1561,7 +1560,6 @@
       move(map[e.key]);
     }
   });
-  let start = null;
   // O gesto pode começar em qualquer área livre da tela, não só sobre o tabuleiro.
   let start = null;
   const interactiveTarget = (target) =>
