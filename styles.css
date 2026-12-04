@@ -2812,3 +2812,42 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .dragon-glow, .dragon-core, .dragon-eye, .cell { animation: none !important; }
 }
+
+
+/* Combo compacto: mantém o feedback no topo, sem cobrir as peças. */
+.combo-banner {
+  top: 17% !important;
+  width: min(82%, 340px) !important;
+  text-shadow:
+    0 2px 3px #000,
+    0 0 9px #ff5c9166 !important;
+}
+.combo-banner.show {
+  animation: comboInCompact 0.48s cubic-bezier(0.2, 0.8, 0.25, 1) both !important;
+}
+.combo-banner b {
+  font-size: clamp(27px, 8vw, 44px) !important;
+  line-height: 0.95 !important;
+  letter-spacing: -0.02em !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 3px #000, 0 0 9px #ff5c91a8 !important;
+}
+.combo-banner span {
+  font-size: 8px !important;
+  letter-spacing: 0.16em !important;
+  text-shadow: 0 0 6px #ff5c91 !important;
+}
+@keyframes comboInCompact {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.78);
+  }
+  35% {
+    opacity: .88;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
