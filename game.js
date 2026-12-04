@@ -26,6 +26,7 @@
     spaceGridHeight = 0,
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
+  let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let scoreFlightSprite = null;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
@@ -1436,6 +1437,7 @@
   window.addEventListener("resize", () => {
     resizeCanvas();
     spaceGridWidth = 0;
+    drawSpace();
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
