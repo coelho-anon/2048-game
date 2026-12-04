@@ -2413,3 +2413,70 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric:not(.merge-impact):before { animation: none !important; opacity: 0; }
 }
+
+
+/* === Flat Neon refinement ===
+   Blocos comuns chapados; mantém apenas relevo discreto e tipografia branca. */
+.tile {
+  color: #fff !important;
+  background-image: none !important;
+  border: 1px solid #ffffff55 !important;
+  box-shadow:
+    0 3px 0 #080d20,
+    0 5px 9px #0007,
+    inset 0 1px 0 #ffffff45 !important;
+  text-shadow: 0 1px 2px #0009, 0 0 7px #ffffff35 !important;
+}
+.tile-label {
+  color: #fff !important;
+  text-shadow: 0 1px 2px #0009, 0 0 7px #ffffff45 !important;
+}
+
+/* Cores sólidas: sem gradiente, sem brilho interno exagerado. */
+.tile.v2    { --tile-neon:#48fff0; background:#087f83 !important; }
+.tile.v4    { --tile-neon:#39eaff; background:#087fa5 !important; }
+.tile.v8    { --tile-neon:#61ffbd; background:#087e68 !important; }
+.tile.v16   { --tile-neon:#35f5ff; background:#087da4 !important; }
+.tile.v32   { --tile-neon:#55aaff; background:#315fc4 !important; }
+.tile.v64   { --tile-neon:#8980ff; background:#5549c4 !important; }
+.tile.v128  { --tile-neon:#c18aff; background:#813fc0 !important; }
+.tile.v256  { --tile-neon:#ff75e5; background:#b735a1 !important; }
+.tile.v512  { --tile-neon:#ff78b5; background:#c33470 !important; }
+.tile.v1024 { --tile-neon:#ffad68; background:#c95732 !important; }
+.tile.v2048 { --tile-neon:#fff18a; background:#bd8a25 !important; }
+.tile.high  { --tile-neon:#ff9b83; background:#bd3858 !important; }
+
+.tile.v2,.tile.v4,.tile.v8,.tile.v16,.tile.v32,.tile.v64,
+.tile.v128,.tile.v256,.tile.v512,.tile.v1024,.tile.v2048,.tile.high {
+  outline: none !important;
+}
+
+/* Semelhantes: predominância clara da cor sólida; gradiente só em pulsos
+   curtos e menos intensos, com intervalos longos entre eles. */
+.tile.neighbor-electric:not(.merge-impact):before {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--tile-neon) 68%, white) 0%,
+    color-mix(in srgb, var(--tile-neon) 58%, #17213d) 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px #ffffff75,
+    inset 0 0 8px color-mix(in srgb, var(--tile-neon) 55%, transparent),
+    0 0 7px color-mix(in srgb, var(--tile-neon) 48%, transparent) !important;
+  animation: neighborSurfaceFlicker 1.7s steps(1,end) infinite !important;
+}
+@keyframes neighborSurfaceFlicker {
+  0%, 5%, 6%, 7%, 8%, 9%, 10%, 11%, 12%, 13%,
+  14%, 15%, 16%, 17%, 18%, 19%, 20%, 21%, 22%,
+  23%, 24%, 25%, 26%, 27%, 28%, 29%, 30%, 31%,
+  32%, 33%, 34%, 35%, 36%, 37%, 38%, 39%, 40%,
+  41%, 42%, 43%, 44%, 45%, 46%, 47%, 48%, 49%,
+  50%, 51%, 52%, 53%, 54%, 55%, 56%, 57%, 58%,
+  59%, 60%, 61%, 62%, 63%, 64%, 65%, 66%, 67%,
+  68%, 69%, 70%, 71%, 72%, 73%, 74%, 75%, 76%,
+  77%, 78%, 79%, 80%, 81%, 82%, 83%, 84%, 85%,
+  86%, 87%, 88%, 89%, 90%, 91%, 92%, 93%, 94%,
+  95%, 96%, 97%, 98%, 99%, 100% { opacity: 0; }
+  3%, 4%, 88%, 89% { opacity: .48; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric:not(.merge-impact):before { animation:none !important; opacity:0 !important; }
+}
