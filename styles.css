@@ -2066,3 +2066,100 @@ header {
     animation: none !important;
   }
 }
+
+
+/* Tipografia e relevo dos blocos — acabamento de botão físico 3D. */
+.tile {
+  font-size: clamp(30px, 8vw, 48px) !important;
+  color: #fff !important;
+  background-image: linear-gradient(145deg, #ffffff42 0%, #ffffff12 36%, #00000024 100%);
+  border: 1px solid #ffffff70;
+  border-radius: 11px;
+  box-shadow: 0 5px 0 #0007, 0 8px 12px #0005,
+    inset 2px 2px 0 #ffffffb8, inset -2px -3px 0 #00000048,
+    inset 0 0 0 1px #ffffff12;
+  text-shadow: 0 2px 0 #0005, 0 0 10px #ffffff25;
+  overflow: visible;
+}
+.tile.v2, .tile.v4, .tile.v8, .tile.v16, .tile.v128, .tile.v256,
+.tile.v512, .tile.v1024, .tile.v2048, .tile.high {
+  color: #fff !important;
+}
+.tile.v128, .tile.v256, .tile.v512 {
+  font-size: clamp(28px, 7.2vw, 41px) !important;
+}
+.tile.v1024, .tile.v2048, .tile.high {
+  font-size: clamp(24px, 6.2vw, 36px) !important;
+}
+.tile-label {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+  font: inherit;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  text-shadow: inherit;
+  white-space: nowrap;
+}
+
+/* Glitch tipográfico curto: separação RGB e cortes horizontais.
+   Só aparece nos blocos que estão vibrando e não altera sua geometria. */
+.tile.neighbor-electric .tile-label {
+  animation: tileTextGlitch 1.35s steps(1, end) infinite;
+}
+.tile.neighbor-electric .tile-label:before,
+.tile.neighbor-electric .tile-label:after {
+  content: attr(data-value);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  opacity: 0;
+  overflow: hidden;
+}
+.tile.neighbor-electric .tile-label:before {
+  text-shadow: -2px 0 #00f0ff, 1px 0 #7771ff;
+  animation: tileGlitchCyan 1.35s steps(1, end) infinite;
+}
+.tile.neighbor-electric .tile-label:after {
+  text-shadow: 2px 0 #ff3f91, -1px 0 #00eaff;
+  animation: tileGlitchMagenta 1.35s steps(1, end) infinite;
+}
+@keyframes tileTextGlitch {
+  0%, 8%, 100% { transform: translateX(0); }
+  9% { transform: translateX(-1px); }
+  11% { transform: translateX(1px); }
+  13% { transform: translateX(0); }
+  39% { transform: skewX(-5deg); }
+  41% { transform: skewX(4deg); }
+  43%, 45% { transform: none; }
+  72% { transform: translateX(1px); }
+  74%, 76% { transform: translateX(0); }
+}
+@keyframes tileGlitchCyan {
+  0%, 8%, 100% { opacity: 0; clip-path: inset(0 0 100% 0); }
+  9% { opacity: .9; clip-path: inset(0 0 58% 0); transform: translateX(-2px); }
+  11% { opacity: .7; clip-path: inset(62% 0 14% 0); transform: translateX(1px); }
+  13% { opacity: 0; }
+  39% { opacity: .8; clip-path: inset(28% 0 48% 0); transform: translateX(-1px); }
+  43%, 45% { opacity: 0; }
+  72% { opacity: .75; clip-path: inset(55% 0 22% 0); transform: translateX(-2px); }
+  76% { opacity: 0; }
+}
+@keyframes tileGlitchMagenta {
+  0%, 8%, 100% { opacity: 0; clip-path: inset(100% 0 0 0); }
+  9% { opacity: .65; clip-path: inset(58% 0 0 0); transform: translateX(2px); }
+  11% { opacity: .85; clip-path: inset(14% 0 62% 0); transform: translateX(-1px); }
+  13% { opacity: 0; }
+  41% { opacity: .75; clip-path: inset(48% 0 28% 0); transform: translateX(2px); }
+  45% { opacity: 0; }
+  74% { opacity: .7; clip-path: inset(22% 0 55% 0); transform: translateX(2px); }
+  76% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric .tile-label,
+  .tile.neighbor-electric .tile-label:before,
+  .tile.neighbor-electric .tile-label:after { animation: none !important; }
+}
