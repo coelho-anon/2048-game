@@ -160,6 +160,12 @@
     }
     return keys;
   }
+  function neighborsMatch(board, r, c, value) {
+    return (r > 0 && board[r - 1][c] === value) ||
+      (r < N - 1 && board[r + 1][c] === value) ||
+      (c > 0 && board[r][c - 1] === value) ||
+      (c < N - 1 && board[r][c + 1] === value);
+  }
   function render(mergeCells = [], previousMatchCells = new Set()) {
     boardEl.innerHTML = "";
     boardEl.style.display = "grid";
@@ -186,21 +192,7 @@
           tile.appendChild(tileLabel);
           tile.dataset.value = String(v);
           const merge = mergeCells.find((p) => p.r === r && p.c === c);
-          const matchingSides = [
-            ["top", r > 0 && grid[r - 1][c] === v],
-            ["bottom", r < N - 1 && grid[r + 1][c] === v],
-            ["left", c > 0 && grid[r][c - 1] === v],
-            ["right", c < N - 1 && grid[r][c + 1] === v],
-          ].filter((side) => side[1]).map((side) => side[0]);
-          if (matchingSides.length) {
-            tile.classList.add("neighbor-electric");
-            matchingSides.forEach((side) => {
-              const edgeGlow = document.createElement("span");
-              edgeGlow.className = "merge-direction-glow glow-" + side;
-              edgeGlow.setAttribute("aria-hidden", "true");
-              tile.appendChild(edgeGlow);
-            });
-          }
+          if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
           const nearMerge = mergeCells.some((p) =>
             Math.abs(p.r - r) + Math.abs(p.c - c) === 1
           );
