@@ -17,10 +17,9 @@
 
 As capturas abaixo são geradas automaticamente pelo GitHub Actions usando a versão do código presente no repositório, em resoluções desktop e mobile.
 
-| Desktop | Mobile |
-|:--:|:--:|
+|                  Desktop                   |                  Mobile                  |
+| :----------------------------------------: | :--------------------------------------: |
 | ![Versão desktop](screenshots/desktop.png) | ![Versão mobile](screenshots/mobile.png) |
-
 
 ## 🎮 Sobre o jogo
 
@@ -31,6 +30,7 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 ## ✨ Recursos
 
 ### Jogabilidade
+
 - Tabuleiro clássico de **4 × 4**.
 - Peças de mesmo valor se combinam em uma única peça com o dobro do valor.
 - Cada peça pode participar de apenas uma combinação por movimento.
@@ -40,6 +40,7 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 - Reinício com confirmação personalizada.
 
 ### Combos e efeitos
+
 - Contador de combos por combinações consecutivas.
 - Bônus de pontuação e eventos especiais em sequências de combo.
 - Animações de movimento, surgimento e combinação das peças.
@@ -47,6 +48,7 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 - Efeitos de cenário com estética digital/cyberpunk, chuva de caracteres e eventos visuais.
 
 ### Ranking e fim de partida
+
 - Ranking global conectado ao **Supabase**.
 - Consulta das melhores pontuações e cálculo da posição estimada.
 - Envio de pontuação com apelido (de 2 a 16 caracteres).
@@ -54,12 +56,14 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 - O apelido usado é lembrado no próprio navegador.
 
 ### Prints e histórico
+
 - Geração automática de um print do resultado ao terminar uma partida.
 - Opções para salvar ou compartilhar o print.
 - Galeria local com até 12 resultados recentes.
 - Recorde, apelido e galeria ficam armazenados no navegador por meio de `localStorage`.
 
 ### Experiência responsiva
+
 - Layout adaptado para desktop e celulares.
 - Controles por teclado e gestos de deslizar.
 - Efeitos visuais reduzidos em dispositivos móveis para aliviar o processamento.
@@ -67,11 +71,11 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 
 ## 🕹️ Controles
 
-| Ação | Desktop | Celular |
-|---|---|---|
+| Ação           | Desktop                        | Celular                    |
+| -------------- | ------------------------------ | -------------------------- |
 | Mover as peças | Setas do teclado ou W, A, S, D | Deslizar sobre o tabuleiro |
-| Reiniciar | Botão **NEW GAME** | Botão **NEW GAME** |
-| Ver ranking | Botão **RANKING** | Botão **RANKING** |
+| Reiniciar      | Botão **NEW GAME**             | Botão **NEW GAME**         |
+| Ver ranking    | Botão **RANKING**              | Botão **RANKING**          |
 
 ## 🧰 Tecnologias
 
@@ -128,6 +132,7 @@ O jogo pode ser aberto localmente sem backend próprio. O ranking global depende
 O ranking utiliza uma tabela do Supabase chamada `leaderboard`. A aplicação consulta os registros ordenados por pontuação e envia os resultados por meio da API REST do Supabase.
 
 Os dados enviados incluem:
+
 - `nickname` — apelido informado pela pessoa.
 - `score` — pontuação da partida.
 - `best` — recorde local informado pelo jogo.
@@ -139,6 +144,7 @@ A aplicação utiliza uma chave **publishable** no navegador, apropriada para ac
 ## 🖼️ Atualização das screenshots
 
 O workflow `.github/workflows/screenshots.yml` abre a versão publicada com Playwright e gera:
+
 - `screenshots/desktop.png`
 - `screenshots/mobile.png`
 

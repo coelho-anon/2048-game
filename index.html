@@ -1,29 +1,164 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b14">
-<meta name="description" content="2048 Impact Edition — um jogo de números com movimento, impacto, combos e partículas.">
-<title>2048 — Impact Edition</title>
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<!-- Camadas visuais de fundo e efeitos globais. -->
-<div id="ambient"><i class="orb one"></i><i class="orb two"></i></div>
-<canvas id="spaceFX" aria-hidden="true"></canvas><canvas id="scoreFX" aria-hidden="true"></canvas>
-<!-- Interface principal: pontuação, controles e tabuleiro. -->
-<main class="app">
- <div class="topline"><span>NEURAL GRID / 2048</span><span class="live"><i class="dot"></i> UPLINK ACTIVE</span></div>
- <header><div class="brand"><h1>20<span>48</span></h1><p>CYBERNETIC SYSTEM · v2.048</p></div><div class="stats-wrap"><div class="stats"><div class="stat score-stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div></div><div class="score-progress" aria-label="Progresso até o recorde"><div class="score-progress-fill" id="scoreProgressFill"></div><span class="record-marker" title="Recorde">🏆</span></div></div></header>
- <nav class="toolbar"><button class="tool" id="prints">▧ PRINTS</button><button class="tool" id="ranking">🏆 RANKING</button><button class="tool primary" id="new">NEW GAME ↗</button></nav>
- <section class="stage" id="stage"><div class="board" id="board" aria-label="Tabuleiro 2048"></div><canvas id="fx"></canvas><div class="combo-banner" id="comboBanner"><b>COMBO!</b><span id="comboLabel">CHAIN REACTION</span></div></section>
- <div class="below"><span id="status">DESLIZE PARA COMEÇAR</span><span class="combo-readout" id="comboReadout">COMBO ×0</span></div>
- <div class="help"><span>CONTROLES<br><span class="keys">← ↑ → ↓</span> ou <span class="keys">W A S D</span></span><span style="text-align:right">MOBILE<br><span class="keys">DESLIZE NA DIREÇÃO</span></span></div>
-</main>
-<!-- Tela de fim de jogo e envio de pontuação. -->
-<div class="overlay" id="overlay"><div class="modal gameover-modal"><button class="modal-close" type="button" aria-label="Fechar">×</button><div class="gameover-heading"><div class="over-kicker">RUN TERMINATED · NEURAL GRID</div><h2 id="endTitle">GAME OVER</h2><p id="endText">Pontuação final.</p></div><div class="gameover-columns"><section class="gameover-ranking"><h3 class="gameover-ranking-title">RANKING GLOBAL</h3><div class="gameover-rank-position" id="gameOverRankPosition">Calculando sua posição...</div><div class="rank-list gameover-rank-list" id="gameOverRankList"><p class="empty-gallery">Carregando ranking...</p></div></section><section class="gameover-result"><img id="runPreview" class="run-preview" alt="Print da partida encerrada"><div class="rank-field"><label for="playerNickname">SEU APELIDO NO RANKING</label><input id="playerNickname" maxlength="16" minlength="2" autocomplete="nickname" placeholder="Digite seu apelido"><button class="tool primary" id="submitScore">ENVIAR PONTUAÇÃO AO RANKING ↗</button><div class="rank-status" id="rankSubmitStatus" aria-live="polite"></div></div><div class="modal-actions"><button class="tool primary" id="playAgain">JOGAR NOVAMENTE ↗</button><button class="tool" id="savePrint">↓ SALVAR PRINT</button><button class="tool" id="sharePrint">↗ COMPARTILHAR</button></div></section></div></div></div><!-- Modal do ranking global. -->
-<div class="overlay" id="rankingOverlay"><div class="modal rank-modal"><button class="modal-close" type="button" aria-label="Fechar">×</button><h2>GLOBAL RANKING</h2><p>Os melhores resultados registrados no Neural Grid.</p><div class="rank-list" id="rankList"><p class="empty-gallery">Carregando ranking...</p></div><div class="rank-note">O ranking é público. Resultados enviados pelo navegador ainda podem ser manipulados.</div><button class="tool" id="refreshRanking">↻ ATUALIZAR</button></div></div><!-- Galeria local de capturas das partidas. -->
-<div class="overlay" id="galleryOverlay"><div class="modal gallery-modal"><button class="modal-close" type="button" aria-label="Fechar">×</button><h2>SEUS PRINTS</h2><p>Seu histórico de melhores momentos.</p><div id="printGallery" class="print-gallery"></div></div></div><!-- Confirmação de ações que podem descartar a partida atual. -->
-<div class="confirm-menu" id="confirmMenu" hidden role="dialog" aria-modal="true" aria-live="polite"><p id="confirmMessage"></p><div class="confirm-actions"><button class="tool" id="confirmCancel">CANCELAR</button><button class="tool primary" id="confirmAccept">CONFIRMAR</button></div></div><script src="game.js" defer></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090b14" />
+    <meta
+      name="description"
+      content="2048 Impact Edition — um jogo de números com movimento, impacto, combos e partículas."
+    />
+    <title>2048 — Impact Edition</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Camadas visuais de fundo e efeitos globais. -->
+    <div id="ambient"><i class="orb one"></i><i class="orb two"></i></div>
+    <canvas id="spaceFX" aria-hidden="true"></canvas
+    ><canvas id="scoreFX" aria-hidden="true"></canvas>
+    <!-- Interface principal: pontuação, controles e tabuleiro. -->
+    <main class="app">
+      <div class="topline">
+        <span>NEURAL GRID / 2048</span
+        ><span class="live"><i class="dot"></i> UPLINK ACTIVE</span>
+      </div>
+      <header>
+        <div class="brand">
+          <h1>20<span>48</span></h1>
+          <p>CYBERNETIC SYSTEM · v2.048</p>
+        </div>
+        <div class="stats-wrap">
+          <div class="stats">
+            <div class="stat score-stat">
+              <small>SCORE</small><strong id="score">0</strong>
+            </div>
+            <div class="stat">
+              <small>BEST</small><strong id="best">0</strong>
+            </div>
+          </div>
+          <div class="score-progress" aria-label="Progresso até o recorde">
+            <div class="score-progress-fill" id="scoreProgressFill"></div>
+            <span class="record-marker" title="Recorde">🏆</span>
+          </div>
+        </div>
+      </header>
+      <nav class="toolbar">
+        <button class="tool" id="prints">▧ PRINTS</button
+        ><button class="tool" id="ranking">🏆 RANKING</button
+        ><button class="tool primary" id="new">NEW GAME ↗</button>
+      </nav>
+      <section class="stage" id="stage">
+        <div class="board" id="board" aria-label="Tabuleiro 2048"></div>
+        <canvas id="fx"></canvas>
+        <div class="combo-banner" id="comboBanner">
+          <b>COMBO!</b><span id="comboLabel">CHAIN REACTION</span>
+        </div>
+      </section>
+      <div class="below">
+        <span id="status">DESLIZE PARA COMEÇAR</span
+        ><span class="combo-readout" id="comboReadout">COMBO ×0</span>
+      </div>
+      <div class="help">
+        <span
+          >CONTROLES<br /><span class="keys">← ↑ → ↓</span> ou
+          <span class="keys">W A S D</span></span
+        ><span style="text-align: right"
+          >MOBILE<br /><span class="keys">DESLIZE NA DIREÇÃO</span></span
+        >
+      </div>
+    </main>
+    <!-- Tela de fim de jogo e envio de pontuação. -->
+    <div class="overlay" id="overlay">
+      <div class="modal gameover-modal">
+        <button class="modal-close" type="button" aria-label="Fechar">×</button>
+        <div class="gameover-heading">
+          <div class="over-kicker">RUN TERMINATED · NEURAL GRID</div>
+          <h2 id="endTitle">GAME OVER</h2>
+          <p id="endText">Pontuação final.</p>
+        </div>
+        <div class="gameover-columns">
+          <section class="gameover-ranking">
+            <h3 class="gameover-ranking-title">RANKING GLOBAL</h3>
+            <div class="gameover-rank-position" id="gameOverRankPosition">
+              Calculando sua posição...
+            </div>
+            <div class="rank-list gameover-rank-list" id="gameOverRankList">
+              <p class="empty-gallery">Carregando ranking...</p>
+            </div>
+          </section>
+          <section class="gameover-result">
+            <img
+              id="runPreview"
+              class="run-preview"
+              alt="Print da partida encerrada"
+            />
+            <div class="rank-field">
+              <label for="playerNickname">SEU APELIDO NO RANKING</label
+              ><input
+                id="playerNickname"
+                maxlength="16"
+                minlength="2"
+                autocomplete="nickname"
+                placeholder="Digite seu apelido"
+              /><button class="tool primary" id="submitScore">
+                ENVIAR PONTUAÇÃO AO RANKING ↗
+              </button>
+              <div
+                class="rank-status"
+                id="rankSubmitStatus"
+                aria-live="polite"
+              ></div>
+            </div>
+            <div class="modal-actions">
+              <button class="tool primary" id="playAgain">
+                JOGAR NOVAMENTE ↗</button
+              ><button class="tool" id="savePrint">↓ SALVAR PRINT</button
+              ><button class="tool" id="sharePrint">↗ COMPARTILHAR</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <!-- Modal do ranking global. -->
+    <div class="overlay" id="rankingOverlay">
+      <div class="modal rank-modal">
+        <button class="modal-close" type="button" aria-label="Fechar">×</button>
+        <h2>GLOBAL RANKING</h2>
+        <p>Os melhores resultados registrados no Neural Grid.</p>
+        <div class="rank-list" id="rankList">
+          <p class="empty-gallery">Carregando ranking...</p>
+        </div>
+        <div class="rank-note">
+          O ranking é público. Resultados enviados pelo navegador ainda podem
+          ser manipulados.
+        </div>
+        <button class="tool" id="refreshRanking">↻ ATUALIZAR</button>
+      </div>
+    </div>
+    <!-- Galeria local de capturas das partidas. -->
+    <div class="overlay" id="galleryOverlay">
+      <div class="modal gallery-modal">
+        <button class="modal-close" type="button" aria-label="Fechar">×</button>
+        <h2>SEUS PRINTS</h2>
+        <p>Seu histórico de melhores momentos.</p>
+        <div id="printGallery" class="print-gallery"></div>
+      </div>
+    </div>
+    <!-- Confirmação de ações que podem descartar a partida atual. -->
+    <div
+      class="confirm-menu"
+      id="confirmMenu"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-live="polite"
+    >
+      <p id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button class="tool" id="confirmCancel">CANCELAR</button
+        ><button class="tool primary" id="confirmAccept">CONFIRMAR</button>
+      </div>
+    </div>
+    <script src="game.js" defer></script>
+  </body>
+</html>
