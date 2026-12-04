@@ -2723,7 +2723,7 @@ header {
 }
 
 
-/* Dragão neon em escala de tabuleiro, atrás de todas as células. */
+/* Dragão neon: pulsos curtos e espaçados, sem movimento contínuo. */
 .dragon-mark {
   position: absolute;
   z-index: 0;
@@ -2739,57 +2739,59 @@ header {
 }
 .dragon-glow {
   stroke: #00aaff;
-  stroke-width: 13;
-  opacity: .34;
-  filter: drop-shadow(0 0 9px #00aaff) drop-shadow(0 0 22px #0077ff);
-  stroke-dasharray: 900 220;
-  animation: dragonCurrent 5.4s linear infinite, dragonBreath 3.6s ease-in-out infinite;
+  stroke-width: 20;
+  opacity: .12;
+  filter: drop-shadow(0 0 7px #00aaff) drop-shadow(0 0 15px #0077ff);
+  animation: dragonPulse 7.2s ease-in-out infinite;
 }
 .dragon-core {
-  stroke: #74eaff;
-  stroke-width: 3.2;
-  opacity: .9;
-  stroke-dasharray: 720 400;
-  animation: dragonCurrent 5.4s linear infinite reverse, dragonBreath 3.6s ease-in-out infinite;
+  stroke: #8beaff;
+  stroke-width: 6;
+  opacity: .24;
+  animation: dragonPulseCore 7.2s ease-in-out infinite;
 }
 .dragon-eye {
   fill: none;
   stroke: #fff;
-  stroke-width: 4;
-  filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #00c8ff);
-  animation: dragonEyePulse 1.8s ease-in-out infinite;
+  stroke-width: 5;
+  opacity: .18;
+  filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #00c8ff);
+  animation: dragonEyePulse 7.2s ease-in-out infinite;
 }
-@keyframes dragonCurrent {
-  to { stroke-dashoffset: -1120; }
+@keyframes dragonPulse {
+  0%, 57%, 100% { opacity: .12; }
+  61% { opacity: .22; }
+  64% { opacity: .9; }
+  68% { opacity: .28; }
+  72% { opacity: .78; }
+  77% { opacity: .12; }
+  91% { opacity: .12; }
+  94% { opacity: .68; }
+  97% { opacity: .12; }
 }
-@keyframes dragonBreath {
-  0%, 100% { opacity: .52; }
-  50% { opacity: 1; }
+@keyframes dragonPulseCore {
+  0%, 57%, 100% { opacity: .24; }
+  61% { opacity: .35; }
+  64% { opacity: 1; }
+  68% { opacity: .35; }
+  72% { opacity: .9; }
+  77% { opacity: .24; }
+  91% { opacity: .24; }
+  94% { opacity: .85; }
+  97% { opacity: .24; }
 }
 @keyframes dragonEyePulse {
-  0%, 100% { opacity: .45; }
-  50% { opacity: 1; }
+  0%, 57%, 100% { opacity: .18; }
+  64%, 72%, 94% { opacity: 1; }
+  68%, 77%, 97% { opacity: .18; }
 }
-.board {
-  z-index: 1;
-}
+.board { z-index: 1; }
 .cell {
   background: rgba(37, 45, 66, .68);
   border: 1px solid rgba(38, 184, 255, .2);
   box-shadow:
     inset 0 2px 5px #0005,
     0 0 0 1px rgba(0, 153, 255, .035);
-  animation: dragonCellPulse 3.6s ease-in-out infinite;
-}
-@keyframes dragonCellPulse {
-  0%, 100% {
-    border-color: rgba(38, 184, 255, .16);
-    box-shadow: inset 0 2px 5px #0005, 0 0 0 1px rgba(0, 153, 255, .025);
-  }
-  50% {
-    border-color: rgba(65, 211, 255, .62);
-    box-shadow: inset 0 2px 7px #0006, 0 0 8px rgba(0, 153, 255, .22);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .dragon-glow, .dragon-core, .dragon-eye, .cell { animation: none !important; }
