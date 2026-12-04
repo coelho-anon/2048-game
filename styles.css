@@ -20,6 +20,15 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
+  /* Captura gestos globais para que o jogador possa deslizar fora do tabuleiro. */
+  touch-action: none;
+}
+button,
+input,
+textarea,
+select,
+a {
+  touch-action: manipulation;
 }
 body {
   font-family: "DM Mono", monospace;

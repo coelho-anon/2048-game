@@ -13,12 +13,14 @@
   const mobilePerformance = matchMedia(
     "(max-width: 700px), (pointer: coarse)",
   ).matches;
+  // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   const renderScale = mobilePerformance
-    ? 1
+    ? 0.75
     : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
-    lastScoreFrame = 0;
+    lastScoreFrame = 0,
+    scoreFlightFrame = 0;
   const codeChars = "01アイウエオカキクケコサシスセソタチツテト<>/{}[]";
   let codeRain = Array.from(
     {
@@ -229,7 +231,7 @@
   function burst(x, y, color, count = 22, speed = 2.7) {
     const room = Math.max(
         0,
-        (mobilePerformance ? 220 : 520) - particles.length,
+        (mobilePerformance ? 160 : 420) - particles.length,
       ),
       amount = Math.min(count, room);
     for (let i = 0; i < amount; i++) {
@@ -253,7 +255,7 @@
     return debris.filter((d) => d.r === r && d.c === c);
   }
   function addDebris(r, c, value) {
-    for (let i = 0; i < Math.min(8, Math.max(0, 120 - debris.length)); i++) {
+    for (let i = 0; i < Math.min(mobilePerformance ? 4 : 7, Math.max(0, 80 - debris.length)); i++) {
       const p = cellCenter(r, c),
         a = Math.random() * Math.PI * 2,
         s = 0.4 + Math.random() * 2.2;
@@ -274,8 +276,8 @@
   }
   function explodeBlock(x, y, value) {
     const count = Math.min(
-        mobilePerformance ? 16 : 34,
-        (mobilePerformance ? 12 : 22) + Math.floor(Math.log2(value / 2)) * 2,
+        mobilePerformance ? 12 : 28,
+        (mobilePerformance ? 9 : 18) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       base = value >= 64 ? "#ff5c91" : "#7cf7dc";
     for (let i = 0; i < count; i++) {
@@ -341,7 +343,7 @@
       i <
       Math.min(
         count,
-        Math.max(0, (mobilePerformance ? 36 : 90) - scoreFlights.length),
+        Math.max(0, (mobilePerformance ? 24 : 70) - scoreFlights.length),
       );
       i++
     ) {
@@ -363,6 +365,8 @@
         rot: Math.random() * 6,
       });
     }
+    if (scoreFlights.length && !scoreFlightFrame)
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Efeitos do tabuleiro: partículas, fragmentos e pontuação flutuante.
   function animateFX(ts = 0) {
@@ -370,7 +374,7 @@
       animFrame = requestAnimationFrame(animateFX);
       return;
     }
-    if (mobilePerformance && ts - lastFxFrame < 33) {
+    if (mobilePerformance && ts - lastFxFrame < 42) {
       animFrame = requestAnimationFrame(animateFX);
       return;
     }
@@ -566,12 +570,10 @@
   }
   // Animações em canvas fora do tabuleiro.
   function drawScoreFlights(ts = 0) {
-    if (document.hidden) {
-      requestAnimationFrame(drawScoreFlights);
-      return;
-    }
-    if (mobilePerformance && ts - lastScoreFrame < 33) {
-      requestAnimationFrame(drawScoreFlights);
+    scoreFlightFrame = 0;
+    if (document.hidden) return;
+    if (mobilePerformance && ts - lastScoreFrame < 50) {
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
       return;
     }
     lastScoreFrame = ts;
@@ -634,7 +636,8 @@
       scoreCtx.stroke();
       scoreCtx.restore();
     });
-    requestAnimationFrame(drawScoreFlights);
+    if (scoreFlights.length)
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Cenário cyberpunk: chuva digital, circuitos e eventos de fundo.
   function drawSpace(ts = 0) {
@@ -642,7 +645,7 @@
       requestAnimationFrame(drawSpace);
       return;
     }
-    if (mobilePerformance && ts - lastSpaceFrame < 33) {
+    if (mobilePerformance && ts - lastSpaceFrame < 66) {
       requestAnimationFrame(drawSpace);
       return;
     }
@@ -1557,34 +1560,32 @@
       move(map[e.key]);
     }
   });
+  // O gesto pode começar em qualquer área livre da tela, não só sobre o tabuleiro.
   let start = null;
-  boardEl.addEventListener("pointerdown", (e) => {
-    start = {
-      x: e.clientX,
-      y: e.clientY,
-    };
-    boardEl.setPointerCapture(e.pointerId);
+  const interactiveTarget = (target) =>
+    target.closest?.(
+      'button,input,textarea,select,a,[contenteditable="true"],.overlay,.confirm-menu',
+    );
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" || interactiveTarget(e.target)) return;
+    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
   });
-  boardEl.addEventListener("pointerup", (e) => {
-    if (!start) return;
+  document.addEventListener("pointerup", (e) => {
+    if (!start || e.pointerId !== start.pointerId) return;
     const dx = e.clientX - start.x,
       dy = e.clientY - start.y;
     start = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
     move(
       Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? "right"
-          : "left"
-        : dy > 0
-          ? "down"
-          : "up",
+        ? dx > 0 ? "right" : "left"
+        : dy > 0 ? "down" : "up",
     );
   });
+  document.addEventListener("pointercancel", () => { start = null; });
   window.addEventListener("resize", resizeCanvas);
   init();
   resizeCanvas();
   animateFX();
   drawSpace();
-  drawScoreFlights();
 })();
