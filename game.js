@@ -255,7 +255,11 @@
     return debris.filter((d) => d.r === r && d.c === c);
   }
   function addDebris(r, c, value) {
-    for (let i = 0; i < Math.min(mobilePerformance ? 4 : 7, Math.max(0, 80 - debris.length)); i++) {
+    for (
+      let i = 0;
+      i < Math.min(mobilePerformance ? 4 : 7, Math.max(0, 80 - debris.length));
+      i++
+    ) {
       const p = cellCenter(r, c),
         a = Math.random() * Math.PI * 2,
         s = 0.4 + Math.random() * 2.2;
@@ -1578,11 +1582,17 @@
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
     move(
       Math.abs(dx) > Math.abs(dy)
-        ? dx > 0 ? "right" : "left"
-        : dy > 0 ? "down" : "up",
+        ? dx > 0
+          ? "right"
+          : "left"
+        : dy > 0
+          ? "down"
+          : "up",
     );
   });
-  document.addEventListener("pointercancel", () => { start = null; });
+  document.addEventListener("pointercancel", () => {
+    start = null;
+  });
   window.addEventListener("resize", resizeCanvas);
   init();
   resizeCanvas();
