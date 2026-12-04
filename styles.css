@@ -2311,3 +2311,19 @@ header {
   .tile.merge,
   .tile.merge-impact { animation: none !important; }
 }
+
+
+/* Paleta original do checkpoint loved-version-2026-12-04.
+   Apenas cores de face/texto são restauradas; relevo, glitch e animações atuais ficam intactos. */
+.tile.v2    { background: #dce8ed !important; color: inherit !important; }
+.tile.v4    { background: #b5e8e1 !important; color: inherit !important; }
+.tile.v8    { background: #72e4cf !important; color: inherit !important; }
+.tile.v16   { background: #48c8d8 !important; color: #071a25 !important; }
+.tile.v32   { background: #4b9de7 !important; color: #fff !important; }
+.tile.v64   { background: #5668ed !important; color: #fff !important; }
+.tile.v128  { background: #a36be9 !important; color: #fff !important; }
+.tile.v256  { background: #d45fd3 !important; color: #fff !important; }
+.tile.v512  { background: #f15b9c !important; color: #fff !important; }
+.tile.v1024 { background: #ff875f !important; color: #fff !important; }
+.tile.v2048 { background: #ffe27a !important; color: #33220a !important; }
+.tile.high  { background: linear-gradient(135deg, #fff0a8, #ff8b60) !important; color: #30110c !important; }
