@@ -1604,3 +1604,216 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric:after { animation: none; }
 }
+
+
+/* Movimento e aparência agora vivem em camadas separadas.
+   O wrapper recebe WAAPI; o tile interno pode deformar sem disputar transform. */
+.tile-motion {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transition: none !important;
+  transform-origin: center;
+}
+.tile-motion.sliding {
+  z-index: 4;
+  will-change: transform;
+  filter: drop-shadow(0 0 8px #36eaffaa);
+}
+.tile-motion.sliding:after {
+  content: "";
+  position: absolute;
+  inset: 18% -10%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #d9ffff99, transparent);
+  opacity: .55;
+  filter: blur(5px);
+  pointer-events: none;
+  animation: trail .42s ease-out both;
+}
+
+/* Paleta dos vizinhos: ciano de interface + azul elétrico + violeta profundo.
+   O magenta aparece apenas como um pequeno reflexo, não como arco-íris. */
+.tile.neighbor-electric {
+  animation: neighborJolt 1.72s steps(1, end) infinite;
+  transform-origin: center;
+}
+.tile.neighbor-electric:after {
+  inset: -4px;
+  padding: 2px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(135deg, #ffffff0c, #ffffff00) padding-box,
+    linear-gradient(115deg, #00eaff, #48a8ff, #7771ff, #00eaff) border-box;
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, 0% 50%;
+  opacity: .95;
+  box-shadow:
+    0 0 8px #00eaffcc,
+    0 0 18px #368dff99,
+    0 0 25px #655cff66,
+    inset 0 0 8px #00eaff77;
+  animation: neighborBeat 1.72s ease-in-out infinite;
+}
+@keyframes neighborJolt {
+  0%, 8%, 100% { translate: 0 0; rotate: 0deg; }
+  9% { translate: -2px 1px; rotate: -.7deg; }
+  11% { translate: 2px -1px; rotate: .8deg; }
+  13% { translate: -2px -1px; rotate: -.6deg; }
+  15% { translate: 1px 2px; rotate: .5deg; }
+  17% { translate: 0 0; rotate: 0deg; }
+  38% { translate: 0 0; rotate: 0deg; }
+  39% { translate: 2px 1px; rotate: .6deg; }
+  41% { translate: -2px -1px; rotate: -.7deg; }
+  43% { translate: 1px 1px; rotate: .4deg; }
+  45% { translate: 0 0; rotate: 0deg; }
+  71% { translate: 0 0; rotate: 0deg; }
+  72% { translate: -1px -2px; rotate: -.5deg; }
+  74% { translate: 2px 1px; rotate: .7deg; }
+  76% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes neighborBeat {
+  0%, 100% {
+    opacity: .62;
+    background-position: center, 0% 50%;
+    box-shadow: 0 0 6px #00eaff99, 0 0 13px #368dff66, inset 0 0 6px #00eaff44;
+  }
+  7% {
+    opacity: 1;
+    background-position: center, 55% 50%;
+    box-shadow: 0 0 12px #eaffff, 0 0 24px #00eaff, 0 0 34px #368dffbb;
+  }
+  13% {
+    opacity: .78;
+    background-position: center, 100% 50%;
+    box-shadow: 0 0 8px #00eaff, 0 0 20px #7771ffbb, inset 0 0 10px #00eaff88;
+  }
+  18% {
+    opacity: .9;
+    background-position: center, 20% 50%;
+    box-shadow: 0 0 11px #00eaff, 0 0 23px #368dffcc;
+  }
+  39% {
+    opacity: .65;
+    box-shadow: 0 0 6px #00eaff88, 0 0 13px #7771ff66;
+  }
+  42% {
+    opacity: 1;
+    box-shadow: 0 0 12px #ffffff, 0 0 26px #00eaff, 0 0 34px #7771ff;
+  }
+  47% {
+    opacity: .72;
+    box-shadow: 0 0 7px #00eaffaa, 0 0 17px #368dff99;
+  }
+  73% {
+    opacity: .58;
+    box-shadow: 0 0 6px #00eaff77, 0 0 12px #7771ff55;
+  }
+  76% {
+    opacity: .98;
+    box-shadow: 0 0 11px #ffffff, 0 0 24px #00eaff, 0 0 30px #368dff;
+  }
+  82% {
+    opacity: .7;
+    box-shadow: 0 0 7px #00eaffaa, 0 0 16px #7771ff88;
+  }
+}
+
+/* A própria célula fica energizada sob o par de peças. */
+.cell.match-active {
+  z-index: 1;
+  background: #17394d;
+  box-shadow:
+    0 0 0 1px #00eaffcc,
+    0 0 10px #00eaffbb,
+    0 0 22px #368dff99,
+    0 0 34px #655cff66,
+    inset 0 0 14px #00eaff66;
+  animation: cellBeat 1.72s ease-in-out infinite;
+}
+.cell.match-active:before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 1;
+  border: 2px solid #55f5ff;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 9px #00eaff, 0 0 20px #368dffbb, inset 0 0 8px #00eaff88;
+  animation: cellRimBeat 1.72s ease-in-out infinite;
+}
+@keyframes cellBeat {
+  0%, 100% { box-shadow: 0 0 0 1px #00eaff88, 0 0 9px #00eaff88, 0 0 18px #368dff66, inset 0 0 8px #00eaff44; }
+  7%, 13% { box-shadow: 0 0 0 2px #d9ffff, 0 0 16px #00eaff, 0 0 32px #368dffcc, 0 0 42px #655cff88, inset 0 0 17px #00eaffaa; }
+  42% { box-shadow: 0 0 0 2px #ffffff, 0 0 18px #00eaff, 0 0 34px #7771ff, inset 0 0 18px #00eaffbb; }
+  76% { box-shadow: 0 0 0 2px #c9fcff, 0 0 16px #00eaff, 0 0 30px #368dffcc, inset 0 0 14px #00eaff99; }
+}
+@keyframes cellRimBeat {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  7% { opacity: 1; transform: scale(1.035); }
+  13% { opacity: .72; transform: scale(1.01); }
+  42% { opacity: 1; transform: scale(1.045); }
+  48% { opacity: .62; transform: scale(1.01); }
+  76% { opacity: .98; transform: scale(1.035); }
+  83% { opacity: .55; transform: scale(1); }
+}
+
+/* Ao perder a combinação, a célula descarrega a energia em uma onda neon. */
+.cell.match-exit:before,
+.cell.match-exit:after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 3;
+  border: 2px solid #bafcff;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.cell.match-exit:before {
+  box-shadow: 0 0 12px #ffffff, 0 0 26px #00eaff, 0 0 42px #368dff;
+  animation: cellDischarge .48s cubic-bezier(.12,.75,.25,1) both;
+}
+.cell.match-exit:after {
+  border-color: #7771ff;
+  box-shadow: 0 0 12px #7771ff, 0 0 28px #00eaff99;
+  animation: cellDischarge .62s cubic-bezier(.12,.75,.25,1) .05s both;
+}
+@keyframes cellDischarge {
+  0% { opacity: 1; transform: scale(.94); }
+  38% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+
+/* O impacto de merge volta a deformar apenas a face interna.
+   O wrapper externo fica responsável pelo deslocamento do bloco. */
+@keyframes mergeImpact1 {
+  0% { transform: scale(.78,.84); }
+  42% { transform: scale(1.19,1.14); }
+  70% { transform: scale(.96,1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes mergeImpact2 {
+  0% { transform: scale(.74,.82); }
+  38% { transform: scale(1.24,1.18); }
+  68% { transform: scale(.94,1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes mergeImpact3 {
+  0% { transform: scale(.7,.8) rotate(-2deg); }
+  34% { transform: scale(1.3,1.2) rotate(1deg); }
+  62% { transform: scale(.92,1.06) rotate(-.4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes mergeImpact4 {
+  0% { transform: scale(.64,.76) rotate(-3deg); }
+  30% { transform: scale(1.38,1.24) rotate(2deg); }
+  52% { transform: scale(.88,1.1) rotate(-1deg); }
+  76% { transform: scale(1.08,.96) rotate(.4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric,
+  .tile.neighbor-electric:after,
+  .cell.match-active,
+  .cell.match-active:before { animation: none !important; }
+}
