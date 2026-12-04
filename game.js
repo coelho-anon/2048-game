@@ -22,6 +22,9 @@
     spaceGridHeight = 0,
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
+  const particleSpriteCache = new Map();
+  const particleLimit = mobilePerformance ? 144 : 280;
+  const shardLimit = mobilePerformance ? 72 : 144;
   let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
@@ -230,7 +233,7 @@
   function burst(x, y, color, count = 22, speed = 2.7) {
     const room = Math.max(
         0,
-        (mobilePerformance ? 120 : 240) - particles.length,
+        particleLimit - particles.length,
       ),
       amount = Math.min(count, room);
     for (let i = 0; i < amount; i++) {
@@ -252,10 +255,11 @@
     if (amount) ensureFXAnimation();
   }
   function explodeBlock(x, y, value) {
-    const count = Math.min(
+    const requestedCount = Math.min(
         mobilePerformance ? 8 : 16,
         (mobilePerformance ? 6 : 10) + Math.floor(Math.log2(value / 2)),
       ),
+      count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
       base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
@@ -284,7 +288,7 @@
     const glyphs = "01アイ<>/\\{}";
     const count = mobilePerformance ? 4 : 6;
     const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
-    const room = Math.max(0, (mobilePerformance ? 120 : 240) - particles.length);
+    const room = Math.max(0, particleLimit - particles.length);
     for (let i = 0; i < Math.min(count, room); i++) {
       particles.push({
         x: x + (Math.random() - 0.5) * 30,
@@ -397,7 +401,9 @@
         ctx.textAlign = "center";
         ctx.fillText(p.glyph, p.x, p.y);
       } else {
-        ctx.fillRect(p.x, p.y, p.size, p.size);
+        const sprite = getParticleSprite(p.color, p.size);
+        const drawSize = p.size * 3.2;
+        ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
       }
     }
     for (let i = floats.length - 1; i >= 0; i--) {
@@ -441,6 +447,32 @@
     ctx.globalAlpha = 1;
     if (shards.length || particles.length || floats.length) ensureFXAnimation();
   }
+  // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
+  function getParticleSprite(color, size) {
+    const px = Math.max(2, Math.round(size)),
+      key = color + ":" + px;
+    if (particleSpriteCache.has(key)) return particleSpriteCache.get(key);
+    const side = 32,
+      sprite = document.createElement("canvas");
+    sprite.width = side;
+    sprite.height = side;
+    const g = sprite.getContext("2d");
+    const center = side / 2;
+    const glow = g.createRadialGradient(center, center, 0, center, center, side / 2);
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.16, color);
+    glow.addColorStop(0.42, color);
+    glow.addColorStop(1, "#" + "00000000");
+    g.shadowBlur = 7;
+    g.shadowColor = color;
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(center, center, 8, 0, Math.PI * 2);
+    g.fill();
+    particleSpriteCache.set(key, sprite);
+    return sprite;
+  }
+
   // O brilho dos fragmentos é rasterizado uma vez e reutilizado durante a animação.
   function getShardSprite(shape, color, size) {
     const px = Math.max(4, Math.round(size)),
@@ -559,7 +591,7 @@
       };
       motion.oncancel = cleanTileMotion;
       const steps = 1;
-      for (let i = 0; i < steps && particles.length < (mobilePerformance ? 120 : 240); i++) {
+      for (let i = 0; i < steps && particles.length < particleLimit; i++) {
         const t = i / (steps + 1);
         particles.push({
           x: fr.left - boardRect.left + (to.left - fr.left) * t + fr.width / 2,
