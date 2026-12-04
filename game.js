@@ -87,7 +87,6 @@
     history = [],
     debris = [],
     shards = [],
-    cracks = [],
     particles = [],
     floats = [],
     ambientParticles = [],
@@ -132,7 +131,7 @@
     history = [];
     debris = [];
     shards = [];
-    cracks = [];
+
     particles = [];
     floats = [];
     bgEvent = null;
@@ -309,28 +308,6 @@
     }
     burst(x, y, base, 30, 6.5);
     burst(x, y, "#ffffff", 12, 7);
-  }
-  function showCrack(r, c, dir) {
-    const cell = boardEl.children[r * N + c],
-      tile = cell && cell.querySelector(".tile");
-    if (!tile) return;
-    const rotation =
-      {
-        left: 0,
-        down: 270,
-        right: 180,
-        up: 90,
-      }[dir] || 0;
-    const mark = document.createElement("span");
-    mark.className = "crack-mark";
-    mark.innerHTML =
-      '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' +
-      rotation +
-      ' 50 50)"><path class="aura" d="M1 19 L13 28 L8 38 L22 47 L15 57 L29 66 L24 82"/><path class="neon" d="M1 19 L13 28 L8 38 L22 47 L15 57 L29 66 L24 82"/><path class="hot" d="M2 20 L14 29 L9 39 L23 48 L16 58 L30 67"/><path class="branch" d="M13 28 L25 25 L33 14 M22 47 L37 43 L45 32 M15 57 L5 68 L7 79 M29 66 L43 72 L51 84"/></g></svg>';
-    tile.appendChild(mark);
-    setTimeout(() => mark.remove(), 1000);
-    const p = cellCenter(r, c);
-    burst(p.x, p.y, "#7cf7dc", 10, 1.2);
   }
   function floatScore(x, y, n) {
     floats.push({
@@ -549,7 +526,7 @@
       if (Math.abs(dx) + Math.abs(dy) < 1) return;
       tile.classList.add("sliding");
       const stretch =
-        dir === "left" || dir === "right" ? [1.16, 0.88] : [0.88, 1.16];
+        dir === "left" || dir === "right" ? [1.48, 0.68] : [0.68, 1.48];
       tile.animate(
         [
           {
@@ -557,10 +534,10 @@
             filter: "brightness(1.25)",
           },
           {
-            transform: `translate(${dx * 0.72}px,${dy * 0.72}px) scale(${stretch[0] * 0.96},${stretch[1] * 0.96})`,
+            transform: `translate(${dx * 0.58}px,${dy * 0.58}px) scale(${stretch[0] * 0.92},${stretch[1] * 0.92})`,
           },
           {
-            transform: "translate(0,0) scale(.96,1.04)",
+            transform: "translate(0,0) scale(1.18,.82)",
           },
           {
             transform: "translate(0,0) scale(1,1)",
@@ -568,8 +545,8 @@
           },
         ],
         {
-          duration: 440,
-          easing: "cubic-bezier(.16,1,.3,1)",
+          duration: 520,
+          easing: "cubic-bezier(.12,1.35,.28,1)",
         },
       ).onfinish = () => tile.classList.remove("sliding");
       const steps = 3;
@@ -590,6 +567,22 @@
       }
     });
     ensureFXAnimation();
+  }
+  // Rastro cinético e impacto apenas para peças que realmente percorreram o tabuleiro.
+  function animatePathAndImpact(moves, dir) {
+    const edge = (p) =>
+      dir === "left" ? p[1] === 0 :
+      dir === "right" ? p[1] === N - 1 :
+      dir === "up" ? p[0] === 0 : p[0] === N - 1;
+    moves.forEach((m) => {
+      if (m.from[0] === m.to[0] && m.from[1] === m.to[1]) return;
+      const cell = boardEl.children[m.to[0] * N + m.to[1]];
+      const tile = cell && cell.querySelector(".tile");
+      if (!tile) return;
+      tile.classList.add("path-neon");
+      if (edge(m.to)) tile.classList.add("wall-impact");
+      setTimeout(() => tile.classList.remove("path-neon", "wall-impact"), 560);
+    });
   }
   // Animações em canvas fora do tabuleiro.
   function drawScoreFlights(ts = 0) {
@@ -937,7 +930,6 @@
       tileMoves = [];
     let moved = false,
       gained = 0;
-    const collisionCells = [];
     const lines = [];
     for (let i = 0; i < N; i++) {
       const line = [];
@@ -1007,11 +999,7 @@
           to: [dest.r, dest.c],
         });
         if (item.merged) merged.push([dest.r, dest.c]);
-        else if (movingSource.r !== dest.r || movingSource.c !== dest.c) {
-          const nextItem = out[index + 1];
-          if (nextItem && nextItem.v !== item.v)
-            collisionCells.push([dest.r, dest.c]);
-        }
+
       });
     });
     if (!moved) {
@@ -1057,7 +1045,7 @@
     addTile();
     render(merged);
     animateTileMoves(tileMoves, dir);
-    collisionCells.forEach(([r, c]) => showCrack(r, c, dir));
+    animatePathAndImpact(tileMoves, dir);
     updateUI();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
