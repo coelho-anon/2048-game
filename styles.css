@@ -1441,3 +1441,29 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric { animation: none; }
 }
+
+/* Mantém o pulso elétrico sem cancelar as animações principais do bloco. */
+.tile.neighbor-electric.merge-impact.merge-tier-1 {
+  animation: mergeImpact1 .42s cubic-bezier(.16,1.5,.3,1), neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.merge-impact.merge-tier-2 {
+  animation: mergeImpact2 .48s cubic-bezier(.12,1.55,.28,1), neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.merge-impact.merge-tier-3 {
+  animation: mergeImpact3 .56s cubic-bezier(.1,1.7,.25,1), neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.merge-impact.merge-tier-4 {
+  animation: mergeImpact4 .68s cubic-bezier(.08,1.8,.22,1), neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.merge:not(.merge-impact) {
+  animation: merge .28s cubic-bezier(.16,1.8,.4,1), neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.path-neon {
+  animation: pathDistort .52s cubic-bezier(.16,1,.3,1) both, neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.wall-impact {
+  animation: wallImpact .56s cubic-bezier(.12,1.35,.28,1) both, neighborElectric 1.15s ease-in-out infinite;
+}
+.tile.neighbor-electric.spawn {
+  animation: spawn .22s cubic-bezier(.16,1.5,.4,1), neighborElectric 1.15s ease-in-out infinite;
+}
