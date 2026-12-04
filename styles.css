@@ -1984,31 +1984,85 @@ header {
 }
 
 
-/* Merge estável: nenhum efeito visual pode alterar a geometria do tile.
-   O impacto fica restrito ao brilho; deslocamento é controlado pelo wrapper. */
+/* Geometria fixa: wrapper e face ocupam exatamente a célula.
+   Nenhuma animação pode alterar largura/altura ou aplicar escala à peça real. */
+.tile-motion {
+  position: absolute;
+  inset: 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  transform-origin: center center;
+}
+.tile-motion > .tile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  transform-origin: center center;
+  transition: none !important;
+}
+
+/* Vizinhos iguais: tremor curto e elétrico + aro pulsante.
+   Só usamos translate (sem scale/rotate) para manter o tamanho visual constante. */
+.tile.neighbor-electric {
+  animation: neighborJolt 1.35s steps(1, end) infinite !important;
+  translate: 0 0;
+  rotate: none;
+}
+.tile.neighbor-electric:after {
+  animation: neighborArc 1.35s ease-out infinite !important;
+}
+
+/* O brilho de merge é independente do tremor. Os dois podem coexistir
+   sem disputar a propriedade animation nem transformar o tile. */
 .tile.merge-impact {
-  animation: mergeGlow .34s ease-out !important;
+  animation: mergeGlow .42s ease-out !important;
   transform: none !important;
-  translate: none !important;
   rotate: none !important;
   transition: none !important;
 }
+.tile.neighbor-electric.merge-impact {
+  animation: mergeGlow .42s ease-out, neighborJolt 1.35s steps(1, end) infinite !important;
+}
+.tile.merge-impact:before {
+  animation: mergeFlash .48s ease-out both !important;
+}
+.tile.neighbor-electric.merge-impact:after {
+  animation: neighborArc 1.35s ease-out infinite !important;
+}
 @keyframes mergeGlow {
-  0%, 100% { box-shadow: 0 4px 0 #0006, 0 7px 12px #0004, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
-  42% { box-shadow: 0 4px 0 #0006, 0 0 0 4px #7cf7dcbb, 0 0 22px #36eaffaa, inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042; }
+  0%, 100% {
+    box-shadow: 0 4px 0 #0006, 0 7px 12px #0004,
+      inset 2px 2px 0 #ffffffa8, inset -2px -2px 0 #00000042;
+  }
+  42% {
+    box-shadow: 0 4px 0 #0006, 0 0 0 4px #7cf7dcbb,
+      0 0 22px #36eaffaa, inset 2px 2px 0 #ffffffa8,
+      inset -2px -2px 0 #00000042;
+  }
 }
 
-/* Em telas touch, os brilhos permanecem, mas os pulsos contínuos mais caros
-   são estáticos. A energia volta a animar no impacto do merge. */
-@media (pointer: coarse) {
+/* O pulso elétrico da célula também volta no mobile; apenas sombras/opacidade. */
+.cell.match-active {
+  animation: cellBeat 1.72s ease-in-out infinite !important;
+}
+.cell.match-active:before {
+  animation: cellRimBeat 1.72s ease-in-out infinite !important;
+}
+
+/* Movimento reduzido continua respeitado quando solicitado no sistema. */
+@media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric,
   .tile.neighbor-electric:after,
+  .tile.merge-impact,
+  .tile.merge-impact:before,
   .cell.match-active,
   .cell.match-active:before {
     animation: none !important;
-  }
-  .tile.neighbor-electric {
-    translate: none !important;
-    rotate: none !important;
   }
 }
