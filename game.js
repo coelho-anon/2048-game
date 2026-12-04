@@ -103,6 +103,7 @@
         musicBus.connect(musicContext.destination);
       }
       if (musicContext.state !== "running") await musicContext.resume();
+      musicBus.gain.setTargetAtTime(0.58, musicContext.currentTime, 0.06);
       if (!musicTimer) {
         musicStep = 0;
         nextMusicStep = musicContext.currentTime + 0.06;
