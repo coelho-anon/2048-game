@@ -52,7 +52,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 const N=4, boardEl=document.getElementById('board'),stage=document.getElementById('stage'),canvas=document.getElementById('fx'),ctx=canvas.getContext('2d');
 const spaceCanvas=document.getElementById('spaceFX'),spaceCtx=spaceCanvas.getContext('2d');const scoreCanvas=document.getElementById('scoreFX'),scoreCtx=scoreCanvas.getContext('2d');
 const mobilePerformance=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-const renderScale=mobilePerformance?1:renderScale;
+const renderScale=mobilePerformance?1:Math.min(devicePixelRatio||1,2);
 let lastFxFrame=0,lastSpaceFrame=0,lastScoreFrame=0;
 const codeChars='01アイウエオカキクケコサシスセソタチツテト<>/{}[]';
 let codeRain=Array.from({length:Math.max(mobilePerformance?12:24,Math.floor(innerWidth/(mobilePerformance?42:24)))},()=>({x:Math.random(),y:Math.random(),speed:.18+Math.random()*.55,length:(mobilePerformance?3:5)+Math.floor(Math.random()*(mobilePerformance?6:13)),phase:Math.random()*30}));
