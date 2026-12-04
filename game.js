@@ -819,6 +819,10 @@
     score += gained;
     turn++;
     const hadMerge = events.length > 0;
+    // Feedback háptico curto; alguns navegadores/dispositivos não oferecem Vibration API.
+    if (hadMerge && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
+    }
     combo = hadMerge ? combo + 1 : 0;
     events.forEach((e) => {
       const dp = cellCenter(e.r, e.c);
@@ -1389,6 +1393,16 @@
   // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
   const SWIPE_THRESHOLD = 12;
+  const tracedCells = new WeakSet();
+  function traceTouchCell(e) {
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = target && target.closest ? target.closest(".cell") : null;
+    if (!cell || !boardEl.contains(cell) || tracedCells.has(cell)) return;
+    tracedCells.add(cell);
+    cell.classList.remove("touch-trace");
+    void cell.offsetWidth;
+    cell.classList.add("touch-trace");
+  }
   function finishSwipe(e) {
     if (!start || e.pointerId !== start.pointerId) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -1409,6 +1423,7 @@
   }, { passive: true });
   boardEl.addEventListener("pointermove", (e) => {
     if (!start || e.pointerId !== start.pointerId) return;
+    traceTouchCell(e);
     finishSwipe(e);
   }, { passive: true });
   boardEl.addEventListener("pointerup", (e) => {
