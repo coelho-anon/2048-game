@@ -16,6 +16,109 @@
     runPreview = document.getElementById("runPreview");
   const rankingOverlay = document.getElementById("rankingOverlay"),
     rankList = document.getElementById("rankList");
+  // Efeitos temporários: um único canvas e um único RAF, ativos só durante partículas.
+  const fxCanvas = document.getElementById("fx");
+  const fxCtx = fxCanvas ? fxCanvas.getContext("2d", { alpha: true }) : null;
+  const fxParticles = [];
+  const FX_MAX_PARTICLES = 36;
+  let fxFrame = 0;
+  let fxDpr = 1;
+  let fxWidth = 0;
+  let fxHeight = 0;
+  function resizeMergeCanvas() {
+    if (!fxCanvas || !fxCtx) return;
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const width = Math.max(1, Math.round(rect.width * dpr));
+    const height = Math.max(1, Math.round(rect.height * dpr));
+    if (width === fxWidth && height === fxHeight && dpr === fxDpr) return;
+    fxWidth = width;
+    fxHeight = height;
+    fxDpr = dpr;
+    fxCanvas.width = width;
+    fxCanvas.height = height;
+    fxCanvas.style.width = rect.width + "px";
+    fxCanvas.style.height = rect.height + "px";
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function clearMergeEffects() {
+    if (fxFrame) cancelAnimationFrame(fxFrame);
+    fxFrame = 0;
+    fxParticles.length = 0;
+    if (fxCtx && fxCanvas) fxCtx.clearRect(0, 0, fxCanvas.width / fxDpr, fxCanvas.height / fxDpr);
+  }
+  function spawnMergeEffects(mergedCells) {
+    if (!fxCanvas || !fxCtx || document.hidden || !mergedCells.length) return;
+    resizeMergeCanvas();
+    const stageRect = stage.getBoundingClientRect();
+    const cellCount = Math.min(mergedCells.length, 3);
+    const perMerge = window.matchMedia("(max-width: 600px)").matches ? 4 : 6;
+    for (let index = 0; index < cellCount; index++) {
+      const [r, c] = mergedCells[index];
+      const cell = boardEl.children[r * N + c];
+      if (!cell) continue;
+      const rect = cell.getBoundingClientRect();
+      const x = rect.left - stageRect.left + rect.width / 2;
+      const y = rect.top - stageRect.top + rect.height / 2;
+      const amount = Math.min(perMerge, FX_MAX_PARTICLES - fxParticles.length);
+      for (let i = 0; i < amount; i++) {
+        const angle = (Math.PI * 2 * i) / amount + Math.random() * 0.35;
+        const speed = 0.7 + Math.random() * 1.1;
+        fxParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.45,
+          born: performance.now(),
+          life: 280 + Math.random() * 120,
+          size: 1.4 + Math.random() * 1.8,
+          color: i % 5 === 0 ? "#ffffff" : "#7cf7dc"
+        });
+      }
+    }
+    if (fxParticles.length && !fxFrame) fxFrame = requestAnimationFrame(drawMergeEffects);
+  }
+  function drawMergeEffects(now) {
+    fxFrame = 0;
+    if (!fxCtx || !fxCanvas) return;
+    if (document.hidden) {
+      clearMergeEffects();
+      return;
+    }
+    const width = fxCanvas.width / fxDpr;
+    const height = fxCanvas.height / fxDpr;
+    fxCtx.clearRect(0, 0, width, height);
+    const step = Math.min(32, Math.max(0, now - (drawMergeEffects.lastTime || now)));
+    drawMergeEffects.lastTime = now;
+    for (let i = fxParticles.length - 1; i >= 0; i--) {
+      const p = fxParticles[i];
+      const age = now - p.born;
+      if (age >= p.life) {
+        fxParticles.splice(i, 1);
+        continue;
+      }
+      const delta = step / 16.67;
+      p.x += p.vx * delta;
+      p.y += p.vy * delta;
+      p.vy += 0.035 * delta;
+      const alpha = Math.max(0, 1 - age / p.life);
+      if (alpha <= 0.01) {
+        fxParticles.splice(i, 1);
+        continue;
+      }
+      fxCtx.globalAlpha = alpha;
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    fxCtx.globalAlpha = 1;
+    if (fxParticles.length) fxFrame = requestAnimationFrame(drawMergeEffects);
+    else {
+      drawMergeEffects.lastTime = 0;
+      fxCtx.clearRect(0, 0, width, height);
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearMergeEffects();
+  });
   const SUPABASE_URL = "https://dcuikoeqxkuprjaonbdp.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ClyCrw25sd5Iih6jQ7QIqA_QFtv1CgH";
   let scoreSubmitted = false;
@@ -52,6 +155,7 @@
     grid[p[0]][p[1]] = Math.random() < 0.9 ? 2 : 4;
   }
   function init() {
+    clearMergeEffects();
     overlay.classList.remove("open");
     galleryOverlay.classList.remove("open");
     grid = empty();
@@ -112,6 +216,9 @@
     stage.classList.toggle("frenzy", combo >= 3);
   }
   function render(mergeCells = []) {
+    boardEl.querySelectorAll(".tile").forEach((tile) => {
+      if (tile.getAnimations) tile.getAnimations().forEach((animation) => animation.cancel());
+    });
     boardEl.innerHTML = "";
     boardEl.style.display = "grid";
     for (let r = 0; r < N; r++)
@@ -294,6 +401,7 @@
     combo = hadMerge ? combo + 1 : 0;
     addTile();
     render(merged);
+    spawnMergeEffects(merged);
     animateTileMoves(tileMoves, dir);
     updateUI();
     statusEl.textContent = hadMerge
