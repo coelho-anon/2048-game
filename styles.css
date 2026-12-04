@@ -2163,3 +2163,151 @@ header {
   .tile.neighbor-electric .tile-label:before,
   .tile.neighbor-electric .tile-label:after { animation: none !important; }
 }
+
+
+/* === Acabamento visual: paleta viva, glitch intenso e merge pressionado === */
+/* Remove o véu esbranquiçado que estava dessaturando as cores-base. */
+.tile {
+  background-image: none !important;
+  border: 1px solid #ffffff65 !important;
+  border-radius: 11px;
+  box-shadow:
+    0 8px 0 #0009,
+    0 13px 18px #0007,
+    inset 2px 2px 0 #ffffffa8,
+    inset -2px -3px 0 #00000066,
+    inset 0 0 0 1px #ffffff12 !important;
+  text-shadow: 0 2px 1px #0009, 0 0 12px #ffffff35;
+}
+
+/* Tons mais profundos e saturados: a luz fica no relevo, não desbota a face. */
+.tile.v2    { background: linear-gradient(145deg, #20d6c0 0%, #087f82 100%) !important; }
+.tile.v4    { background: linear-gradient(145deg, #36c9f2 0%, #1266a9 100%) !important; }
+.tile.v8    { background: linear-gradient(145deg, #45df83 0%, #087b50 100%) !important; }
+.tile.v16   { background: linear-gradient(145deg, #20c8e8 0%, #075b91 100%) !important; }
+.tile.v32   { background: linear-gradient(145deg, #459bff 0%, #2447b8 100%) !important; }
+.tile.v64   { background: linear-gradient(145deg, #8175ff 0%, #4330a7 100%) !important; }
+.tile.v128  { background: linear-gradient(145deg, #bd70ff 0%, #6426b0 100%) !important; }
+.tile.v256  { background: linear-gradient(145deg, #f05bd0 0%, #9b176e 100%) !important; }
+.tile.v512  { background: linear-gradient(145deg, #ff639c 0%, #a51d58 100%) !important; }
+.tile.v1024 { background: linear-gradient(145deg, #ff9a52 0%, #b83d20 100%) !important; }
+.tile.v2048 { background: linear-gradient(145deg, #ffe45b 0%, #bd780d 100%) !important; }
+.tile.high  { background: linear-gradient(145deg, #ff765d 0%, #8f183d 100%) !important; }
+.tile, .tile-label { color: #fff !important; }
+
+/* O merge crítico não deixa mais uma moldura amarela solta no bloco. */
+.tile.critical-merge {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+/* Pressão física: o bloco afunda, troca a sombra externa por sombra interna
+   e recupera o relevo com um pequeno ressalto. */
+.tile.merge,
+.tile.merge-impact {
+  animation: tileButtonPress .52s cubic-bezier(.2,.85,.25,1) both !important;
+}
+.tile.neighbor-electric.merge,
+.tile.neighbor-electric.merge-impact {
+  animation:
+    tileButtonPress .52s cubic-bezier(.2,.85,.25,1) both,
+    neighborJolt 1.35s steps(1,end) infinite !important;
+}
+@keyframes tileButtonPress {
+  0% {
+    transform: translateY(0) scale(1);
+    box-shadow:
+      0 8px 0 #0009, 0 13px 18px #0007,
+      inset 2px 2px 0 #ffffffa8, inset -2px -3px 0 #00000066;
+  }
+  22% {
+    transform: translateY(5px) scale(.965);
+    box-shadow:
+      0 2px 0 #000b, 0 4px 7px #0008,
+      inset 3px 4px 8px #0008, inset -1px -1px 0 #ffffff35,
+      0 0 0 3px var(--merge-color, #36eaff99);
+  }
+  48% {
+    transform: translateY(2px) scale(1.025);
+    box-shadow:
+      0 3px 0 #0009, 0 6px 10px #0007,
+      inset 2px 2px 0 #ffffffa8, inset -2px -3px 0 #00000066,
+      0 0 20px var(--merge-color, #36eaff88);
+  }
+  72% { transform: translateY(-1px) scale(1.01); }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow:
+      0 8px 0 #0009, 0 13px 18px #0007,
+      inset 2px 2px 0 #ffffffa8, inset -2px -3px 0 #00000066;
+  }
+}
+
+/* Glitch mais agressivo: cortes múltiplos, offsets RGB e flashes curtos. */
+.tile.neighbor-electric .tile-label {
+  animation: tileTextGlitchHard 1.08s steps(1,end) infinite !important;
+  text-shadow: 2px 0 #00f0ff, -2px 0 #ff2e9a, 0 2px 2px #000b !important;
+}
+.tile.neighbor-electric .tile-label:before {
+  text-shadow: -4px 0 #00f0ff, 2px 0 #6c4dff !important;
+  animation: tileGlitchCyanHard 1.08s steps(1,end) infinite !important;
+}
+.tile.neighbor-electric .tile-label:after {
+  text-shadow: 4px 0 #ff287f, -2px 0 #00eaff !important;
+  animation: tileGlitchMagentaHard 1.08s steps(1,end) infinite !important;
+}
+@keyframes tileTextGlitchHard {
+  0%, 5%, 100% { transform: translate(0,0) skewX(0); filter: none; }
+  6% { transform: translate(-3px,1px) skewX(-12deg); filter: brightness(1.8); }
+  8% { transform: translate(3px,-1px) skewX(10deg); }
+  10% { transform: translate(-1px,0) skewX(-5deg); }
+  12%, 32% { transform: none; }
+  33% { transform: translate(4px,0) skewX(15deg); filter: brightness(2); }
+  35% { transform: translate(-3px,1px) skewX(-12deg); }
+  37% { transform: translate(1px,0); filter: none; }
+  39%, 62% { transform: none; }
+  63% { transform: translate(-4px,-1px) skewX(-16deg); filter: brightness(1.9); }
+  65% { transform: translate(3px,1px) skewX(12deg); }
+  67% { transform: translate(-1px,0); filter: none; }
+  69%, 86% { transform: none; }
+  87% { transform: translate(2px,-1px) skewX(9deg); }
+  89% { transform: translate(-3px,0) skewX(-10deg); }
+  91% { transform: none; }
+}
+@keyframes tileGlitchCyanHard {
+  0%, 5%, 100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateX(0); }
+  6% { opacity: 1; clip-path: inset(4% 0 72% 0); transform: translateX(-5px); }
+  8% { opacity: .95; clip-path: inset(38% 0 38% 0); transform: translateX(4px); }
+  10% { opacity: .8; clip-path: inset(72% 0 5% 0); transform: translateX(-3px); }
+  12% { opacity: 0; }
+  33% { opacity: 1; clip-path: inset(22% 0 58% 0); transform: translateX(-5px); }
+  35% { opacity: .9; clip-path: inset(58% 0 18% 0); transform: translateX(4px); }
+  37% { opacity: 0; }
+  63% { opacity: 1; clip-path: inset(8% 0 66% 0); transform: translateX(-4px); }
+  65% { opacity: .9; clip-path: inset(46% 0 30% 0); transform: translateX(5px); }
+  67% { opacity: 0; }
+  87% { opacity: .9; clip-path: inset(32% 0 42% 0); transform: translateX(-4px); }
+  91% { opacity: 0; }
+}
+@keyframes tileGlitchMagentaHard {
+  0%, 5%, 100% { opacity: 0; clip-path: inset(100% 0 0 0); transform: translateX(0); }
+  6% { opacity: .9; clip-path: inset(70% 0 4% 0); transform: translateX(5px); }
+  8% { opacity: 1; clip-path: inset(36% 0 40% 0); transform: translateX(-4px); }
+  10% { opacity: .8; clip-path: inset(4% 0 72% 0); transform: translateX(3px); }
+  12% { opacity: 0; }
+  34% { opacity: 1; clip-path: inset(58% 0 18% 0); transform: translateX(5px); }
+  36% { opacity: .9; clip-path: inset(18% 0 58% 0); transform: translateX(-4px); }
+  38% { opacity: 0; }
+  64% { opacity: 1; clip-path: inset(66% 0 8% 0); transform: translateX(5px); }
+  66% { opacity: .9; clip-path: inset(30% 0 46% 0); transform: translateX(-5px); }
+  68% { opacity: 0; }
+  88% { opacity: .95; clip-path: inset(42% 0 28% 0); transform: translateX(4px); }
+  92% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric .tile-label,
+  .tile.neighbor-electric .tile-label:before,
+  .tile.neighbor-electric .tile-label:after,
+  .tile.merge,
+  .tile.merge-impact { animation: none !important; }
+}
