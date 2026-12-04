@@ -19,7 +19,8 @@
     : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
-    lastScoreFrame = 0;
+    lastScoreFrame = 0,
+    scoreFlightFrame = 0;
   const codeChars = "01アイウエオカキクケコサシスセソタチツテト<>/{}[]";
   let codeRain = Array.from(
     {
@@ -230,7 +231,7 @@
   function burst(x, y, color, count = 22, speed = 2.7) {
     const room = Math.max(
         0,
-        (mobilePerformance ? 220 : 520) - particles.length,
+        (mobilePerformance ? 160 : 420) - particles.length,
       ),
       amount = Math.min(count, room);
     for (let i = 0; i < amount; i++) {
@@ -254,7 +255,7 @@
     return debris.filter((d) => d.r === r && d.c === c);
   }
   function addDebris(r, c, value) {
-    for (let i = 0; i < Math.min(8, Math.max(0, 120 - debris.length)); i++) {
+    for (let i = 0; i < Math.min(mobilePerformance ? 4 : 7, Math.max(0, 80 - debris.length)); i++) {
       const p = cellCenter(r, c),
         a = Math.random() * Math.PI * 2,
         s = 0.4 + Math.random() * 2.2;
@@ -275,8 +276,8 @@
   }
   function explodeBlock(x, y, value) {
     const count = Math.min(
-        mobilePerformance ? 16 : 34,
-        (mobilePerformance ? 12 : 22) + Math.floor(Math.log2(value / 2)) * 2,
+        mobilePerformance ? 12 : 28,
+        (mobilePerformance ? 9 : 18) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       base = value >= 64 ? "#ff5c91" : "#7cf7dc";
     for (let i = 0; i < count; i++) {
@@ -342,7 +343,7 @@
       i <
       Math.min(
         count,
-        Math.max(0, (mobilePerformance ? 36 : 90) - scoreFlights.length),
+        Math.max(0, (mobilePerformance ? 24 : 70) - scoreFlights.length),
       );
       i++
     ) {
@@ -364,6 +365,9 @@
         rot: Math.random() * 6,
       });
     }
+  }
+    if (scoreFlights.length && !scoreFlightFrame)
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Efeitos do tabuleiro: partículas, fragmentos e pontuação flutuante.
   function animateFX(ts = 0) {
@@ -567,12 +571,10 @@
   }
   // Animações em canvas fora do tabuleiro.
   function drawScoreFlights(ts = 0) {
-    if (document.hidden) {
-      requestAnimationFrame(drawScoreFlights);
-      return;
-    }
+    scoreFlightFrame = 0;
+    if (document.hidden) return;
     if (mobilePerformance && ts - lastScoreFrame < 50) {
-      requestAnimationFrame(drawScoreFlights);
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
       return;
     }
     lastScoreFrame = ts;
@@ -635,7 +637,8 @@
       scoreCtx.stroke();
       scoreCtx.restore();
     });
-    requestAnimationFrame(drawScoreFlights);
+    if (scoreFlights.length)
+      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Cenário cyberpunk: chuva digital, circuitos e eventos de fundo.
   function drawSpace(ts = 0) {
@@ -1587,5 +1590,4 @@
   resizeCanvas();
   animateFX();
   drawSpace();
-  drawScoreFlights();
 })();
