@@ -623,20 +623,14 @@ header {
     0 0 0 1px #ff5c9144,
     0 0 45px #ff3c8533,
     0 22px 70px #0009;
-  animation: frenzy 1.4s ease-in-out infinite alternate;
 }
 .stage.frenzy:before {
   background: linear-gradient(120deg, #ff5c9120, #7c5cff12, #7cf7dc18);
-  animation: hue 2s linear infinite;
+  animation: frenzyPulse 1.4s ease-in-out infinite alternate;
 }
-@keyframes frenzy {
+@keyframes frenzyPulse {
   to {
-    filter: saturate(1.5) brightness(1.13);
-  }
-}
-@keyframes hue {
-  to {
-    filter: hue-rotate(100deg);
+    opacity: 0.55;
   }
 }
 .shake {
