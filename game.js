@@ -586,8 +586,8 @@
           },
         ],
         {
-          duration: 460,
-          easing: "cubic-bezier(.12,1.2,.28,1)",
+          duration: 260,
+          easing: "cubic-bezier(.2,.85,.3,1)",
           fill: "none",
         },
       );
@@ -1388,22 +1388,32 @@
   // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
   // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
+  const SWIPE_THRESHOLD = 12;
+  function finishSwipe(e) {
+    if (!start || e.pointerId !== start.pointerId) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) return false;
+    const direction = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? "right" : "left")
+      : (dy > 0 ? "down" : "up");
+    start = null;
+    // Processa no próprio evento: sem esperar o próximo requestAnimationFrame.
+    move(direction);
+    return true;
+  }
   boardEl.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (start) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
     try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
   }, { passive: true });
-  boardEl.addEventListener("pointerup", (e) => {
+  boardEl.addEventListener("pointermove", (e) => {
     if (!start || e.pointerId !== start.pointerId) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    start = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-    const direction = Math.abs(dx) > Math.abs(dy)
-      ? (dx > 0 ? "right" : "left")
-      : (dy > 0 ? "down" : "up");
-    // Libera o evento de toque antes do processamento do turno.
-    requestAnimationFrame(() => move(direction));
+    finishSwipe(e);
+  }, { passive: true });
+  boardEl.addEventListener("pointerup", (e) => {
+    finishSwipe(e);
+    if (start && e.pointerId === start.pointerId) start = null;
   }, { passive: true });
   boardEl.addEventListener("pointercancel", (e) => {
     if (start && e.pointerId === start.pointerId) start = null;
