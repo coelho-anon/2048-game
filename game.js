@@ -141,17 +141,39 @@
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
   }
-  function render(mergeCells = []) {
+  function matchingCellKeys(board) {
+    const keys = new Set();
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const value = board[r][c];
+        if (!value) continue;
+        if (
+          (r > 0 && board[r - 1][c] === value) ||
+          (r < N - 1 && board[r + 1][c] === value) ||
+          (c > 0 && board[r][c - 1] === value) ||
+          (c < N - 1 && board[r][c + 1] === value)
+        ) keys.add(r + ":" + c);
+      }
+    }
+    return keys;
+  }
+  function render(mergeCells = [], previousMatchCells = new Set()) {
     boardEl.innerHTML = "";
     boardEl.style.display = "grid";
+    const currentMatchCells = matchingCellKeys(grid);
     for (let r = 0; r < N; r++)
       for (let c = 0; c < N; c++) {
         const cell = document.createElement("div");
         cell.className = "cell";
         cell.dataset.r = r;
         cell.dataset.c = c;
+        const key = r + ":" + c;
+        if (currentMatchCells.has(key)) cell.classList.add("match-active");
+        else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
         const v = grid[r][c];
         if (v) {
+          const motionLayer = document.createElement("div");
+          motionLayer.className = "tile-motion";
           const tile = document.createElement("div");
           tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
           tile.textContent = String(v);
@@ -168,7 +190,8 @@
             tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
             if (merge.critical) tile.classList.add("critical-merge");
           }
-          cell.appendChild(tile);
+          motionLayer.appendChild(tile);
+          cell.appendChild(motionLayer);
         }
         boardEl.appendChild(cell);
       }
@@ -488,7 +511,7 @@
     const boardRect = boardEl.getBoundingClientRect();
     moves.forEach((m) => {
       const cell = boardEl.children[m.to[0] * N + m.to[1]],
-        tile = cell && cell.querySelector(".tile");
+        tile = cell && cell.querySelector(".tile-motion");
       if (!tile) return;
       const fromCell = boardEl.children[m.from[0] * N + m.from[1]],
         fr = fromCell.getBoundingClientRect(),
@@ -744,6 +767,7 @@
       statusEl.textContent = "SEM MOVIMENTO";
       return;
     }
+    const previousMatchCells = matchingCellKeys(grid);
     snapshot();
     grid = next;
     score += gained;
@@ -757,7 +781,7 @@
       feedScore(dp.x, dp.y);
     });
     addTile();
-    render(merged);
+    render(merged, previousMatchCells);
     animateTileMoves(tileMoves, dir);
     animatePathAndImpact(tileMoves, dir);
     updateUI();
