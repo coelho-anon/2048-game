@@ -275,7 +275,7 @@
       base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 3.8 + Math.random() * 9.2;
+        sp = 5.0 + Math.random() * 11.5;
       shards.push({
         x: x + (Math.random() - 0.5) * 13,
         y: y + (Math.random() - 0.5) * 13,
