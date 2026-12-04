@@ -1,10 +1,12 @@
-name: Capture game screenshots
+name: Format code and capture screenshots
 
 on:
   push:
     branches: [main]
     paths:
       - "index.html"
+      - "styles.css"
+      - "game.js"
       - "README.md"
       - ".github/workflows/screenshots.yml"
   workflow_dispatch:
@@ -13,81 +15,89 @@ permissions:
   contents: write
 
 concurrency:
-  group: game-screenshots
+  group: game-quality-checks
   cancel-in-progress: true
 
 jobs:
-  capture:
+  format-and-capture:
+    # Evita que o commit automático do próprio workflow inicie outro ciclo.
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+
     steps:
-      - name: Checkout repository
+      - name: Baixar o repositório
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Set up Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Install Playwright and Chromium
+      - name: Instalar ferramentas de formatação e navegador
         run: |
-          npm install --no-save playwright
+          npm install --no-save prettier playwright
           npx playwright install --with-deps chromium
 
-      - name: Capture desktop and mobile
+      - name: Organizar e formatar os arquivos
+        run: npx prettier --write index.html styles.css game.js README.md
+
+      - name: Capturar versões desktop e mobile
         run: |
           mkdir -p screenshots
           node <<'NODE'
+          const path = require('node:path');
           const { chromium } = require('playwright');
 
           (async () => {
             const browser = await chromium.launch({ headless: true });
-            const target = 'https://2048-game-jucy.netlify.app/';
 
-            async function capture(name, viewport, fullPage) {
+            async function capture(name, viewport, isMobile) {
               const page = await browser.newPage({
                 viewport,
                 deviceScaleFactor: 1,
-                isMobile: name === 'mobile',
-                hasTouch: name === 'mobile'
+                isMobile,
+                hasTouch: isMobile
               });
 
-              let loaded = false;
-              for (let attempt = 1; attempt <= 8; attempt++) {
-                try {
-                  const response = await page.goto(target, {
-                    waitUntil: 'domcontentloaded',
-                    timeout: 60000
-                  });
-                  if (response && response.status() >= 400) {
-                    throw new Error('HTTP ' + response.status());
-                  }
-                  await page.waitForSelector('#board .tile', { timeout: 15000 });
-                  loaded = true;
-                  break;
-                } catch (error) {
-                  console.log(`Tentativa ${attempt}/8 para ${name}: ${error.message}`);
-                  await page.waitForTimeout(10000);
-                }
+              const pageErrors = [];
+              page.on('pageerror', error => pageErrors.push(error.message));
+
+              await page.goto('file://' + path.resolve('index.html'), {
+                waitUntil: 'domcontentloaded',
+                timeout: 30000
+              });
+
+              await page.waitForSelector('#board .tile', { timeout: 15000 });
+              await page.waitForTimeout(900);
+
+              const cells = await page.locator('#board .cell').count();
+              const tiles = await page.locator('#board .tile').count();
+
+              if (cells !== 16 || tiles < 1) {
+                throw new Error(
+                  name + ': tabuleiro inválido (células=' + cells + ', peças=' + tiles + ')'
+                );
               }
 
-              if (!loaded) {
-                throw new Error('O jogo não ficou disponível para a captura: ' + target);
+              if (pageErrors.length) {
+                throw new Error(name + ': erro JavaScript: ' + pageErrors.join(' | '));
               }
 
-              await page.waitForTimeout(1800);
               await page.screenshot({
-                path: `screenshots/${name}.png`,
-                fullPage,
+                path: 'screenshots/' + name + '.png',
+                fullPage: true,
                 animations: 'disabled'
               });
+
               await page.close();
+              console.log(name + ': captura concluída (' + cells + ' células, ' + tiles + ' peças).');
             }
 
             try {
-              await capture('desktop', { width: 1440, height: 1050 }, true);
+              await capture('desktop', { width: 1440, height: 1050 }, false);
               await capture('mobile', { width: 390, height: 844 }, true);
             } finally {
               await browser.close();
@@ -98,14 +108,14 @@ jobs:
           });
           NODE
 
-      - name: Commit updated screenshots
+      - name: Salvar arquivos organizados e screenshots no GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add screenshots/desktop.png screenshots/mobile.png
+          git add index.html styles.css game.js README.md screenshots/desktop.png screenshots/mobile.png
           if git diff --cached --quiet; then
-            echo "Screenshots sem alterações."
+            echo "Nenhuma alteração de formatação ou screenshots."
           else
-            git commit -m "Update game screenshots"
+            git commit -m "Format game source and refresh screenshots"
             git push origin HEAD:main
           fi
