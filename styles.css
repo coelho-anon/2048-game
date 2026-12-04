@@ -1387,3 +1387,57 @@ header {
 }
 .score-fed { animation: scoreFed .22s ease-out; }
 @keyframes scoreFed { 45% { color: #fff; text-shadow: 0 0 12px #7cf7dc; transform: scale(1.12); } }
+
+
+/* Relevo falso: bordas e luzes em CSS, sem objetos ou geometria 3D. */
+.tile {
+  border: 1px solid #ffffff55;
+  box-shadow:
+    0 4px 0 #0005,
+    0 6px 10px #0003,
+    inset 0 2px 0 #ffffffa8,
+    inset 1px 0 0 #ffffff45,
+    inset -1px 0 0 #00000022,
+    inset 0 -3px 0 #00000030;
+}
+
+/* Vizinhos com o mesmo valor compartilham um pulso elétrico discreto. */
+.tile.neighbor-electric {
+  position: relative;
+  z-index: 3;
+  outline: 1px solid #a7ffff;
+  outline-offset: 1px;
+  animation: neighborElectric 1.15s ease-in-out infinite;
+}
+@keyframes neighborElectric {
+  0%, 100% {
+    outline-color: #36eaff88;
+    box-shadow:
+      0 4px 0 #0005,
+      0 0 5px #36eaff55,
+      inset 0 2px 0 #ffffffa8,
+      inset 0 -3px 0 #00000030;
+  }
+  45% {
+    outline-color: #ffffff;
+    box-shadow:
+      0 4px 0 #0005,
+      0 0 13px #36eaffcc,
+      0 0 20px #36eaff66,
+      inset 0 2px 0 #ffffffd8,
+      inset 0 -3px 0 #00000030;
+  }
+  62% {
+    outline-color: #ff5cba;
+    box-shadow:
+      0 4px 0 #0005,
+      0 0 10px #ff5cbaaa,
+      inset 0 2px 0 #ffffffd8,
+      inset 0 -3px 0 #00000030;
+  }
+}
+
+/* Evita animações decorativas em excesso para quem prefere movimento reduzido. */
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric { animation: none; }
+}
