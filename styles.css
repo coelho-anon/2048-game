@@ -473,8 +473,8 @@ header {
 .board.wall-hit-up:after { top: -7px; transform-origin: center top; }
 .board.wall-hit-down:after { bottom: -7px; transform-origin: center bottom; }
 @keyframes wallBend {
-  0% { opacity: 0; filter: brightness(1); }
-  18% { opacity: 1; transform: scale(1.9,1.12); filter: brightness(2); }
+  0% { opacity: 0;  }
+  18% { opacity: 1; transform: scale(1.9,1.12);  }
   65% { opacity: .8; transform: scale(.72,.94); }
   100% { opacity: 0; transform: scale(1,1); }
 }
@@ -1358,25 +1358,25 @@ header {
 .tile.critical-merge { outline: 2px solid #fff2a6; outline-offset: 2px; }
 @keyframes mergeFlash { 0% { opacity: 0; transform: scale(.72); } 22% { opacity: .32; transform: scale(1.08); } 100% { opacity: 0; transform: scale(1.34); } }
 @keyframes mergeImpact1 {
-  0% { transform: scale(.72); filter: brightness(1); }
-  42% { transform: scale(1.22); filter: brightness(1.55); box-shadow: 0 0 0 3px #7cf7dc88; }
-  100% { transform: scale(1); filter: brightness(1); box-shadow: none; }
+  0% { transform: scale(.72);  }
+  42% { transform: scale(1.22);  box-shadow: 0 0 0 3px #7cf7dc88; }
+  100% { transform: scale(1);  box-shadow: none; }
 }
 @keyframes mergeImpact2 {
-  0% { transform: scale(.68); filter: brightness(1); }
+  0% { transform: scale(.68);  }
   38% { transform: scale(1.28); filter: brightness(1.85); box-shadow: 0 0 0 4px #36eaffaa, 0 0 20px #36eaff88; }
-  68% { transform: scale(.94); } 100% { transform: scale(1); filter: brightness(1); box-shadow: none; }
+  68% { transform: scale(.94); } 100% { transform: scale(1);  box-shadow: none; }
 }
 @keyframes mergeImpact3 {
-  0% { transform: scale(.62) rotate(-3deg); filter: brightness(1); }
-  32% { transform: scale(1.38) rotate(2deg); filter: brightness(2); box-shadow: 0 0 0 5px #ff5cba, 0 0 24px #ff5cba99; }
-  62% { transform: scale(.9) rotate(-1deg); } 100% { transform: scale(1) rotate(0); filter: brightness(1); box-shadow: none; }
+  0% { transform: scale(.62) rotate(-3deg);  }
+  32% { transform: scale(1.38) rotate(2deg);  box-shadow: 0 0 0 5px #ff5cba, 0 0 24px #ff5cba99; }
+  62% { transform: scale(.9) rotate(-1deg); } 100% { transform: scale(1) rotate(0);  box-shadow: none; }
 }
 @keyframes mergeImpact4 {
-  0% { transform: scale(.55) rotate(-5deg); filter: brightness(1); }
+  0% { transform: scale(.55) rotate(-5deg);  }
   28% { transform: scale(1.48) rotate(3deg); filter: brightness(2.4); box-shadow: 0 0 0 6px #ffe27a, 0 0 30px #ffe27aaa; }
   52% { transform: scale(.86) rotate(-2deg); } 76% { transform: scale(1.12) rotate(1deg); }
-  100% { transform: scale(1) rotate(0); filter: brightness(1); box-shadow: none; }
+  100% { transform: scale(1) rotate(0);  box-shadow: none; }
 }
 /* Um único projétil por merge; anima apenas transform e opacity. */
 .score-feed {
@@ -1445,28 +1445,28 @@ header {
 
 /* Impacto do merge: não anima transform. O deslocamento é reservado ao WAAPI. */
 @keyframes mergeImpact1 {
-  0% { filter: brightness(1); box-shadow: 0 4px 0 #0005, inset 0 2px 0 #ffffffa8, inset 0 -3px 0 #00000030; }
-  38% { filter: brightness(1.55); box-shadow: 0 4px 0 #0005, 0 0 0 3px #7cf7dc88, 0 0 16px #7cf7dc88, inset 0 2px 0 #ffffffa8, inset 0 -3px 0 #00000030; }
-  100% { filter: brightness(1); }
+  0% {  box-shadow: 0 4px 0 #0005, inset 0 2px 0 #ffffffa8, inset 0 -3px 0 #00000030; }
+  38% {  box-shadow: 0 4px 0 #0005, 0 0 0 3px #7cf7dc88, 0 0 16px #7cf7dc88, inset 0 2px 0 #ffffffa8, inset 0 -3px 0 #00000030; }
+  100% {  }
 }
 @keyframes mergeImpact2 {
-  0% { filter: brightness(1); }
-  35% { filter: brightness(1.8); box-shadow: 0 0 0 4px #36eaffaa, 0 0 20px #36eaff88; }
-  68% { filter: brightness(1.12); }
-  100% { filter: brightness(1); }
+  0% {  }
+  35% {  box-shadow: 0 0 0 4px #36eaffaa, 0 0 20px #36eaff88; }
+  68% {  }
+  100% {  }
 }
 @keyframes mergeImpact3 {
-  0% { filter: brightness(1); }
-  32% { filter: brightness(2); box-shadow: 0 0 0 5px #ff5cba, 0 0 24px #ff5cba99; }
-  62% { filter: brightness(1.12); }
-  100% { filter: brightness(1); }
+  0% {  }
+  32% {  box-shadow: 0 0 0 5px #ff5cba, 0 0 24px #ff5cba99; }
+  62% {  }
+  100% {  }
 }
 @keyframes mergeImpact4 {
-  0% { filter: brightness(1); }
-  28% { filter: brightness(2.3); box-shadow: 0 0 0 6px #ffe27a, 0 0 30px #ffe27aaa; }
-  52% { filter: brightness(1.12); }
-  76% { filter: brightness(1.45); }
-  100% { filter: brightness(1); }
+  0% {  }
+  28% {  box-shadow: 0 0 0 6px #ffe27a, 0 0 30px #ffe27aaa; }
+  52% {  }
+  76% {  }
+  100% {  }
 }
 
 /* Vizinhos iguais: tremor curto + arco elétrico, sem piscar alternando cores.
@@ -1516,3 +1516,10 @@ header {
   .tile.neighbor-electric,
   .tile.neighbor-electric:after { animation: none; }
 }
+
+/* Combina os dois feedbacks sem deixar a animação de vizinhança apagar o merge. */
+.tile.neighbor-electric.merge-impact.merge-tier-1 { animation: mergeImpact1 .42s cubic-bezier(.16,1.5,.3,1), neighborJolt 1.35s steps(1,end) infinite; }
+.tile.neighbor-electric.merge-impact.merge-tier-2 { animation: mergeImpact2 .48s cubic-bezier(.12,1.55,.28,1), neighborJolt 1.35s steps(1,end) infinite; }
+.tile.neighbor-electric.merge-impact.merge-tier-3 { animation: mergeImpact3 .56s cubic-bezier(.1,1.7,.25,1), neighborJolt 1.35s steps(1,end) infinite; }
+.tile.neighbor-electric.merge-impact.merge-tier-4 { animation: mergeImpact4 .68s cubic-bezier(.08,1.8,.22,1), neighborJolt 1.35s steps(1,end) infinite; }
+.tile.neighbor-electric.merge-impact:after { animation: mergeFlash .48s ease-out both, neighborArc 1.35s ease-out infinite; }
