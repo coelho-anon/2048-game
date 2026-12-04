@@ -1599,6 +1599,15 @@
     }
   });
   // A partida só fica interativa depois de fontes, imagens e primeiro frame estarem prontos.
+  const bootStartButton = document.getElementById("bootStart");
+  const bootHint = document.getElementById("bootHint");
+  bootStartButton.addEventListener("click", () => {
+    // A chamada ocorre diretamente no clique para satisfazer a política de autoplay.
+    if (musicEnabled) enableMusicFromGesture();
+    const loader = document.getElementById("bootLoader");
+    loader.classList.add("is-leaving");
+    window.setTimeout(() => loader.remove(), 420);
+  });
   async function bootGame() {
     const loader = document.getElementById("bootLoader");
     const startedAt = performance.now();
@@ -1628,8 +1637,14 @@
       resizeCanvas();
       drawSpace();
     } finally {
-      loader.classList.add("is-leaving");
-      window.setTimeout(() => loader.remove(), 420);
+      bootHint.textContent = musicEnabled
+        ? "ÁUDIO BLOQUEADO ATÉ SUA AUTORIZAÇÃO"
+        : "SOM DESATIVADO · PRONTO PARA JOGAR";
+      bootStartButton.textContent = musicEnabled
+        ? "▶ TOQUE PARA INICIAR E ATIVAR O ÁUDIO"
+        : "▶ TOQUE PARA INICIAR";
+      bootStartButton.hidden = false;
+      bootStartButton.focus({ preventScroll: true });
     }
   }
   bootGame();
