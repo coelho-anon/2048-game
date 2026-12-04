@@ -186,13 +186,21 @@
           tile.appendChild(tileLabel);
           tile.dataset.value = String(v);
           const merge = mergeCells.find((p) => p.r === r && p.c === c);
-          const neighbors = [
-            r > 0 ? grid[r - 1][c] : 0,
-            r < N - 1 ? grid[r + 1][c] : 0,
-            c > 0 ? grid[r][c - 1] : 0,
-            c < N - 1 ? grid[r][c + 1] : 0,
-          ];
-          if (neighbors.includes(v)) tile.classList.add("neighbor-electric");
+          const matchingSides = [
+            ["top", r > 0 && grid[r - 1][c] === v],
+            ["bottom", r < N - 1 && grid[r + 1][c] === v],
+            ["left", c > 0 && grid[r][c - 1] === v],
+            ["right", c < N - 1 && grid[r][c + 1] === v],
+          ].filter((side) => side[1]).map((side) => side[0]);
+          if (matchingSides.length) {
+            tile.classList.add("neighbor-electric");
+            matchingSides.forEach((side) => {
+              const edgeGlow = document.createElement("span");
+              edgeGlow.className = "merge-direction-glow glow-" + side;
+              edgeGlow.setAttribute("aria-hidden", "true");
+              tile.appendChild(edgeGlow);
+            });
+          }
           const nearMerge = mergeCells.some((p) =>
             Math.abs(p.r - r) + Math.abs(p.c - c) === 1
           );
@@ -268,8 +276,8 @@
   }
   function explodeBlock(x, y, value) {
     const requestedCount = Math.min(
-        mobilePerformance ? 8 : 16,
-        (mobilePerformance ? 6 : 10) + Math.floor(Math.log2(value / 2)),
+        mobilePerformance ? 14 : 26,
+        (mobilePerformance ? 10 : 18) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
       base = mergeColor(value);
@@ -291,14 +299,14 @@
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, mobilePerformance ? 7 : 10, 4.8);
-    burst(x, y, "#ffffff", mobilePerformance ? 2 : 3, 5.4);
+    burst(x, y, base, mobilePerformance ? 15 : 26, 6.4);
+    burst(x, y, "#ffffff", mobilePerformance ? 6 : 11, 7.2);
     matrixImpact(x, y, value);
   }
   // Pequenos glifos digitais aparecem só no instante do impacto.
   function matrixImpact(x, y, value) {
     const glyphs = "01アイ<>/\\{}";
-    const count = mobilePerformance ? 4 : 6;
+    const count = mobilePerformance ? 7 : 12;
     const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
     const room = Math.max(0, particleLimit - particles.length);
     for (let i = 0; i < Math.min(count, room); i++) {
