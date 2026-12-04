@@ -1149,7 +1149,7 @@ header {
     gap: 6px;
   }
   .toolbar .tool {
-    flex: 1 1 calc(33.333% - 6px);
+    flex: 1 1 calc(25% - 6px);
     min-width: 0;
     padding: 10px 5px;
     font-size: 9px;
