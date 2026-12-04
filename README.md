@@ -15,19 +15,18 @@
 
 ## 📸 Screenshots
 
-As capturas abaixo são geradas automaticamente a partir da versão publicada do jogo, em resoluções desktop e mobile.
+As capturas abaixo são geradas automaticamente pelo GitHub Actions usando a versão do código presente no repositório, em resoluções desktop e mobile.
 
 | Desktop | Mobile |
 |:--:|:--:|
 | ![Versão desktop](screenshots/desktop.png) | ![Versão mobile](screenshots/mobile.png) |
 
-> Se as imagens ainda não aparecerem, aguarde a primeira execução do workflow **Capture game screenshots** na aba **Actions** do GitHub.
 
 ## 🎮 Sobre o jogo
 
 O objetivo continua sendo o do 2048: deslizar as peças pelo tabuleiro, combinar valores iguais e alcançar números cada vez maiores. Nesta edição, cada combinação ganha impacto visual e pode alimentar sequências de combos.
 
-O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e JavaScript sem frameworks de interface.
+O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e JavaScript sem frameworks de interface. A estrutura foi separada em arquivos por responsabilidade para facilitar leitura e manutenção.
 
 ## ✨ Recursos
 
@@ -85,13 +84,15 @@ O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e Jav
 - **Netlify** — hospedagem da versão web.
 - **GitHub Actions + Playwright** — capturas automáticas das versões desktop e mobile para este README.
 
-Não há framework JavaScript nem processo de build obrigatório: a aplicação está concentrada em `index.html`.
+Não há framework JavaScript nem processo de build obrigatório. O HTML, CSS e JavaScript ficam em arquivos separados.
 
 ## 🗂️ Estrutura do repositório
 
 ```text
 2048-game/
-├── index.html                         # Jogo completo: HTML, CSS e JavaScript
+├── index.html                         # Estrutura HTML da aplicação
+├── styles.css                         # Estilos, animações e responsividade
+├── game.js                            # Regras, controles, efeitos e integrações
 ├── README.md                          # Documentação do projeto
 ├── screenshots/
 │   ├── desktop.png                    # Captura automática em desktop
