@@ -2634,3 +2634,55 @@ header {
   background: transparent !important;
   background-image: none !important;
 }
+
+
+/* Merge heat: the receiving cell briefly glows hot red, with an even hotter rim. */
+.cell.merge-heat {
+  z-index: 2;
+  animation: mergeCellHeat .72s ease-out both;
+}
+.cell.merge-heat:before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 4;
+  border: 2px solid #ff321b;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 5px #ff1e0a,
+    0 0 13px #ff3b16,
+    0 0 24px #ff6a24,
+    inset 0 0 9px #ff321b;
+  animation: mergeCellHeatRim .72s ease-out both;
+}
+@keyframes mergeCellHeat {
+  0% {
+    background: #252d42;
+    box-shadow: inset 0 2px 5px #0004;
+  }
+  22% {
+    background: #8d241d;
+    box-shadow: inset 0 0 18px #ff3b1b, 0 0 16px #ff3b1b88;
+  }
+  48% {
+    background: #63201d;
+    box-shadow: inset 0 0 13px #ff4a2588, 0 0 11px #ff321b66;
+  }
+  100% {
+    background: #252d42;
+    box-shadow: inset 0 2px 5px #0004;
+  }
+}
+@keyframes mergeCellHeatRim {
+  0% { opacity: 0; transform: scale(.94); }
+  20% { opacity: 1; transform: scale(1.04); }
+  48% { opacity: .9; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.merge-heat,
+  .cell.merge-heat:before { animation: none !important; }
+  .cell.merge-heat { background: #63201d; }
+  .cell.merge-heat:before { opacity: .8; }
+}
