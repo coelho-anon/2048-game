@@ -180,6 +180,8 @@
         if (currentMatchCells.has(key)) cell.classList.add("match-active");
         else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
         const v = grid[r][c];
+        const cellMerge = mergeCells.find((p) => p.r === r && p.c === c);
+        if (cellMerge) cell.classList.add("merge-heat");
         if (v) {
           const motionLayer = document.createElement("div");
           motionLayer.className = "tile-motion";
@@ -275,7 +277,7 @@
       base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 5.0 + Math.random() * 11.5;
+        sp = 7.0 + Math.random() * 14.5;
       shards.push({
         x: x + (Math.random() - 0.5) * 13,
         y: y + (Math.random() - 0.5) * 13,
