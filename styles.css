@@ -1523,3 +1523,84 @@ header {
 .tile.neighbor-electric.merge-impact.merge-tier-3 { animation: mergeImpact3 .56s cubic-bezier(.1,1.7,.25,1), neighborJolt 1.35s steps(1,end) infinite; }
 .tile.neighbor-electric.merge-impact.merge-tier-4 { animation: mergeImpact4 .68s cubic-bezier(.08,1.8,.22,1), neighborJolt 1.35s steps(1,end) infinite; }
 .tile.neighbor-electric.merge-impact:after { animation: mergeFlash .48s ease-out both, neighborArc 1.35s ease-out infinite; }
+
+
+/* Correção definitiva da disputa de transform:
+   o WAAPI controla o deslocamento/deformação do tile. Efeitos CSS no mesmo
+   elemento usam apenas contorno/sombra, nunca transform ou filter. */
+.tile.merge {
+  animation: mergePulse .28s ease-out;
+}
+@keyframes mergePulse {
+  0% { box-shadow: 0 4px 0 #0005, 0 0 0 1px #ffffff66; }
+  45% { box-shadow: 0 4px 0 #0005, 0 0 0 3px #7cf7dcaa, 0 0 18px #36eaff88; }
+  100% { box-shadow: 0 4px 0 #0005, 0 6px 10px #0003; }
+}
+/* Sobrescreve as antigas keyframes que deformavam o mesmo transform do WAAPI. */
+@keyframes pathDistort {
+  0%, 100% { box-shadow: 0 0 0 0 #00eaff00; }
+  24% { box-shadow: 0 0 0 3px #00eaffbb, 0 0 18px #00eaff99; }
+  55% { box-shadow: 0 0 0 1px #9affff88, 0 0 10px #00eaff66; }
+}
+@keyframes wallImpact {
+  0%, 100% { box-shadow: 0 0 0 0 #00eaff00; }
+  18% { box-shadow: 0 0 0 5px #d9ffff, 0 0 28px #00eaff; }
+  42% { box-shadow: 0 0 0 2px #36eaffcc, 0 0 20px #00eaffaa; }
+  68% { box-shadow: 0 0 0 4px #ffffffaa, 0 0 16px #00eaff88; }
+}
+/* Bordas mais presentes, com relevo e separação nítida entre peças. */
+.tile {
+  border: 2px solid #ffffffa0;
+  box-shadow:
+    0 4px 0 #0006,
+    0 7px 12px #0004,
+    inset 0 2px 0 #ffffffc0,
+    inset 1px 0 0 #ffffff66,
+    inset -1px 0 0 #00000033,
+    inset 0 -3px 0 #00000038;
+}
+/* Vizinhos iguais: aro em gradiente neon animado + pulsos elétricos curtos. */
+.tile.neighbor-electric:after {
+  inset: -4px;
+  padding: 2px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(135deg, #ffffff10, #ffffff00) padding-box,
+    linear-gradient(120deg, #00f5ff, #526bff, #d946ef, #ff3b9d, #ffe45c, #00f5ff) border-box;
+  background-size: 100% 100%, 260% 260%;
+  background-position: center, 0% 50%;
+  opacity: .88;
+  box-shadow:
+    0 0 7px #00eaffaa,
+    0 0 15px #a855f788,
+    inset 0 0 7px #00eaff66;
+  animation: neighborArc 1.35s linear infinite;
+}
+@keyframes neighborArc {
+  0%, 100% {
+    opacity: .58;
+    background-position: center, 0% 50%;
+    box-shadow: 0 0 6px #00eaff88, 0 0 12px #a855f766;
+  }
+  35% {
+    opacity: 1;
+    background-position: center, 100% 50%;
+    box-shadow: 0 0 10px #ffffff, 0 0 22px #00eaff, 0 0 30px #ff3b9d99;
+  }
+  42% {
+    opacity: .72;
+    background-position: center, 85% 50%;
+    box-shadow: 0 0 6px #00eaff, 0 0 18px #d946efbb;
+  }
+  48% {
+    opacity: 1;
+    background-position: center, 15% 50%;
+    box-shadow: 0 0 12px #ffffff, 0 0 24px #ff3b9d, 0 0 34px #00eaffaa;
+  }
+  100% {
+    background-position: center, 0% 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric:after { animation: none; }
+}
