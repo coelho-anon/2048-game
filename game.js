@@ -268,31 +268,31 @@
   }
   function explodeBlock(x, y, value) {
     const requestedCount = Math.min(
-        mobilePerformance ? 14 : 26,
-        (mobilePerformance ? 10 : 18) + Math.floor(Math.log2(value / 2)) * 2,
+        mobilePerformance ? 20 : 34,
+        (mobilePerformance ? 15 : 24) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
       base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 2.6 + Math.random() * 7.8;
+        sp = 3.8 + Math.random() * 9.2;
       shards.push({
         x: x + (Math.random() - 0.5) * 13,
         y: y + (Math.random() - 0.5) * 13,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 2.1,
+        vy: Math.sin(a) * sp - 3.2,
         gravity: 0.09 + Math.random() * 0.08,
-        life: 68 + Math.random() * 38,
-        max: 106,
-        size: 4 + Math.random() * 9,
+        life: 76 + Math.random() * 42,
+        max: 118,
+        size: 5 + Math.random() * 11,
         rot: Math.random() * 6,
         spin: (Math.random() - 0.5) * 0.3,
         color: i % 4 === 0 ? "#ffffff" : i % 7 === 0 ? "#ff5cba" : base,
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, mobilePerformance ? 15 : 26, 6.4);
-    burst(x, y, "#ffffff", mobilePerformance ? 6 : 11, 7.2);
+    burst(x, y, base, mobilePerformance ? 22 : 36, 8.0);
+    burst(x, y, "#ffffff", mobilePerformance ? 11 : 18, 9.0);
     matrixImpact(x, y, value);
   }
   // Pequenos glifos digitais aparecem só no instante do impacto.
