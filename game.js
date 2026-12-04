@@ -14,13 +14,18 @@
     "(max-width: 700px), (pointer: coarse)",
   ).matches;
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
-  const renderScale = mobilePerformance
-    ? 0.75
-    : Math.min(devicePixelRatio || 1, 2);
+  // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
+  const renderScale = mobilePerformance ? 1 : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
     lastScoreFrame = 0,
-    scoreFlightFrame = 0;
+    scoreFlightFrame = 0,
+    spaceGridCanvas = null,
+    spaceGridWidth = 0,
+    spaceGridHeight = 0,
+    spaceGridDpr = 0;
+  const shardSpriteCache = new Map();
+  let scoreFlightSprite = null;
   const codeChars = "01アイウエオカキクケコサシスセソタチツテト<>/{}[]";
   let codeRain = Array.from(
     {
@@ -93,7 +98,7 @@
     scoreAnimFrame = 0;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
-  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const clone = (o) => o.map((row) => row.slice());
   // Cria uma matriz 4×4 vazia para iniciar ou calcular um movimento.
   function empty() {
     return Array.from(
@@ -228,10 +233,14 @@
     canvas.style.height = rect.height + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  function ensureFXAnimation() {
+    if (!animFrame && !document.hidden)
+      animFrame = requestAnimationFrame(animateFX);
+  }
   function burst(x, y, color, count = 22, speed = 2.7) {
     const room = Math.max(
         0,
-        (mobilePerformance ? 160 : 420) - particles.length,
+        (mobilePerformance ? 220 : 520) - particles.length,
       ),
       amount = Math.min(count, room);
     for (let i = 0; i < amount; i++) {
@@ -250,16 +259,10 @@
         drag: 0.985,
       });
     }
-  }
-  function debrisAt(r, c) {
-    return debris.filter((d) => d.r === r && d.c === c);
+    if (amount) ensureFXAnimation();
   }
   function addDebris(r, c, value) {
-    for (
-      let i = 0;
-      i < Math.min(mobilePerformance ? 4 : 7, Math.max(0, 80 - debris.length));
-      i++
-    ) {
+    for (let i = 0; i < Math.min(8, Math.max(0, 120 - debris.length)); i++) {
       const p = cellCenter(r, c),
         a = Math.random() * Math.PI * 2,
         s = 0.4 + Math.random() * 2.2;
@@ -280,8 +283,8 @@
   }
   function explodeBlock(x, y, value) {
     const count = Math.min(
-        mobilePerformance ? 12 : 28,
-        (mobilePerformance ? 9 : 18) + Math.floor(Math.log2(value / 2)) * 2,
+        mobilePerformance ? 16 : 34,
+        (mobilePerformance ? 12 : 22) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       base = value >= 64 ? "#ff5c91" : "#7cf7dc";
     for (let i = 0; i < count; i++) {
@@ -334,6 +337,7 @@
       text: "+" + n,
       life: 55,
     });
+    ensureFXAnimation();
   }
   function feedScore(x, y, count = 7) {
     const sr = stage.getBoundingClientRect(),
@@ -347,7 +351,7 @@
       i <
       Math.min(
         count,
-        Math.max(0, (mobilePerformance ? 24 : 70) - scoreFlights.length),
+        Math.max(0, (mobilePerformance ? 36 : 90) - scoreFlights.length),
       );
       i++
     ) {
@@ -369,117 +373,82 @@
         rot: Math.random() * 6,
       });
     }
-    if (scoreFlights.length && !scoreFlightFrame)
+    if (scoreFlights.length && !scoreFlightFrame && !document.hidden)
       scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Efeitos do tabuleiro: partículas, fragmentos e pontuação flutuante.
+  // Desenha os efeitos em sincronia com a tela apenas enquanto há efeitos ativos.
   function animateFX(ts = 0) {
-    if (document.hidden) {
-      animFrame = requestAnimationFrame(animateFX);
-      return;
-    }
-    if (mobilePerformance && ts - lastFxFrame < 42) {
-      animFrame = requestAnimationFrame(animateFX);
-      return;
-    }
+    animFrame = 0;
+    if (document.hidden) return;
+    const frameScale = lastFxFrame
+      ? Math.min(2, Math.max(0.25, (ts - lastFxFrame) / 16.667))
+      : 1;
     lastFxFrame = ts;
-    resizeCanvas();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const w = stage.clientWidth,
-      h = stage.clientHeight;
-    if (ambientParticles.length < (mobilePerformance ? 10 : 20))
-      for (
-        let i = ambientParticles.length;
-        i < (mobilePerformance ? 10 : 20);
-        i++
-      )
-        ambientParticles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.24,
-          vy: -0.12 - Math.random() * 0.28,
-          r: 0.6 + Math.random() * 1.4,
-          a: 0.12 + Math.random() * 0.28,
-        });
-    ambientParticles.forEach((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y < -4) {
-        p.y = h + 4;
-        p.x = Math.random() * w;
-      }
-      if (p.x < 0) p.x = w;
-      if (p.x > w) p.x = 0;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    if (!ambientParticles.length) {
+      const count = mobilePerformance ? 10 : 20;
+      for (let i = 0; i < count; i++)
+        ambientParticles.push({ x: Math.random()*w, y: Math.random()*h,
+          r: 0.6+Math.random()*1.4, a: 0.12+Math.random()*0.28 });
+    }
+    ctx.fillStyle = "#a7ffe9";
+    ambientParticles.forEach(p => {
       ctx.globalAlpha = p.a;
-      ctx.fillStyle = "#a7ffe9";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    debris.forEach((d) => {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      ctx.rotate(d.rot);
-      ctx.globalAlpha = 0.25 + 0.45 * (d.life / 2);
-      ctx.fillStyle = d.color;
-      ctx.fillRect(-d.size / 2, -d.size / 2, d.size, d.size);
-      ctx.restore();
-    });
-    shards = shards.filter((p) => p.life > 0);
-    shards.forEach((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vx *= 0.986;
-      p.vy = p.vy * 0.986 + p.gravity;
-      p.rot += p.spin;
-      p.life--;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.globalAlpha = Math.max(0, p.life / p.max);
-      ctx.fillStyle = p.color;
-      ctx.shadowBlur = p.color === "#ffffff" ? 12 : 5;
-      ctx.shadowColor = p.color;
-      ctx.beginPath();
-      if (p.shape === 0) {
-        ctx.moveTo(-p.size, 0);
-        ctx.lineTo(p.size * 0.7, -p.size * 0.55);
-        ctx.lineTo(p.size * 0.35, p.size);
-        ctx.closePath();
-      } else if (p.shape === 1) {
-        ctx.moveTo(-p.size * 0.7, -p.size * 0.6);
-        ctx.lineTo(p.size, -p.size * 0.25);
-        ctx.lineTo(p.size * 0.2, p.size * 0.8);
-        ctx.closePath();
-      } else {
-        ctx.rect(-p.size * 0.55, -p.size * 0.55, p.size * 1.1, p.size * 1.1);
-      }
-      ctx.fill();
-      ctx.restore();
-    });
-    particles = particles.filter((p) => p.life > 0);
-    particles.forEach((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vx *= p.drag;
-      p.vy = p.vy * p.drag + p.gravity;
-      p.life--;
-      ctx.globalAlpha = Math.max(0, p.life / p.max);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
-    });
-    floats = floats.filter((f) => f.life > 0);
-    floats.forEach((f) => {
-      f.y -= 0.8;
-      f.life--;
-      ctx.globalAlpha = Math.min(1, f.life / 20);
-      ctx.fillStyle = "#7cf7dc";
-      ctx.font = "bold 16px DM Mono";
-      ctx.textAlign = "center";
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
     });
     ctx.globalAlpha = 1;
-    animFrame = requestAnimationFrame(animateFX);
+    debris.forEach(d => {
+      ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(d.rot);
+      ctx.globalAlpha = 0.25+0.45*(d.life/2); ctx.fillStyle=d.color;
+      ctx.fillRect(-d.size/2,-d.size/2,d.size,d.size); ctx.restore();
+    });
+    for(let i=shards.length-1;i>=0;i--){
+      const p=shards[i];
+      p.x+=p.vx*frameScale; p.y+=p.vy*frameScale;
+      p.vx*=Math.pow(0.986,frameScale);
+      p.vy=p.vy*Math.pow(0.986,frameScale)+p.gravity*frameScale;
+      p.rot+=p.spin*frameScale; p.life-=frameScale;
+      if(p.life<=0){shards.splice(i,1);continue;}
+      const sprite=getShardSprite(p.shape,p.color,p.size);
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+      ctx.globalAlpha=Math.max(0,p.life/p.max);
+      ctx.drawImage(sprite,-sprite.width/2,-sprite.height/2);ctx.restore();
+    }
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx*frameScale;p.y+=p.vy*frameScale;
+      p.vx*=Math.pow(p.drag,frameScale);
+      p.vy=p.vy*Math.pow(p.drag,frameScale)+p.gravity*frameScale;
+      p.life-=frameScale;
+      if(p.life<=0){particles.splice(i,1);continue;}
+      ctx.globalAlpha=Math.max(0,p.life/p.max);
+      ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);
+    }
+    for(let i=floats.length-1;i>=0;i--){
+      const f=floats[i];f.y-=0.8*frameScale;f.life-=frameScale;
+      if(f.life<=0){floats.splice(i,1);continue;}
+      ctx.globalAlpha=Math.min(1,f.life/20);
+      ctx.fillStyle="#7cf7dc";ctx.font="bold 16px DM Mono";
+      ctx.textAlign="center";ctx.fillText(f.text,f.x,f.y);
+    }
+    ctx.globalAlpha=1;
+    if(shards.length||particles.length||floats.length)ensureFXAnimation();
+  }
+  // O brilho dos fragmentos é rasterizado uma vez e reutilizado durante a animação.
+  function getShardSprite(shape,color,size){
+    const px=Math.max(4,Math.round(size)),key=shape+":"+color+":"+px;
+    if(shardSpriteCache.has(key))return shardSpriteCache.get(key);
+    const side=Math.ceil(px*3.2+14),sprite=document.createElement("canvas");
+    sprite.width=side;sprite.height=side;
+    const g=sprite.getContext("2d");g.translate(side/2,side/2);
+    g.shadowBlur=color==="#ffffff"?12:5;g.shadowColor=color;g.fillStyle=color;
+    g.beginPath();
+    if(shape===0){g.moveTo(-px,0);g.lineTo(px*.7,-px*.55);g.lineTo(px*.35,px);g.closePath();}
+    else if(shape===1){g.moveTo(-px*.7,-px*.6);g.lineTo(px,-px*.25);g.lineTo(px*.2,px*.8);g.closePath();}
+    else g.rect(-px*.55,-px*.55,px*1.1,px*1.1);
+    g.fill();shardSpriteCache.set(key,sprite);return sprite;
   }
   // Feedback visual e bônus das sequências de combinações.
   function showCombo() {
@@ -571,15 +540,14 @@
         });
       }
     });
+    ensureFXAnimation();
   }
   // Animações em canvas fora do tabuleiro.
   function drawScoreFlights(ts = 0) {
     scoreFlightFrame = 0;
     if (document.hidden) return;
-    if (mobilePerformance && ts - lastScoreFrame < 50) {
-      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
-      return;
-    }
+    const elapsed = lastScoreFrame ? Math.min(50, Math.max(1, ts-lastScoreFrame)) : 16.667;
+    const step = elapsed / 16.667;
     lastScoreFrame = ts;
     const w = innerWidth,
       h = innerHeight,
@@ -594,69 +562,73 @@
     }
     scoreCtx.clearRect(0, 0, w, h);
     const now = performance.now();
-    scoreFlights = scoreFlights.filter((p) => p.life > 0);
-    scoreFlights.forEach((p) => {
-      p.age += 16;
-      p.life -= 16;
+    for (let i=scoreFlights.length-1;i>=0;i--) {
+      const p=scoreFlights[i];
+      p.age+=elapsed;p.life-=elapsed;
+      if(p.life<=0){scoreFlights.splice(i,1);continue;}
       if (p.age < p.burstFor) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.965;
-        p.vy *= 0.965;
+        p.x += p.vx*step;
+        p.y += p.vy*step;
+        p.vx *= Math.pow(0.965,step);
+        p.vy *= Math.pow(0.965,step);
       } else {
         const dx = p.tx - p.x,
           dy = p.ty - p.y,
           dist = Math.max(1, Math.hypot(dx, dy)),
           acc = 0.85;
-        p.vx += (dx / dist) * acc + (Math.random() - 0.5) * 0.7;
-        p.vy += (dy / dist) * acc + (Math.random() - 0.5) * 0.7;
+        p.vx += ((dx/dist)*acc+(Math.random()-0.5)*0.7)*step;
+        p.vy += ((dy/dist)*acc+(Math.random()-0.5)*0.7)*step;
         const speed = Math.hypot(p.vx, p.vy),
           max = 15;
         if (speed > max) {
           p.vx = (p.vx / speed) * max;
           p.vy = (p.vy / speed) * max;
         }
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx*step;
+        p.y += p.vy*step;
       }
-      p.rot += p.spin;
-      const fade = Math.min(1, p.life / 230);
+      p.rot += p.spin*step;
+      if(!scoreFlightSprite){
+        scoreFlightSprite=document.createElement("canvas");
+        scoreFlightSprite.width=52;scoreFlightSprite.height=56;
+        const g=scoreFlightSprite.getContext("2d");g.translate(26,28);
+        g.shadowBlur=24;g.shadowColor="#7cf7dc";g.fillStyle="#eaffff";
+        g.beginPath();g.moveTo(0,-18);g.lineTo(12,12);g.lineTo(-12,8);
+        g.closePath();g.fill();g.strokeStyle="#7cf7dc";g.lineWidth=1;g.stroke();
+      }
+      const fade=Math.min(1,p.life/230);
       scoreCtx.save();
-      scoreCtx.globalAlpha =
-        fade * (0.78 + 0.22 * Math.sin(now * 0.04 + p.phase));
-      scoreCtx.translate(p.x, p.y);
-      scoreCtx.rotate(p.rot);
-      scoreCtx.shadowBlur = 24;
-      scoreCtx.shadowColor = "#7cf7dc";
-      scoreCtx.fillStyle = "#eaffff";
-      scoreCtx.beginPath();
-      scoreCtx.moveTo(0, -p.size * 1.5);
-      scoreCtx.lineTo(p.size, p.size);
-      scoreCtx.lineTo(-p.size, p.size * 0.65);
-      scoreCtx.closePath();
-      scoreCtx.fill();
-      scoreCtx.strokeStyle = "#7cf7dc";
-      scoreCtx.lineWidth = 1;
-      scoreCtx.stroke();
+      scoreCtx.globalAlpha=fade*(0.78+0.22*Math.sin(now*0.004+p.phase));
+      scoreCtx.translate(p.x,p.y);scoreCtx.rotate(p.rot);
+      const size=p.size*2.15;
+      scoreCtx.drawImage(scoreFlightSprite,-size/2,-size/2,size,size);
       scoreCtx.restore();
-    });
-    if (scoreFlights.length)
+    }
+    if (scoreFlights.length && !document.hidden)
       scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
   }
   // Cenário cyberpunk: chuva digital, circuitos e eventos de fundo.
+  function drawSpaceGrid(w,h,dpr){
+    const width=Math.round(w*dpr),height=Math.round(h*dpr);
+    if(spaceGridCanvas&&width===spaceGridWidth&&height===spaceGridHeight&&dpr===spaceGridDpr)return;
+    spaceGridCanvas=document.createElement("canvas");spaceGridCanvas.width=width;spaceGridCanvas.height=height;
+    spaceGridWidth=width;spaceGridHeight=height;spaceGridDpr=dpr;
+    const g=spaceGridCanvas.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+    g.globalAlpha=.22;g.strokeStyle="#00d9ff";g.lineWidth=1;
+    const horizon=h*.58;
+    for(let i=mobilePerformance?-7:-12;i<=(mobilePerformance?7:12);i++){
+      g.beginPath();g.moveTo(w/2+i*9,horizon);g.lineTo(w/2+i*w*.12,h);g.stroke();
+    }
+    const rows=mobilePerformance?8:13;
+    for(let j=0;j<rows;j++){const t=j/(rows-1),y=horizon+(h-horizon)*t*t;
+      g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  }
   function drawSpace(ts = 0) {
-    if (document.hidden) {
-      requestAnimationFrame(drawSpace);
-      return;
-    }
-    if (mobilePerformance && ts - lastSpaceFrame < 66) {
-      requestAnimationFrame(drawSpace);
-      return;
-    }
-    lastSpaceFrame = ts;
-    const w = innerWidth,
-      h = innerHeight,
-      dpr = renderScale;
+    if (document.hidden) return;
+    const delta=lastSpaceFrame?Math.min(50,Math.max(1,ts-lastSpaceFrame)):16.667;
+    const step=delta/16.667;
+    lastSpaceFrame=ts;
+    const w=innerWidth,h=innerHeight,dpr=renderScale;
     if (
       spaceCanvas.width !== Math.round(w * dpr) ||
       spaceCanvas.height !== Math.round(h * dpr)
@@ -682,35 +654,12 @@
         }),
       );
     }
-    const now = performance.now(),
-      surge = now < surgeUntil;
-    spaceCtx.clearRect(0, 0, w, h);
-    spaceCtx.save();
-    spaceCtx.globalAlpha = 0.22;
-    spaceCtx.strokeStyle = "#00d9ff";
-    spaceCtx.lineWidth = 1;
-    const horizon = h * 0.58;
-    for (
-      let i = mobilePerformance ? -7 : -12;
-      i <= (mobilePerformance ? 7 : 12);
-      i++
-    ) {
-      spaceCtx.beginPath();
-      spaceCtx.moveTo(w / 2 + i * 9, horizon);
-      spaceCtx.lineTo(w / 2 + i * w * 0.12, h);
-      spaceCtx.stroke();
-    }
-    for (let j = 0; j < (mobilePerformance ? 8 : 13); j++) {
-      const t = j / (mobilePerformance ? 7 : 12),
-        y = horizon + (h - horizon) * t * t;
-      spaceCtx.beginPath();
-      spaceCtx.moveTo(0, y);
-      spaceCtx.lineTo(w, y);
-      spaceCtx.stroke();
-    }
-    spaceCtx.restore();
+    const now=performance.now(),surge=now<surgeUntil;
+    drawSpaceGrid(w,h,dpr);
+    spaceCtx.clearRect(0,0,w,h);
+    spaceCtx.drawImage(spaceGridCanvas,0,0,w,h);
     codeRain.forEach((col, i) => {
-      col.y += col.speed * (surge ? 1.25 : 0.32) * (h / 900);
+      col.y += col.speed * (surge ? 1.25 : 0.32) * (h / 900) * step;
       if (col.y - col.length * 0.025 > 1.1) {
         col.y = -Math.random() * 0.5;
         col.speed = 0.12 + Math.random() * 0.3;
@@ -999,7 +948,7 @@
         if (
           before[r][c] &&
           before[r][c] !== grid[r][c] &&
-          debrisAt(r, c).length
+          debris.some((d) => d.r === r && d.c === c)
         ) {
           const p = cellCenter(r, c);
           burst(p.x, p.y, "#ffd36b", 18, 2.2);
@@ -1593,9 +1542,25 @@
   document.addEventListener("pointercancel", () => {
     start = null;
   });
-  window.addEventListener("resize", resizeCanvas);
+  const stageResizeObserver = new ResizeObserver(() => {
+    resizeCanvas();
+    ensureFXAnimation();
+  });
+  stageResizeObserver.observe(stage);
+  window.addEventListener("resize", () => {
+    resizeCanvas();
+    spaceGridWidth = 0;
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      ensureFXAnimation();
+      if (scoreFlights.length && !scoreFlightFrame)
+        scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
+      requestAnimationFrame(drawSpace);
+    }
+  });
   init();
   resizeCanvas();
-  animateFX();
+  ensureFXAnimation();
   drawSpace();
 })();
