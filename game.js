@@ -1550,7 +1550,6 @@
   window.addEventListener("resize", () => {
     resizeCanvas();
     spaceGridWidth = 0;
-    requestAnimationFrame(drawSpace);
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
