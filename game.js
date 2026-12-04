@@ -15,7 +15,7 @@
   ).matches;
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
-  const renderScale = Math.min(devicePixelRatio || 1, 2);
+  const renderScale = mobilePerformance ? 1 : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
     lastScoreFrame = 0,
