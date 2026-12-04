@@ -402,6 +402,14 @@ header {
   font-size: clamp(17px, 5vw, 28px);
 }
 /* 4. Combos, partículas e efeitos de impacto */
+#fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
 .combo-banner {
   position: absolute;
   left: 50%;
@@ -452,9 +460,8 @@ header {
   border-color: #ff5c91;
   box-shadow:
     0 0 0 1px #ff5c9144,
-    0 0 45px #ff3c8533,
+    0 0 28px #ff3c8522,
     0 22px 70px #0009;
-  animation: none;
 }
 @keyframes frenzy {
   to {
@@ -1141,4 +1148,14 @@ header {
   background: #e52f4d;
   border-color: #ff526b;
   color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.merge,
+  .combo-banner.show,
+  .shake,
+  .shake.hard {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
