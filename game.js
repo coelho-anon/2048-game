@@ -1371,30 +1371,29 @@
       move(map[e.key]);
     }
   });
-  // Swipe global com pointer capture: o gesto continua válido mesmo se o dedo sair do alvo inicial.
+  // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
+  // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
-  const interactiveTarget = (target) =>
-    target.closest?.('button,input,textarea,select,a,[contenteditable="true"],.overlay,.confirm-menu');
-  document.addEventListener("pointerdown", (e) => {
+  boardEl.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
-    if (interactiveTarget(e.target) || start) return;
-    e.preventDefault();
-    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, time: performance.now() };
-    try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
-  }, { capture: true, passive: false });
-  document.addEventListener("pointerup", (e) => {
+    if (start) return;
+    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+  }, { passive: true });
+  boardEl.addEventListener("pointerup", (e) => {
     if (!start || e.pointerId !== start.pointerId) return;
-    e.preventDefault();
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     start = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-    move(Math.abs(dx) > Math.abs(dy)
+    const direction = Math.abs(dx) > Math.abs(dy)
       ? (dx > 0 ? "right" : "left")
-      : (dy > 0 ? "down" : "up"));
-  }, { capture: true, passive: false });
-  document.addEventListener("pointercancel", (e) => {
+      : (dy > 0 ? "down" : "up");
+    // Libera o evento de toque antes do processamento do turno.
+    requestAnimationFrame(() => move(direction));
+  }, { passive: true });
+  boardEl.addEventListener("pointercancel", (e) => {
     if (start && e.pointerId === start.pointerId) start = null;
-  }, true);
+  });
   window.addEventListener("blur", () => { start = null; });
   const stageResizeObserver = new ResizeObserver(() => {
     resizeCanvas();
