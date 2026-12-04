@@ -24,93 +24,8 @@ body {
 body {
   font-family: "DM Mono", monospace;
   overflow-x: hidden;
-  background: radial-gradient(
-    ellipse at 50% -15%,
-    #202747 0%,
-    #0c1020 42%,
-    #080a12 78%
-  );
+  background: var(--bg);
   min-height: 100vh;
-}
-body:before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.12;
-  background: repeating-linear-gradient(
-    0deg,
-    #8ffcff10 0 1px,
-    transparent 1px 4px
-  );
-  z-index: 0;
-}
-body:after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    linear-gradient(90deg, transparent 49.8%, #00f0ff0b 50%, transparent 50.2%),
-    radial-gradient(ellipse at 50% 110%, #00d9ff18, transparent 55%);
-}
-#ambient {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-#spaceFX {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.95;
-}
-#scoreFX {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 12;
-}
-.orb {
-  opacity: 0.08;
-  background: #00eaff;
-}
-.orb.two {
-  background: #ff287d;
-  opacity: 0.07;
-}
-.orb {
-  position: absolute;
-  width: 38vw;
-  height: 38vw;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.12;
-  background: #4c65ff;
-  animation: drift 13s ease-in-out infinite alternate;
-}
-.orb.two {
-  right: -10%;
-  top: 30%;
-  background: #ff3f91;
-  animation-delay: -6s;
-}
-.orb.one {
-  left: -12%;
-  top: 4%;
-}
-@keyframes drift {
-  to {
-    transform: translate(12vw, 9vh) scale(1.3);
-  }
 }
 /* 2. Estrutura da interface, cabeçalho e indicadores */
 .app {
@@ -326,7 +241,7 @@ header {
   padding: clamp(10px, 3vw, 17px);
   border: 1px solid #303a55;
   border-radius: 17px;
-  background: linear-gradient(145deg, #171e31ed, #101625f2);
+  background: #111625;
   box-shadow:
     0 22px 70px #0008,
     inset 0 1px #ffffff0d;
@@ -334,13 +249,6 @@ header {
   transition:
     filter 0.3s,
     border-color 0.3s;
-}
-.stage:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(120deg, #7cf7dc08, transparent 40%, #ff5c9108);
 }
 .board {
   position: relative;
@@ -418,64 +326,6 @@ header {
 .tile.merge {
   animation: merge 0.28s cubic-bezier(0.16, 1.8, 0.4, 1);
 }
-.crack-mark {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  overflow: visible;
-  opacity: 0;
-  animation: impactCrack 0.9s ease-out forwards;
-}
-.crack-mark svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.crack-mark path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.crack-mark .aura {
-  stroke: #00f6ff;
-  stroke-width: 11;
-  opacity: 0.55;
-  filter: blur(3px);
-}
-.crack-mark .neon {
-  stroke: #7cf7dc;
-  stroke-width: 4.5;
-  filter: drop-shadow(0 0 3px #00f6ff) drop-shadow(0 0 7px #00f6ff);
-}
-.crack-mark .hot {
-  stroke: #ff5cba;
-  stroke-width: 2;
-  filter: drop-shadow(0 0 5px #ff3dba);
-}
-.crack-mark .branch {
-  stroke: #d8ffff;
-  stroke-width: 2.6;
-  filter: drop-shadow(0 0 4px #00eaff);
-}
-@keyframes impactCrack {
-  0% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  10% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  62% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.015);
-  }
-}
 @keyframes spawn {
   from {
     transform: scale(0.25);
@@ -552,16 +402,6 @@ header {
   font-size: clamp(17px, 5vw, 28px);
 }
 /* 4. Combos, partículas e efeitos de impacto */
-#fx {
-  position: absolute;
-  top: 0;
-  left: 0;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 5;
-}
 .combo-banner {
   position: absolute;
   left: 50%;
@@ -614,20 +454,11 @@ header {
     0 0 0 1px #ff5c9144,
     0 0 45px #ff3c8533,
     0 22px 70px #0009;
-  animation: frenzy 1.4s ease-in-out infinite alternate;
-}
-.stage.frenzy:before {
-  background: linear-gradient(120deg, #ff5c9120, #7c5cff12, #7cf7dc18);
-  animation: hue 2s linear infinite;
+  animation: none;
 }
 @keyframes frenzy {
   to {
     filter: saturate(1.5) brightness(1.13);
-  }
-}
-@keyframes hue {
-  to {
-    filter: hue-rotate(100deg);
   }
 }
 .shake {
@@ -746,18 +577,6 @@ header {
 }
 .modal .tool {
   margin-top: 12px;
-}
-.orb {
-  will-change: transform;
-}
-@media (max-width: 700px) {
-  .orb {
-    filter: blur(42px);
-    animation-duration: 20s;
-  }
-  #spaceFX {
-    opacity: 0.72;
-  }
 }
 @media (max-width: 430px) {
   .stats-wrap {
