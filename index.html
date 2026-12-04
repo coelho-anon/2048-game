@@ -12,6 +12,23 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- Abertura de inicialização: mantém o jogo bloqueado até a preparação visual terminar. -->
+    <div class="boot-loader" id="bootLoader" role="status" aria-live="polite" aria-label="Carregando jogo">
+      <div class="boot-content">
+        <div class="boot-kicker">NEURAL GRID / SYSTEM BOOT</div>
+        <div class="boot-mark" aria-hidden="true">
+          <span class="boot-tile tile-a">2</span>
+          <span class="boot-tile tile-b">4</span>
+          <span class="boot-tile tile-c">8</span>
+          <span class="boot-tile tile-d">16</span>
+        </div>
+        <h2>2048 <span>IMPACT</span></h2>
+        <p>CARREGANDO A GRADE NEURAL</p>
+        <div class="boot-progress"><i></i></div>
+        <small>INITIALIZING VISUAL SYSTEMS</small>
+      </div>
+    </div>
+
     <!-- Camadas visuais de fundo e efeitos globais. -->
     <div id="ambient"><i class="orb one"></i><i class="orb two"></i></div>
     <canvas id="spaceFX" aria-hidden="true"></canvas>
