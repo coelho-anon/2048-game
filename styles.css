@@ -2812,3 +2812,12 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .dragon-glow, .dragon-core, .dragon-eye, .cell { animation: none !important; }
 }
+
+
+/* Controle compacto da trilha procedural. */
+#musicToggle { letter-spacing: .04em; }
+#musicToggle.music-active {
+  border-color: rgba(124,247,220,.52);
+  color: #b9fff1;
+  box-shadow: inset 0 0 14px rgba(54,234,255,.08), 0 0 12px rgba(54,234,255,.08);
+}
