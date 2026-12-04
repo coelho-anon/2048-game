@@ -2451,36 +2451,32 @@ header {
   outline: none !important;
 }
 
-/* Semelhantes: predominância clara da cor sólida; gradiente só em pulsos
-   curtos e menos intensos, com intervalos longos entre eles. */
+/* Semelhantes: um reflexo frio e discreto, em flashes breves. */
 .tile.neighbor-electric:not(.merge-impact):before {
   background: linear-gradient(135deg,
-    color-mix(in srgb, var(--tile-neon) 68%, white) 0%,
-    color-mix(in srgb, var(--tile-neon) 58%, #17213d) 100%) !important;
+    color-mix(in srgb, var(--tile-neon) 38%, white) 0%,
+    color-mix(in srgb, var(--tile-neon) 34%, #17213d) 100%) !important;
   box-shadow:
-    inset 0 0 0 1px #ffffff75,
-    inset 0 0 8px color-mix(in srgb, var(--tile-neon) 55%, transparent),
-    0 0 7px color-mix(in srgb, var(--tile-neon) 48%, transparent) !important;
-  animation: neighborSurfaceFlicker 1.7s steps(1,end) infinite !important;
+    inset 0 0 0 1px #ffffff48,
+    inset 0 0 5px color-mix(in srgb, var(--tile-neon) 32%, transparent),
+    0 0 4px color-mix(in srgb, var(--tile-neon) 24%, transparent) !important;
+  animation: neighborSurfaceFlicker 2s steps(1,end) infinite !important;
 }
 @keyframes neighborSurfaceFlicker {
-  0%, 5%, 6%, 7%, 8%, 9%, 10%, 11%, 12%, 13%,
-  14%, 15%, 16%, 17%, 18%, 19%, 20%, 21%, 22%,
-  23%, 24%, 25%, 26%, 27%, 28%, 29%, 30%, 31%,
-  32%, 33%, 34%, 35%, 36%, 37%, 38%, 39%, 40%,
-  41%, 42%, 43%, 44%, 45%, 46%, 47%, 48%, 49%,
-  50%, 51%, 52%, 53%, 54%, 55%, 56%, 57%, 58%,
-  59%, 60%, 61%, 62%, 63%, 64%, 65%, 66%, 67%,
-  68%, 69%, 70%, 71%, 72%, 73%, 74%, 75%, 76%,
-  77%, 78%, 79%, 80%, 81%, 82%, 83%, 84%, 85%,
-  86%, 87%, 88%, 89%, 90%, 91%, 92%, 93%, 94%,
-  95%, 96%, 97%, 98%, 99%, 100% { opacity: 0; }
-  3%, 4%, 88%, 89% { opacity: .48; }
+  0%, 1%, 2%, 3%, 4%, 5%, 6%, 7%, 8%, 9%, 10%, 11%, 12%,
+  13%, 14%, 15%, 16%, 17%, 18%, 19%, 20%, 21%, 22%, 23%,
+  24%, 25%, 26%, 27%, 28%, 29%, 30%, 31%, 32%, 33%, 34%,
+  35%, 36%, 37%, 38%, 39%, 40%, 41%, 42%, 43%, 44%, 45%,
+  46%, 47%, 48%, 49%, 50%, 51%, 52%, 53%, 54%, 55%, 56%,
+  57%, 58%, 59%, 60%, 61%, 62%, 63%, 64%, 65%, 66%, 67%,
+  68%, 69%, 70%, 71%, 72%, 73%, 74%, 75%, 76%, 77%, 78%,
+  79%, 80%, 81%, 82%, 83%, 84%, 85%, 86%, 87%, 88%, 89%,
+  90%, 91%, 92%, 93%, 94%, 95%, 96%, 97%, 98%, 99%, 100% { opacity: 0; }
+  2.5%, 3%, 3.5% { opacity: .32; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tile.neighbor-electric:not(.merge-impact):before { animation:none !important; opacity:0 !important; }
 }
-
 
 /* Merge impact: a compact gravitational kick on adjacent tiles, followed by
    a celestial level-up column surrounding the newly created tile. */
@@ -2539,67 +2535,41 @@ header {
 }
 
 
-/* Merge direction: o brilho elétrico aparece somente na borda voltada ao par compatível. */
-.tile.neighbor-electric:not(.merge-impact):before { display: none !important; }
-.merge-direction-glow {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
-  border-radius: 5px;
-  background: linear-gradient(90deg, transparent, #ffffffef 50%, transparent);
-  box-shadow: 0 0 8px 2px var(--tile-neon, #7cf7dc), 0 0 16px 3px color-mix(in srgb, var(--tile-neon, #7cf7dc) 72%, transparent);
-  animation: directionalMergeFlicker 1.7s steps(1,end) infinite;
-}
-.merge-direction-glow.glow-top,
-.merge-direction-glow.glow-bottom { left: 12%; width: 76%; height: 3px; }
-.merge-direction-glow.glow-top { top: 1px; }
-.merge-direction-glow.glow-bottom { bottom: 1px; }
-.merge-direction-glow.glow-left,
-.merge-direction-glow.glow-right {
-  top: 12%; width: 3px; height: 76%;
-  background: linear-gradient(to bottom, transparent, #ffffffef 50%, transparent);
-}
-.merge-direction-glow.glow-left { left: 1px; }
-.merge-direction-glow.glow-right { right: 1px; }
-@keyframes directionalMergeFlicker {
-  0%, 2%, 8%, 9%, 10%, 11%, 12%, 13%, 14%, 15%, 16%, 17%, 18%, 19%, 20%, 21%, 22%, 23%, 24%, 25%, 26%, 27%, 28%, 29%, 30%, 31%, 32%, 33%, 34%, 35%, 36%, 37%, 38%, 39%, 40%, 41%, 42%, 43%, 44%, 45%, 46%, 47%, 48%, 49%, 50%, 51%, 52%, 53%, 54%, 55%, 56%, 57%, 58%, 59%, 60%, 61%, 62%, 63%, 64%, 65%, 66%, 67%, 68%, 69%, 70%, 71%, 72%, 73%, 74%, 75%, 76%, 77%, 78%, 79%, 80%, 81%, 82%, 83%, 84%, 85%, 86%, 87%, 88%, 89%, 90%, 91%, 92%, 93%, 94%, 95%, 96%, 97%, 98%, 99%, 100% { opacity: 0; }
-  3%, 4%, 5%, 6%, 7% { opacity: .95; }
-}
-
-/* Level up épico: coluna celestial mais larga, núcleo branco e raios dourados. */
+/* Level up restaurado ao pulso anterior, agora em branco/prata. */
 .merge-level-aura {
-  inset: -115% -88%;
+  inset: -72% -48%;
   opacity: 0;
-  filter: blur(3px);
+  mix-blend-mode: screen;
   background:
-    radial-gradient(ellipse at 50% 74%, #ffffff 0%, #fffde8 8%, #fff1a9dc 19%, #ffd85c8c 36%, transparent 68%),
-    linear-gradient(to top, transparent 3%, #fff5bf44 24%, #fff4bfae 48%, #ffffffed 65%, #ffe58b66 76%, transparent 100%);
-  animation: celestialLevelUpEpic 1.28s cubic-bezier(.12,.72,.18,1) both;
+    radial-gradient(ellipse at 50% 76%, #ffffff 0%, #ffffffc9 13%, #eaf7ff66 31%, transparent 66%),
+    linear-gradient(to top, transparent 7%, #ffffff18 28%, #f5fbff77 53%, #ffffffc9 68%, transparent 100%);
+  filter: blur(7px);
+  transform: scale(.72);
+  animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
 }
 .merge-level-aura:before,
 .merge-level-aura:after {
-  bottom: 7%;
-  width: 62%;
-  height: 112%;
-  background: linear-gradient(to top, #fffbdc 0%, #fff0a9d9 28%, #ffe16c88 56%, transparent 100%);
-  clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0);
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  width: 42%;
+  height: 92%;
+  transform: translateX(-50%);
+  background: linear-gradient(to top, #ffffffc9, #f5fbff55 38%, transparent 100%);
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
 }
-.merge-level-aura:after {
-  width: 100%;
-  opacity: .78;
-  filter: blur(11px);
+.merge-level-aura:after { width: 76%; opacity: .55; filter: blur(8px); }
+.tile.merge-impact { overflow: visible !important; }
+.tile.merge-impact > .tile-label { position: relative; z-index: 2; }
+@keyframes celestialLevelUp {
+  0% { opacity: 0; transform: translateY(17%) scale(.65); }
+  18% { opacity: .95; transform: translateY(0) scale(1.05); }
+  48% { opacity: .78; transform: translateY(-4%) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-19%) scale(1.28); }
 }
-@keyframes celestialLevelUpEpic {
-  0% { opacity: 0; transform: translateY(24%) scale(.38); }
-  12% { opacity: 1; transform: translateY(4%) scale(1.08); }
-  27% { opacity: 1; transform: translateY(-2%) scale(1.24); }
-  48% { opacity: .92; transform: translateY(-7%) scale(1.34); }
-  72% { opacity: .55; transform: translateY(-15%) scale(1.48); }
-  100% { opacity: 0; transform: translateY(-28%) scale(1.65); }
-}
-.tile.merge-impact {
-  box-shadow: 0 0 0 2px #fffbdc, 0 0 18px 7px #fff2a9, 0 0 38px 12px #ffcf5caa !important;
+@media (prefers-reduced-motion: reduce) {
+  .merge-level-aura { animation: none !important; opacity: 0 !important; }
 }
 
 /* Explosão gravitacional ampliada: impulso mais forte, com retorno elástico. */
@@ -2613,8 +2583,4 @@ header {
   68% { translate: 0 -2px; filter: brightness(1.12); }
   100% { translate: 0 0; filter: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .merge-direction-glow { animation: none !important; opacity: 0 !important; }
-  .tile.gravity-neighbor { animation: none !important; }
-  .merge-level-aura { animation: none !important; opacity: 0 !important; }
-}
+
