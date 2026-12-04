@@ -13,8 +13,9 @@
   const mobilePerformance = matchMedia(
     "(max-width: 700px), (pointer: coarse)",
   ).matches;
+  // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   const renderScale = mobilePerformance
-    ? 1
+    ? 0.75
     : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
     lastSpaceFrame = 0,
@@ -370,7 +371,7 @@
       animFrame = requestAnimationFrame(animateFX);
       return;
     }
-    if (mobilePerformance && ts - lastFxFrame < 33) {
+    if (mobilePerformance && ts - lastFxFrame < 42) {
       animFrame = requestAnimationFrame(animateFX);
       return;
     }
@@ -570,7 +571,7 @@
       requestAnimationFrame(drawScoreFlights);
       return;
     }
-    if (mobilePerformance && ts - lastScoreFrame < 33) {
+    if (mobilePerformance && ts - lastScoreFrame < 50) {
       requestAnimationFrame(drawScoreFlights);
       return;
     }
@@ -642,7 +643,7 @@
       requestAnimationFrame(drawSpace);
       return;
     }
-    if (mobilePerformance && ts - lastSpaceFrame < 33) {
+    if (mobilePerformance && ts - lastSpaceFrame < 66) {
       requestAnimationFrame(drawSpace);
       return;
     }
@@ -1558,29 +1559,29 @@
     }
   });
   let start = null;
-  boardEl.addEventListener("pointerdown", (e) => {
-    start = {
-      x: e.clientX,
-      y: e.clientY,
-    };
-    boardEl.setPointerCapture(e.pointerId);
+  // O gesto pode começar em qualquer área livre da tela, não só sobre o tabuleiro.
+  let start = null;
+  const interactiveTarget = (target) =>
+    target.closest?.(
+      'button,input,textarea,select,a,[contenteditable="true"],.overlay,.confirm-menu',
+    );
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" || interactiveTarget(e.target)) return;
+    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
   });
-  boardEl.addEventListener("pointerup", (e) => {
-    if (!start) return;
+  document.addEventListener("pointerup", (e) => {
+    if (!start || e.pointerId !== start.pointerId) return;
     const dx = e.clientX - start.x,
       dy = e.clientY - start.y;
     start = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
     move(
       Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? "right"
-          : "left"
-        : dy > 0
-          ? "down"
-          : "up",
+        ? dx > 0 ? "right" : "left"
+        : dy > 0 ? "down" : "up",
     );
   });
+  document.addEventListener("pointercancel", () => { start = null; });
   window.addEventListener("resize", resizeCanvas);
   init();
   resizeCanvas();
