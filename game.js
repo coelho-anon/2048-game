@@ -179,7 +179,11 @@
           motionLayer.className = "tile-motion";
           const tile = document.createElement("div");
           tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
-          tile.textContent = String(v);
+          const tileLabel = document.createElement("span");
+          tileLabel.className = "tile-label";
+          tileLabel.textContent = String(v);
+          tileLabel.dataset.value = String(v);
+          tile.appendChild(tileLabel);
           tile.dataset.value = String(v);
           const merge = mergeCells.find((p) => p.r === r && p.c === c);
           const neighbors = [
