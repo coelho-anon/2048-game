@@ -1337,3 +1337,53 @@ header {
   border-color: #ff526b;
   color: #fff;
 }
+
+
+/* Merge feedback: impacto cromático proporcional ao valor combinado. */
+.tile.merge-impact { position: relative; isolation: isolate; }
+.tile.merge-impact:before {
+  content: ""; position: absolute; inset: -2px; z-index: -1;
+  border-radius: inherit; opacity: 0; pointer-events: none; background: var(--merge-color);
+}
+.tile.merge-tier-1 { --merge-color: #7cf7dc; }
+.tile.merge-tier-2 { --merge-color: #36eaff; }
+.tile.merge-tier-3 { --merge-color: #ff5cba; }
+.tile.merge-tier-4 { --merge-color: #ffe27a; }
+.tile.merge-tier-1.merge-impact { animation: mergeImpact1 .42s cubic-bezier(.16,1.5,.3,1); }
+.tile.merge-tier-2.merge-impact { animation: mergeImpact2 .48s cubic-bezier(.12,1.55,.28,1); }
+.tile.merge-tier-3.merge-impact { animation: mergeImpact3 .56s cubic-bezier(.1,1.7,.25,1); }
+.tile.merge-tier-4.merge-impact { animation: mergeImpact4 .68s cubic-bezier(.08,1.8,.22,1); }
+.tile.merge-impact:before { animation: mergeFlash .48s ease-out both; }
+.tile.merge-tier-3.merge-impact:before, .tile.merge-tier-4.merge-impact:before { animation-duration: .68s; }
+.tile.critical-merge { outline: 2px solid #fff2a6; outline-offset: 2px; }
+@keyframes mergeFlash { 0% { opacity: 0; transform: scale(.72); } 22% { opacity: .32; transform: scale(1.08); } 100% { opacity: 0; transform: scale(1.34); } }
+@keyframes mergeImpact1 {
+  0% { transform: scale(.72); filter: brightness(1); }
+  42% { transform: scale(1.22); filter: brightness(1.55); box-shadow: 0 0 0 3px #7cf7dc88; }
+  100% { transform: scale(1); filter: brightness(1); box-shadow: none; }
+}
+@keyframes mergeImpact2 {
+  0% { transform: scale(.68); filter: brightness(1); }
+  38% { transform: scale(1.28); filter: brightness(1.85); box-shadow: 0 0 0 4px #36eaffaa, 0 0 20px #36eaff88; }
+  68% { transform: scale(.94); } 100% { transform: scale(1); filter: brightness(1); box-shadow: none; }
+}
+@keyframes mergeImpact3 {
+  0% { transform: scale(.62) rotate(-3deg); filter: brightness(1); }
+  32% { transform: scale(1.38) rotate(2deg); filter: brightness(2); box-shadow: 0 0 0 5px #ff5cba, 0 0 24px #ff5cba99; }
+  62% { transform: scale(.9) rotate(-1deg); } 100% { transform: scale(1) rotate(0); filter: brightness(1); box-shadow: none; }
+}
+@keyframes mergeImpact4 {
+  0% { transform: scale(.55) rotate(-5deg); filter: brightness(1); }
+  28% { transform: scale(1.48) rotate(3deg); filter: brightness(2.4); box-shadow: 0 0 0 6px #ffe27a, 0 0 30px #ffe27aaa; }
+  52% { transform: scale(.86) rotate(-2deg); } 76% { transform: scale(1.12) rotate(1deg); }
+  100% { transform: scale(1) rotate(0); filter: brightness(1); box-shadow: none; }
+}
+/* Um único projétil por merge; anima apenas transform e opacity. */
+.score-feed {
+  position: fixed; z-index: 30; width: 9px; height: 9px; margin: 0;
+  border-radius: 50%; pointer-events: none; background: #f4ffff;
+  box-shadow: 0 0 0 2px #7cf7dc, 0 0 10px 3px #00eaff;
+  will-change: transform, opacity;
+}
+.score-fed { animation: scoreFed .22s ease-out; }
+@keyframes scoreFed { 45% { color: #fff; text-shadow: 0 0 12px #7cf7dc; transform: scale(1.12); } }
