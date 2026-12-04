@@ -157,6 +157,13 @@
           tile.textContent = String(v);
           tile.dataset.value = String(v);
           const merge = mergeCells.find((p) => p.r === r && p.c === c);
+          const neighbors = [
+            r > 0 ? grid[r - 1][c] : 0,
+            r < N - 1 ? grid[r + 1][c] : 0,
+            c > 0 ? grid[r][c - 1] : 0,
+            c < N - 1 ? grid[r][c + 1] : 0,
+          ];
+          if (neighbors.includes(v)) tile.classList.add("neighbor-electric");
           if (merge) {
             tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
             if (merge.critical) tile.classList.add("critical-merge");
@@ -245,8 +252,32 @@
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, mobilePerformance ? 8 : 14, 4.8);
-    burst(x, y, "#ffffff", mobilePerformance ? 3 : 5, 5.4);
+    burst(x, y, base, mobilePerformance ? 7 : 10, 4.8);
+    burst(x, y, "#ffffff", mobilePerformance ? 2 : 3, 5.4);
+    matrixImpact(x, y, value);
+  }
+  // Pequenos glifos digitais aparecem só no instante do impacto.
+  function matrixImpact(x, y, value) {
+    const glyphs = "01アイ<>/\\{}";
+    const count = mobilePerformance ? 4 : 6;
+    const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
+    const room = Math.max(0, (mobilePerformance ? 120 : 240) - particles.length);
+    for (let i = 0; i < Math.min(count, room); i++) {
+      particles.push({
+        x: x + (Math.random() - 0.5) * 30,
+        y: y + (Math.random() - 0.5) * 24,
+        vx: (Math.random() - 0.5) * 1.3,
+        vy: -0.45 - Math.random() * 1.1,
+        life: 24 + Math.random() * 12,
+        max: 36,
+        size: 9,
+        color,
+        glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+        gravity: 0,
+        drag: 0.97,
+      });
+    }
+    if (count) ensureFXAnimation();
   }
   function mergeColor(value) {
     return value >= 1024 ? "#ffe27a" : value >= 256 ? "#ff5cba" : value >= 64 ? "#ff5c91" : value >= 16 ? "#36eaff" : "#7cf7dc";
@@ -261,8 +292,16 @@
     return { points: critical ? base * 2 : base, critical };
   }
   function floatScore(x, y, n, value, critical) {
-    floats.push({ x, y, text: "+" + n, label: critical ? "CRITICAL!" : "",
-      tier: mergeTier(value), critical, life: 68, max: 68 });
+    floats.push({
+      x: x + (Math.random() - 0.5) * 8,
+      y,
+      text: "+" + n,
+      label: critical ? "CRIT!" : "",
+      tier: mergeTier(value || 2),
+      critical: !!critical,
+      life: 48,
+      max: 48,
+    });
     ensureFXAnimation();
   }
   // Um único pulso via compositor substitui dezenas de partículas no canvas.
@@ -330,28 +369,49 @@
       }
       ctx.globalAlpha = Math.max(0, p.life / p.max);
       ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
+      if (p.glyph) {
+        ctx.font = "700 " + p.size + "px DM Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(p.glyph, p.x, p.y);
+      } else {
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
     }
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i];
-      f.y -= 0.8 * frameScale;
+      f.y -= 0.58 * frameScale;
       f.life -= frameScale;
       if (f.life <= 0) {
         floats.splice(i, 1);
         continue;
       }
-      const palette = ["#7cf7dc", "#36eaff", "#ff5cba", "#ffe27a"];
+      const progress = 1 - f.life / f.max;
+      const palette = ["#f4ffff", "#b9faff", "#ffb9e8", "#ffe9a1"];
       const color = f.critical ? "#ffe27a" : palette[f.tier - 1];
-      const size = 17 + f.tier * 3 + (f.critical ? 5 : 0);
-      ctx.save(); ctx.globalAlpha = Math.min(1, f.life / 18);
-      ctx.textAlign = "center"; ctx.lineJoin = "round";
+      const size = 18 + f.tier * 3 + (f.critical ? 4 : 0);
+      const pop = progress < 0.18
+        ? 0.78 + (progress / 0.18) * 0.42
+        : 1.2 - ((progress - 0.18) / 0.82) * 0.2;
+      const alpha = progress < 0.68 ? 1 : Math.max(0, (1 - progress) / 0.32);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(f.x, f.y);
+      ctx.scale(pop, pop);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
       ctx.font = "900 " + size + "px Barlow Condensed, sans-serif";
-      ctx.lineWidth = f.tier >= 3 ? 3 : 2; ctx.strokeStyle = "#07111d";
-      ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = color; ctx.fillText(f.text, f.x, f.y);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#07111d";
+      ctx.strokeText(f.text, 0, 0);
+      ctx.fillStyle = color;
+      ctx.fillText(f.text, 0, 0);
       if (f.label) {
-        ctx.font = "900 " + (10 + f.tier * 2) + "px DM Mono, monospace";
-        ctx.lineWidth = 2; ctx.strokeText(f.label, f.x, f.y - size * .85);
-        ctx.fillStyle = "#ff5cba"; ctx.fillText(f.label, f.x, f.y - size * .85);
+        ctx.font = "800 9px DM Mono, monospace";
+        ctx.lineWidth = 3;
+        ctx.strokeText(f.label, 0, -size * 0.78);
+        ctx.fillStyle = "#ffe27a";
+        ctx.fillText(f.label, 0, -size * 0.78);
       }
       ctx.restore();
     }
@@ -439,7 +499,7 @@
       tile.classList.add("sliding");
       const stretch =
         dir === "left" || dir === "right" ? [1.48, 0.68] : [0.68, 1.48];
-      tile.animate(
+      const motion = tile.animate(
         [
           {
             transform: `translate(${dx}px,${dy}px) scale(${stretch[0]},${stretch[1]})`,
@@ -449,7 +509,7 @@
             transform: `translate(${dx * 0.58}px,${dy * 0.58}px) scale(${stretch[0] * 0.92},${stretch[1] * 0.92})`,
           },
           {
-            transform: "translate(0,0) scale(1.18,.82)",
+            transform: "translate(0,0) scale(1.08,.92)",
           },
           {
             transform: "translate(0,0) scale(1,1)",
@@ -457,10 +517,24 @@
           },
         ],
         {
-          duration: 520,
-          easing: "cubic-bezier(.12,1.35,.28,1)",
+          duration: 460,
+          easing: "cubic-bezier(.12,1.2,.28,1)",
+          fill: "none",
         },
-      ).onfinish = () => tile.classList.remove("sliding");
+      );
+      let motionCleaned = false;
+      const cleanTileMotion = () => {
+        if (motionCleaned) return;
+        motionCleaned = true;
+        tile.classList.remove("sliding");
+        tile.style.removeProperty("transform");
+        tile.style.removeProperty("filter");
+      };
+      motion.onfinish = () => {
+        cleanTileMotion();
+        motion.cancel();
+      };
+      motion.oncancel = cleanTileMotion;
       const steps = 1;
       for (let i = 0; i < steps && particles.length < (mobilePerformance ? 120 : 240); i++) {
         const t = i / (steps + 1);
