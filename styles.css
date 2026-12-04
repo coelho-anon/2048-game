@@ -2686,3 +2686,42 @@ header {
   .cell.merge-heat { background: #63201d; }
   .cell.merge-heat:before { opacity: .8; }
 }
+
+
+/* Respiração discreta do tabuleiro: movimento de escala, sem partículas ou canvas. */
+.board {
+  transform-origin: center;
+  animation: boardBreathing 5.2s ease-in-out infinite;
+}
+@keyframes boardBreathing {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.006); }
+}
+
+/* Combos mais presentes: entrada um pouco mais longa e brilho de leitura forte. */
+.combo-banner {
+  text-shadow:
+    0 4px 0 #000,
+    0 0 18px #ff5c91,
+    0 0 38px #ff3c85,
+    0 0 62px #ff3c8566;
+}
+.combo-banner.show {
+  animation: comboIn 1.05s cubic-bezier(0.12, 1.5, 0.35, 1) both;
+}
+.combo-banner b {
+  -webkit-text-stroke: 1px #ffffffa8;
+  text-shadow:
+    0 3px 0 #000,
+    0 0 12px #fff,
+    0 0 30px #ff5c91,
+    0 0 52px #ff3c85;
+}
+.combo-banner span {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 0 10px #ff5c91, 0 0 22px #ff3c85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .board { animation: none !important; }
+}
