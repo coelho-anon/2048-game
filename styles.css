@@ -394,13 +394,13 @@ header {
     transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
     filter 0.15s;
   z-index: 2;
-  will-change: transform;
 }
 .tile.spawn {
   animation: spawn 0.22s cubic-bezier(0.16, 1.5, 0.4, 1);
 }
 .tile.sliding {
   z-index: 4;
+  will-change: transform;
   filter: drop-shadow(0 0 8px #7cf7dc88);
 }
 .tile.sliding:after {
