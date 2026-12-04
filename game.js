@@ -8,8 +8,6 @@
     ctx = canvas.getContext("2d");
   const spaceCanvas = document.getElementById("spaceFX"),
     spaceCtx = spaceCanvas.getContext("2d");
-  const scoreCanvas = document.getElementById("scoreFX"),
-    scoreCtx = scoreCanvas.getContext("2d");
   const mobilePerformance = matchMedia(
     "(max-width: 700px), (pointer: coarse)",
   ).matches;
@@ -19,49 +17,16 @@
     ? 1
     : Math.min(devicePixelRatio || 1, 2);
   let lastFxFrame = 0,
-    lastSpaceFrame = 0,
-    lastScoreFrame = 0,
-    scoreFlightFrame = 0,
     spaceGridCanvas = null,
     spaceGridWidth = 0,
     spaceGridHeight = 0,
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
-  let scoreFlightSprite = null;
-  const codeChars = "01アイウエオカキクケコサシスセソタチツテト<>/{}[]";
-  let codeRain = Array.from(
-    {
-      length: Math.max(
-        mobilePerformance ? 12 : 24,
-        Math.floor(innerWidth / (mobilePerformance ? 42 : 24)),
-      ),
-    },
-    () => ({
-      x: Math.random(),
-      y: Math.random(),
-      speed: 0.18 + Math.random() * 0.55,
-      length:
-        (mobilePerformance ? 3 : 5) +
-        Math.floor(Math.random() * (mobilePerformance ? 6 : 13)),
-      phase: Math.random() * 30,
-    }),
-  );
-  let circuitNodes = Array.from(
-    {
-      length: mobilePerformance ? 12 : 24,
-    },
-    () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 1 + Math.random() * 2,
-      phase: Math.random() * 6,
-    }),
-  );
-  let surgeUntil = 0,
-    surgeLevel = 0,
-    glitchUntil = 0,
-    bgEvent = null,
-    nextBgEvent = performance.now() + 4200 + Math.random() * 3800;
+  const particleSpriteCache = new Map();
+  const particleLimit = mobilePerformance ? 144 : 280;
+  const shardLimit = mobilePerformance ? 72 : 144;
+  let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
+  let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
     scoreProgressFill = document.getElementById("scoreProgressFill"),
@@ -85,13 +50,9 @@
     best,
     combo,
     history = [],
-    debris = [],
     shards = [],
-    cracks = [],
     particles = [],
     floats = [],
-    ambientParticles = [],
-    scoreFlights = [],
     busy = false,
     turn = 0,
     lastMove = 0,
@@ -124,19 +85,16 @@
     grid = empty();
     score = 0;
     displayedScore = 0;
-    scoreFlights = [];
+    activeScoreFeeds = 0;
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
     turn = 0;
     history = [];
-    debris = [];
     shards = [];
-    cracks = [];
+
     particles = [];
     floats = [];
-    bgEvent = null;
-    nextBgEvent = performance.now() + 3500 + Math.random() * 4000;
     busy = false;
     overlay.classList.remove("open");
     addTile();
@@ -186,24 +144,71 @@
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
   }
-  function render(mergeCells = []) {
+  function matchingCellKeys(board) {
+    const keys = new Set();
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const value = board[r][c];
+        if (!value) continue;
+        if (
+          (r > 0 && board[r - 1][c] === value) ||
+          (r < N - 1 && board[r + 1][c] === value) ||
+          (c > 0 && board[r][c - 1] === value) ||
+          (c < N - 1 && board[r][c + 1] === value)
+        ) keys.add(r + ":" + c);
+      }
+    }
+    return keys;
+  }
+  function neighborsMatch(board, r, c, value) {
+    return (r > 0 && board[r - 1][c] === value) ||
+      (r < N - 1 && board[r + 1][c] === value) ||
+      (c > 0 && board[r][c - 1] === value) ||
+      (c < N - 1 && board[r][c + 1] === value);
+  }
+  function render(mergeCells = [], previousMatchCells = new Set()) {
     boardEl.innerHTML = "";
     boardEl.style.display = "grid";
+    const currentMatchCells = matchingCellKeys(grid);
     for (let r = 0; r < N; r++)
       for (let c = 0; c < N; c++) {
         const cell = document.createElement("div");
         cell.className = "cell";
         cell.dataset.r = r;
         cell.dataset.c = c;
+        const key = r + ":" + c;
+        if (currentMatchCells.has(key)) cell.classList.add("match-active");
+        else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
         const v = grid[r][c];
+        const cellMerge = mergeCells.find((p) => p.r === r && p.c === c);
+        if (cellMerge) cell.classList.add("merge-heat");
         if (v) {
+          const motionLayer = document.createElement("div");
+          motionLayer.className = "tile-motion";
           const tile = document.createElement("div");
           tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
-          tile.textContent = String(v);
+          const tileLabel = document.createElement("span");
+          tileLabel.className = "tile-label";
+          tileLabel.textContent = String(v);
+          tileLabel.dataset.value = String(v);
+          tile.appendChild(tileLabel);
           tile.dataset.value = String(v);
-          if (mergeCells.some((p) => p[0] === r && p[1] === c))
-            tile.classList.add("merge");
-          cell.appendChild(tile);
+          const merge = mergeCells.find((p) => p.r === r && p.c === c);
+          if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
+          const nearMerge = mergeCells.some((p) =>
+            Math.abs(p.r - r) + Math.abs(p.c - c) === 1
+          );
+          if (nearMerge) tile.classList.add("gravity-neighbor");
+          if (merge) {
+            tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
+            if (merge.critical) tile.classList.add("critical-merge");
+            const levelAura = document.createElement("span");
+            levelAura.className = "merge-level-aura";
+            levelAura.setAttribute("aria-hidden", "true");
+            tile.appendChild(levelAura);
+          }
+          motionLayer.appendChild(tile);
+          cell.appendChild(motionLayer);
         }
         boardEl.appendChild(cell);
       }
@@ -242,7 +247,7 @@
   function burst(x, y, color, count = 22, speed = 2.7) {
     const room = Math.max(
         0,
-        (mobilePerformance ? 220 : 520) - particles.length,
+        particleLimit - particles.length,
       ),
       amount = Math.min(count, room);
     for (let i = 0; i < amount; i++) {
@@ -263,120 +268,102 @@
     }
     if (amount) ensureFXAnimation();
   }
-  function addDebris(r, c, value) {
-    for (let i = 0; i < Math.min(8, Math.max(0, 120 - debris.length)); i++) {
-      const p = cellCenter(r, c),
-        a = Math.random() * Math.PI * 2,
-        s = 0.4 + Math.random() * 2.2;
-      debris.push({
-        r,
-        c,
-        x: p.x,
-        y: p.y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s - 1,
-        life: 2,
-        ttl: 2,
-        size: 3 + Math.random() * 5,
-        color: value >= 64 ? "#ff5c91" : "#7cf7dc",
-        rot: Math.random() * 6,
-      });
-    }
-  }
   function explodeBlock(x, y, value) {
-    const count = Math.min(
-        mobilePerformance ? 16 : 34,
-        (mobilePerformance ? 12 : 22) + Math.floor(Math.log2(value / 2)) * 2,
+    const requestedCount = Math.min(
+        mobilePerformance ? 20 : 34,
+        (mobilePerformance ? 15 : 24) + Math.floor(Math.log2(value / 2)) * 2,
       ),
-      base = value >= 64 ? "#ff5c91" : "#7cf7dc";
+      count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
+      base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 2.6 + Math.random() * 7.8;
+        sp = 7.0 + Math.random() * 14.5;
       shards.push({
         x: x + (Math.random() - 0.5) * 13,
         y: y + (Math.random() - 0.5) * 13,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 2.1,
+        vy: Math.sin(a) * sp - 3.2,
         gravity: 0.09 + Math.random() * 0.08,
-        life: 68 + Math.random() * 38,
-        max: 106,
-        size: 4 + Math.random() * 9,
+        life: 112 + Math.random() * 58,
+        max: 170,
+        size: 5 + Math.random() * 11,
         rot: Math.random() * 6,
         spin: (Math.random() - 0.5) * 0.3,
         color: i % 4 === 0 ? "#ffffff" : i % 7 === 0 ? "#ff5cba" : base,
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, 30, 6.5);
-    burst(x, y, "#ffffff", 12, 7);
+    burst(x, y, base, mobilePerformance ? 22 : 36, 8.0);
+    burst(x, y, "#ffffff", mobilePerformance ? 11 : 18, 9.0);
+    matrixImpact(x, y, value);
   }
-  function showCrack(r, c, dir) {
-    const cell = boardEl.children[r * N + c],
-      tile = cell && cell.querySelector(".tile");
-    if (!tile) return;
-    const rotation =
-      {
-        left: 0,
-        down: 270,
-        right: 180,
-        up: 90,
-      }[dir] || 0;
-    const mark = document.createElement("span");
-    mark.className = "crack-mark";
-    mark.innerHTML =
-      '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' +
-      rotation +
-      ' 50 50)"><path class="aura" d="M1 19 L13 28 L8 38 L22 47 L15 57 L29 66 L24 82"/><path class="neon" d="M1 19 L13 28 L8 38 L22 47 L15 57 L29 66 L24 82"/><path class="hot" d="M2 20 L14 29 L9 39 L23 48 L16 58 L30 67"/><path class="branch" d="M13 28 L25 25 L33 14 M22 47 L37 43 L45 32 M15 57 L5 68 L7 79 M29 66 L43 72 L51 84"/></g></svg>';
-    tile.appendChild(mark);
-    setTimeout(() => mark.remove(), 1000);
-    const p = cellCenter(r, c);
-    burst(p.x, p.y, "#7cf7dc", 10, 1.2);
+  // Pequenos glifos digitais aparecem só no instante do impacto.
+  function matrixImpact(x, y, value) {
+    const glyphs = "01アイ<>/\\{}";
+    const count = mobilePerformance ? 7 : 12;
+    const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
+    const room = Math.max(0, particleLimit - particles.length);
+    for (let i = 0; i < Math.min(count, room); i++) {
+      particles.push({
+        x: x + (Math.random() - 0.5) * 30,
+        y: y + (Math.random() - 0.5) * 24,
+        vx: (Math.random() - 0.5) * 1.3,
+        vy: -0.45 - Math.random() * 1.1,
+        life: 24 + Math.random() * 12,
+        max: 36,
+        size: 9,
+        color,
+        glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+        gravity: 0,
+        drag: 0.97,
+      });
+    }
+    if (count) ensureFXAnimation();
   }
-  function floatScore(x, y, n) {
+  function mergeColor(value) {
+    return value >= 1024 ? "#ffe27a" : value >= 256 ? "#ff5cba" : value >= 64 ? "#ff5c91" : value >= 16 ? "#36eaff" : "#7cf7dc";
+  }
+  function mergeTier(value) {
+    return value >= 1024 ? 4 : value >= 256 ? 3 : value >= 64 ? 2 : 1;
+  }
+  function mergeReward(value) {
+    const base = Math.round(value * 1.5);
+    const chance = value >= 1024 ? 0.25 : value >= 128 ? 0.18 : 0.1;
+    const critical = Math.random() < chance;
+    return { points: critical ? base * 2 : base, critical };
+  }
+  function floatScore(x, y, n, value, critical) {
     floats.push({
-      x,
+      x: x + (Math.random() - 0.5) * 8,
       y,
       text: "+" + n,
-      life: 55,
+      label: critical ? "CRIT!" : "",
+      tier: mergeTier(value || 2),
+      critical: !!critical,
+      life: 48,
+      max: 48,
     });
     ensureFXAnimation();
   }
-  function feedScore(x, y, count = 7) {
-    const sr = stage.getBoundingClientRect(),
-      tr = scoreEl.getBoundingClientRect();
-    const sx = sr.left + x,
-      sy = sr.top + y,
-      tx = tr.left + tr.width / 2,
-      ty = tr.top + tr.height / 2;
-    for (
-      let i = 0;
-      i <
-      Math.min(
-        count,
-        Math.max(0, (mobilePerformance ? 36 : 90) - scoreFlights.length),
-      );
-      i++
-    ) {
-      const a = Math.random() * Math.PI * 2,
-        sp = 3.5 + Math.random() * 8.5;
-      scoreFlights.push({
-        x: sx + (Math.random() - 0.5) * 8,
-        y: sy + (Math.random() - 0.5) * 8,
-        tx,
-        ty,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        phase: Math.random() * 6,
-        age: 0,
-        burstFor: 220 + Math.random() * 260,
-        life: 1150 + Math.random() * 350,
-        size: 4.5 + Math.random() * 4.5,
-        spin: (Math.random() - 0.5) * 0.25,
-        rot: Math.random() * 6,
-      });
-    }
-    if (scoreFlights.length && !scoreFlightFrame && !document.hidden)
-      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
+  // Um único pulso via compositor substitui dezenas de partículas no canvas.
+  function feedScore(x, y) {
+    if (activeScoreFeeds >= 4 || document.hidden) return;
+    const sr = stage.getBoundingClientRect(), tr = scoreEl.getBoundingClientRect();
+    const sx = sr.left + x, sy = sr.top + y;
+    const dx = tr.left + tr.width / 2 - sx, dy = tr.top + tr.height / 2 - sy;
+    const comet = document.createElement("i");
+    comet.className = "score-feed";
+    comet.style.left = sx + "px"; comet.style.top = sy + "px";
+    document.body.appendChild(comet); activeScoreFeeds++;
+    const animation = comet.animate([
+      { transform: "translate3d(-50%,-50%,0) scale(1)", opacity: 0 },
+      { transform: "translate3d(-50%,-50%,0) scale(1.25)", opacity: 1, offset: .12 },
+      { transform: "translate3d(calc(-50% + " + dx*.72 + "px),calc(-50% + " + dy*.72 + "px),0) scale(.8)", opacity: .9, offset: .72 },
+      { transform: "translate3d(calc(-50% + " + dx + "px),calc(-50% + " + dy + "px),0) scale(.18)", opacity: .15 }
+    ], { duration: 460, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" });
+    animation.onfinish = () => { comet.remove(); activeScoreFeeds = Math.max(0, activeScoreFeeds-1); };
+    scoreEl.classList.remove("score-fed"); void scoreEl.offsetWidth; scoreEl.classList.add("score-fed");
+    setTimeout(() => scoreEl.classList.remove("score-fed"), 220);
   }
   // Efeitos do tabuleiro: partículas, fragmentos e pontuação flutuante.
   // Desenha os efeitos em sincronia com a tela apenas enquanto há efeitos ativos.
@@ -390,33 +377,6 @@
     const w = stage.clientWidth,
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
-    if (!ambientParticles.length) {
-      const count = mobilePerformance ? 10 : 20;
-      for (let i = 0; i < count; i++)
-        ambientParticles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          r: 0.6 + Math.random() * 1.4,
-          a: 0.12 + Math.random() * 0.28,
-        });
-    }
-    ctx.fillStyle = "#a7ffe9";
-    ambientParticles.forEach((p) => {
-      ctx.globalAlpha = p.a;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-    debris.forEach((d) => {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      ctx.rotate(d.rot);
-      ctx.globalAlpha = 0.25 + 0.45 * (d.life / 2);
-      ctx.fillStyle = d.color;
-      ctx.fillRect(-d.size / 2, -d.size / 2, d.size, d.size);
-      ctx.restore();
-    });
     for (let i = shards.length - 1; i >= 0; i--) {
       const p = shards[i];
       p.x += p.vx * frameScale;
@@ -450,25 +410,83 @@
       }
       ctx.globalAlpha = Math.max(0, p.life / p.max);
       ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
+      if (p.glyph) {
+        ctx.font = "700 " + p.size + "px DM Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(p.glyph, p.x, p.y);
+      } else {
+        const sprite = getParticleSprite(p.color, p.size);
+        const drawSize = p.size * 3.2;
+        ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
+      }
     }
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i];
-      f.y -= 0.8 * frameScale;
+      f.y -= 0.58 * frameScale;
       f.life -= frameScale;
       if (f.life <= 0) {
         floats.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = Math.min(1, f.life / 20);
-      ctx.fillStyle = "#7cf7dc";
-      ctx.font = "bold 16px DM Mono";
+      const progress = 1 - f.life / f.max;
+      const palette = ["#f4ffff", "#b9faff", "#ffb9e8", "#ffe9a1"];
+      const color = f.critical ? "#ffe27a" : palette[f.tier - 1];
+      const size = 18 + f.tier * 3 + (f.critical ? 4 : 0);
+      const pop = progress < 0.18
+        ? 0.78 + (progress / 0.18) * 0.42
+        : 1.2 - ((progress - 0.18) / 0.82) * 0.2;
+      const alpha = progress < 0.68 ? 1 : Math.max(0, (1 - progress) / 0.32);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(f.x, f.y);
+      ctx.scale(pop, pop);
       ctx.textAlign = "center";
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.font = "900 " + size + "px Barlow Condensed, sans-serif";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#07111d";
+      ctx.strokeText(f.text, 0, 0);
+      ctx.fillStyle = color;
+      ctx.fillText(f.text, 0, 0);
+      if (f.label) {
+        ctx.font = "800 9px DM Mono, monospace";
+        ctx.lineWidth = 3;
+        ctx.strokeText(f.label, 0, -size * 0.78);
+        ctx.fillStyle = "#ffe27a";
+        ctx.fillText(f.label, 0, -size * 0.78);
+      }
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     if (shards.length || particles.length || floats.length) ensureFXAnimation();
   }
+  // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
+  function getParticleSprite(color, size) {
+    const px = Math.max(2, Math.round(size)),
+      key = color + ":" + px;
+    if (particleSpriteCache.has(key)) return particleSpriteCache.get(key);
+    const side = 32,
+      sprite = document.createElement("canvas");
+    sprite.width = side;
+    sprite.height = side;
+    const g = sprite.getContext("2d");
+    const center = side / 2;
+    const glow = g.createRadialGradient(center, center, 0, center, center, side / 2);
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.16, color);
+    glow.addColorStop(0.42, color);
+    glow.addColorStop(1, "#" + "00000000");
+    g.shadowBlur = 7;
+    g.shadowColor = color;
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(center, center, 8, 0, Math.PI * 2);
+    g.fill();
+    particleSpriteCache.set(key, sprite);
+    return sprite;
+  }
+
   // O brilho dos fragmentos é rasterizado uma vez e reutilizado durante a animação.
   function getShardSprite(shape, color, size) {
     const px = Math.max(4, Math.round(size)),
@@ -539,7 +557,7 @@
     const boardRect = boardEl.getBoundingClientRect();
     moves.forEach((m) => {
       const cell = boardEl.children[m.to[0] * N + m.to[1]],
-        tile = cell && cell.querySelector(".tile");
+        tile = cell && cell.querySelector(".tile-motion");
       if (!tile) return;
       const fromCell = boardEl.children[m.from[0] * N + m.from[1]],
         fr = fromCell.getBoundingClientRect(),
@@ -548,32 +566,46 @@
         dy = fr.top - to.top;
       if (Math.abs(dx) + Math.abs(dy) < 1) return;
       tile.classList.add("sliding");
-      const stretch =
-        dir === "left" || dir === "right" ? [1.16, 0.88] : [0.88, 1.16];
-      tile.animate(
+      // O movimento altera somente a posição. Escala aqui fazia as peças
+      // parecerem achatadas enquanto o estado neighbor-electric estava ativo.
+      const motion = tile.animate(
         [
           {
-            transform: `translate(${dx}px,${dy}px) scale(${stretch[0]},${stretch[1]})`,
+            transform: `translate(${dx}px,${dy}px)`,
             filter: "brightness(1.25)",
           },
           {
-            transform: `translate(${dx * 0.72}px,${dy * 0.72}px) scale(${stretch[0] * 0.96},${stretch[1] * 0.96})`,
+            transform: `translate(${dx * 0.58}px,${dy * 0.58}px)`,
           },
           {
-            transform: "translate(0,0) scale(.96,1.04)",
+            transform: "translate(0,0)",
           },
           {
-            transform: "translate(0,0) scale(1,1)",
+            transform: "translate(0,0)",
             filter: "brightness(1)",
           },
         ],
         {
-          duration: 440,
-          easing: "cubic-bezier(.16,1,.3,1)",
+          duration: 260,
+          easing: "cubic-bezier(.2,.85,.3,1)",
+          fill: "none",
         },
-      ).onfinish = () => tile.classList.remove("sliding");
-      const steps = 3;
-      for (let i = 0; i < steps && particles.length < 520; i++) {
+      );
+      let motionCleaned = false;
+      const cleanTileMotion = () => {
+        if (motionCleaned) return;
+        motionCleaned = true;
+        tile.classList.remove("sliding");
+        tile.style.removeProperty("transform");
+        tile.style.removeProperty("filter");
+      };
+      motion.onfinish = () => {
+        cleanTileMotion();
+        motion.cancel();
+      };
+      motion.oncancel = cleanTileMotion;
+      const steps = 1;
+      for (let i = 0; i < steps && particles.length < particleLimit; i++) {
         const t = i / (steps + 1);
         particles.push({
           x: fr.left - boardRect.left + (to.left - fr.left) * t + fr.width / 2,
@@ -591,89 +623,36 @@
     });
     ensureFXAnimation();
   }
-  // Animações em canvas fora do tabuleiro.
-  function drawScoreFlights(ts = 0) {
-    scoreFlightFrame = 0;
-    if (document.hidden) return;
-    const elapsed = lastScoreFrame
-      ? Math.min(50, Math.max(1, ts - lastScoreFrame))
-      : 16.667;
-    const step = elapsed / 16.667;
-    lastScoreFrame = ts;
-    const w = innerWidth,
-      h = innerHeight,
-      dpr = renderScale;
-    if (
-      scoreCanvas.width !== Math.round(w * dpr) ||
-      scoreCanvas.height !== Math.round(h * dpr)
-    ) {
-      scoreCanvas.width = Math.round(w * dpr);
-      scoreCanvas.height = Math.round(h * dpr);
-      scoreCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    scoreCtx.clearRect(0, 0, w, h);
-    const now = performance.now();
-    for (let i = scoreFlights.length - 1; i >= 0; i--) {
-      const p = scoreFlights[i];
-      p.age += elapsed;
-      p.life -= elapsed;
-      if (p.life <= 0) {
-        scoreFlights.splice(i, 1);
-        continue;
+  // Rastro cinético e impacto apenas para peças que realmente percorreram o tabuleiro.
+  function animatePathAndImpact(moves, dir) {
+    const leaders = new Map();
+    moves.forEach((m) => {
+      if (m.from[0] === m.to[0] && m.from[1] === m.to[1]) return;
+      const horizontal = dir === "left" || dir === "right";
+      const lane = horizontal ? m.to[0] : m.to[1];
+      const edgeIndex = horizontal ? m.to[1] : m.to[0];
+      const key = lane;
+      const previous = leaders.get(key);
+      if (!previous || (dir === "left" || dir === "up" ? edgeIndex < previous.edgeIndex : edgeIndex > previous.edgeIndex))
+        leaders.set(key, { move: m, edgeIndex });
+    });
+    const tailClass = { left: "tail-right", right: "tail-left", up: "tail-bottom", down: "tail-top" }[dir];
+    leaders.forEach(({ move: m }) => {
+      const cell = boardEl.children[m.to[0] * N + m.to[1]];
+      const tile = cell && cell.querySelector(".tile");
+      if (!tile) return;
+      tile.classList.add("path-neon", tailClass);
+      const atWall = dir === "left" ? m.to[1] === 0 :
+        dir === "right" ? m.to[1] === N - 1 :
+        dir === "up" ? m.to[0] === 0 : m.to[0] === N - 1;
+      if (atWall) {
+        tile.classList.add("wall-impact");
+        boardEl.classList.remove("wall-hit-left", "wall-hit-right", "wall-hit-top", "wall-hit-bottom");
+        boardEl.classList.add("wall-hit-" + dir);
+        setTimeout(() => boardEl.classList.remove("wall-hit-" + dir), 480);
       }
-      if (p.age < p.burstFor) {
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-        p.vx *= Math.pow(0.965, step);
-        p.vy *= Math.pow(0.965, step);
-      } else {
-        const dx = p.tx - p.x,
-          dy = p.ty - p.y,
-          dist = Math.max(1, Math.hypot(dx, dy)),
-          acc = 0.85;
-        p.vx += ((dx / dist) * acc + (Math.random() - 0.5) * 0.7) * step;
-        p.vy += ((dy / dist) * acc + (Math.random() - 0.5) * 0.7) * step;
-        const speed = Math.hypot(p.vx, p.vy),
-          max = 15;
-        if (speed > max) {
-          p.vx = (p.vx / speed) * max;
-          p.vy = (p.vy / speed) * max;
-        }
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-      }
-      p.rot += p.spin * step;
-      if (!scoreFlightSprite) {
-        scoreFlightSprite = document.createElement("canvas");
-        scoreFlightSprite.width = 52;
-        scoreFlightSprite.height = 56;
-        const g = scoreFlightSprite.getContext("2d");
-        g.translate(26, 28);
-        g.shadowBlur = 24;
-        g.shadowColor = "#7cf7dc";
-        g.fillStyle = "#eaffff";
-        g.beginPath();
-        g.moveTo(0, -18);
-        g.lineTo(12, 12);
-        g.lineTo(-12, 8);
-        g.closePath();
-        g.fill();
-        g.strokeStyle = "#7cf7dc";
-        g.lineWidth = 1;
-        g.stroke();
-      }
-      const fade = Math.min(1, p.life / 230);
-      scoreCtx.save();
-      scoreCtx.globalAlpha =
-        fade * (0.78 + 0.22 * Math.sin(now * 0.004 + p.phase));
-      scoreCtx.translate(p.x, p.y);
-      scoreCtx.rotate(p.rot);
-      const size = p.size * 2.15;
-      scoreCtx.drawImage(scoreFlightSprite, -size / 2, -size / 2, size, size);
-      scoreCtx.restore();
-    }
-    if (scoreFlights.length && !document.hidden)
-      scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
+      setTimeout(() => tile.classList.remove("path-neon", "wall-impact", "tail-left", "tail-right", "tail-top", "tail-bottom"), 560);
+    });
   }
   // Cenário cyberpunk: chuva digital, circuitos e eventos de fundo.
   function drawSpaceGrid(w, h, dpr) {
@@ -718,203 +697,27 @@
       g.stroke();
     }
   }
-  function drawSpace(ts = 0) {
+  // Background estático: desenhado uma vez; sem loop de animação ou chuva digital.
+  function drawSpace() {
     if (document.hidden) return;
-    const delta = lastSpaceFrame
-      ? Math.min(50, Math.max(1, ts - lastSpaceFrame))
-      : 16.667;
-    const step = delta / 16.667;
-    lastSpaceFrame = ts;
-    const w = innerWidth,
-      h = innerHeight,
-      dpr = renderScale;
-    if (
-      spaceCanvas.width !== Math.round(w * dpr) ||
-      spaceCanvas.height !== Math.round(h * dpr)
-    ) {
+    const w = innerWidth, h = innerHeight, dpr = renderScale;
+    if (spaceCanvas.width !== Math.round(w * dpr) || spaceCanvas.height !== Math.round(h * dpr)) {
       spaceCanvas.width = Math.round(w * dpr);
       spaceCanvas.height = Math.round(h * dpr);
-      spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      codeRain = Array.from(
-        {
-          length: Math.max(
-            mobilePerformance ? 12 : 24,
-            Math.floor(w / (mobilePerformance ? 42 : 24)),
-          ),
-        },
-        () => ({
-          x: Math.random(),
-          y: Math.random(),
-          speed: 0.18 + Math.random() * 0.55,
-          length:
-            (mobilePerformance ? 3 : 5) +
-            Math.floor(Math.random() * (mobilePerformance ? 6 : 13)),
-          phase: Math.random() * 30,
-        }),
-      );
     }
-    const now = performance.now(),
-      surge = now < surgeUntil;
-    drawSpaceGrid(w, h, dpr);
+    spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     spaceCtx.clearRect(0, 0, w, h);
+    drawSpaceGrid(w, h, dpr);
     spaceCtx.drawImage(spaceGridCanvas, 0, 0, w, h);
-    codeRain.forEach((col, i) => {
-      col.y += col.speed * (surge ? 1.25 : 0.32) * (h / 900) * step;
-      if (col.y - col.length * 0.025 > 1.1) {
-        col.y = -Math.random() * 0.5;
-        col.speed = 0.12 + Math.random() * 0.3;
-      }
-      for (let n = 0; n < col.length; n++) {
-        const yy = col.y - n * 0.025;
-        if (yy < 0 || yy > 1) continue;
-        const alpha = (1 - n / col.length) * (0.15 + (surge ? 0.42 : 0.2));
-        spaceCtx.globalAlpha = alpha;
-        spaceCtx.fillStyle = surge && i % 5 === 0 ? "#ff3d91" : "#00f0b5";
-        spaceCtx.font =
-          (n === 0 ? "bold " : "") + (n === 0 ? 13 : 10) + "px monospace";
-        const ch =
-          codeChars[
-            Math.floor((now * 0.0035 + i * 7 + n * 13) % codeChars.length)
-          ];
-        spaceCtx.fillText(ch, col.x * w, yy * h);
-      }
-    });
-    circuitNodes.forEach((p, i) => {
-      const pulse =
-        0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.0015 + p.phase));
-      spaceCtx.globalAlpha = 0.12 + pulse * 0.3;
-      spaceCtx.strokeStyle = i % 4 === 0 ? "#ff3d91" : "#00eaff";
-      spaceCtx.fillStyle = spaceCtx.strokeStyle;
-      const x = p.x * w,
-        y = p.y * h;
-      spaceCtx.beginPath();
-      spaceCtx.arc(x, y, p.r + (surge ? pulse * 3 : pulse), 0, Math.PI * 2);
-      spaceCtx.fill();
-      if (i % 3 === 0) {
-        spaceCtx.beginPath();
-        spaceCtx.moveTo(x, y);
-        spaceCtx.lineTo(x + (i % 2 ? 1 : -1) * w * 0.08, y);
-        spaceCtx.lineTo(
-          x + (i % 2 ? 1 : -1) * w * 0.08,
-          y + (i % 2 ? 1 : -1) * h * 0.035,
-        );
-        spaceCtx.stroke();
-      }
-    });
-    const sweep = ((now % 7200) / 7200) * h;
-    spaceCtx.globalAlpha = 0.13;
-    const grad = spaceCtx.createLinearGradient(0, sweep - 35, 0, sweep + 35);
-    grad.addColorStop(0, "#00eaff00");
-    grad.addColorStop(0.5, "#00eaff");
-    grad.addColorStop(1, "#00eaff00");
-    spaceCtx.fillStyle = grad;
-    spaceCtx.fillRect(0, sweep - 35, w, 70);
-    if (surge) {
-      spaceCtx.globalAlpha = 0.08 + Math.random() * 0.08;
-      spaceCtx.fillStyle = "#ff2f86";
-      for (let k = 0; k < 5 + surgeLevel; k++) {
-        const y = Math.random() * h;
-        spaceCtx.fillRect(
-          0,
-          y,
-          w * (0.15 + Math.random() * 0.8),
-          1 + Math.random() * 3,
-        );
-      }
-    }
-    if (now < glitchUntil) {
-      spaceCtx.globalAlpha = 0.16;
-      spaceCtx.fillStyle = "#00f5ff";
-      spaceCtx.fillRect(0, Math.random() * h, w, 2);
-    }
-    // Ocasionalidades do cenário: drones, pulsos holográficos e varreduras de dados.
-    if (!bgEvent && now > nextBgEvent) {
-      const types = ["drone", "portal", "datastream", "laser"];
-      bgEvent = {
-        type: types[Math.floor(Math.random() * types.length)],
-        start: now,
-        duration: types[0] === "drone" ? 4200 : 2600,
-        seed: Math.random(),
-      };
-      bgEvent.duration = bgEvent.type === "drone" ? 4200 : 3000;
-    }
-    if (bgEvent) {
-      const t = (now - bgEvent.start) / bgEvent.duration;
-      if (t >= 1) {
-        bgEvent = null;
-        nextBgEvent = now + 6500 + Math.random() * 8500;
-      } else {
-        spaceCtx.save();
-        if (bgEvent.type === "drone") {
-          const x = (-0.15 + t * 1.3) * w,
-            y = h * (0.18 + bgEvent.seed * 0.2) + Math.sin(t * 9) * 24,
-            glow = 1 - t * 0.35;
-          spaceCtx.globalAlpha = Math.sin(Math.PI * t) * 0.9;
-          spaceCtx.shadowBlur = 22;
-          spaceCtx.shadowColor = "#00eaff";
-          spaceCtx.fillStyle = "#baffff";
-          spaceCtx.strokeStyle = "#00eaff";
-          spaceCtx.lineWidth = 2;
-          spaceCtx.beginPath();
-          spaceCtx.moveTo(x - 30, y);
-          spaceCtx.lineTo(x - 9, y - 7);
-          spaceCtx.lineTo(x + 23, y - 3);
-          spaceCtx.lineTo(x + 34, y);
-          spaceCtx.lineTo(x + 8, y + 7);
-          spaceCtx.lineTo(x - 20, y + 5);
-          spaceCtx.closePath();
-          spaceCtx.fill();
-          spaceCtx.stroke();
-          spaceCtx.globalAlpha *= 0.4;
-          spaceCtx.fillRect(x - 55, y - 1, 45, 2);
-          spaceCtx.fillRect(x - 75, y + 3, 60, 1);
-        } else if (bgEvent.type === "portal") {
-          const x = w * (0.2 + bgEvent.seed * 0.6),
-            y = h * (0.2 + ((bgEvent.seed * 7) % 1) * 0.5),
-            r = 20 + t * 125;
-          spaceCtx.globalAlpha = (1 - t) * 0.65;
-          spaceCtx.strokeStyle = "#00eaff";
-          spaceCtx.lineWidth = 2;
-          spaceCtx.shadowBlur = 24;
-          spaceCtx.shadowColor = "#00eaff";
-          for (let k = 0; k < 3; k++) {
-            spaceCtx.beginPath();
-            spaceCtx.ellipse(
-              x,
-              y,
-              r * (1 + k * 0.17),
-              r * (0.32 + k * 0.06),
-              -0.35,
-              0,
-              Math.PI * 2,
-            );
-            spaceCtx.stroke();
-          }
-          spaceCtx.fillStyle = "#aaffff";
-          spaceCtx.fillRect(x - 2, y - 2, 4, 4);
-        } else if (bgEvent.type === "datastream") {
-          spaceCtx.globalAlpha = (1 - t) * 0.45;
-          spaceCtx.fillStyle = "#00f0b5";
-          const x = t * w;
-          for (let k = 0; k < 18; k++) {
-            const yy = (k / 18) * h;
-            spaceCtx.fillRect(x + (k % 3) * 7, yy, 2, 8 + Math.random() * 22);
-          }
-        } else {
-          const x = t * w;
-          spaceCtx.globalAlpha = Math.sin(Math.PI * t) * 0.6;
-          const g = spaceCtx.createLinearGradient(x - 35, 0, x + 35, 0);
-          g.addColorStop(0, "#ff3d9100");
-          g.addColorStop(0.5, "#ff3d91");
-          g.addColorStop(1, "#ff3d9100");
-          spaceCtx.fillStyle = g;
-          spaceCtx.fillRect(x - 35, 0, 70, h);
-        }
-        spaceCtx.restore();
-      }
+    // Pequenos nós fixos preservam a identidade tecnológica sem custo por frame.
+    spaceCtx.fillStyle = "#00eaff";
+    spaceCtx.globalAlpha = 0.28;
+    for (let i = 0; i < 8; i++) {
+      const x = ((i * 137 + 53) % 997) / 997 * w;
+      const y = ((i * 211 + 89) % 991) / 991 * h;
+      spaceCtx.fillRect(x, y, 2, 2);
     }
     spaceCtx.globalAlpha = 1;
-    requestAnimationFrame(drawSpace);
   }
   // Histórico do estado anterior e regras de movimentação.
   function snapshot() {
@@ -923,21 +726,18 @@
       score,
       combo,
       turn,
-      debris: clone(debris),
     });
     if (history.length > 30) history.shift();
   }
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
     if (busy || overlay.classList.contains("open")) return;
-    const before = clone(grid),
-      next = empty(),
+    const next = empty(),
       merged = [],
       events = [],
       tileMoves = [];
     let moved = false,
       gained = 0;
-    const collisionCells = [];
     const lines = [];
     for (let i = 0; i < N; i++) {
       const line = [];
@@ -972,17 +772,12 @@
         const a = vals[k],
           b = vals[k + 1];
         if (b && a.v === b.v) {
-          out.push({
-            v: a.v * 2,
-            from: [a, b],
-            merged: true,
-          });
-          gained += a.v * 2;
-          events.push({
-            a,
-            b,
-            value: a.v * 2,
-          });
+          const value = a.v * 2;
+          const reward = mergeReward(value);
+          const event = { a, b, value, reward: reward.points, critical: reward.critical };
+          out.push({ v: value, from: [a, b], merged: true, event });
+          gained += reward.points;
+          events.push(event);
           k += 2;
         } else {
           out.push({
@@ -1006,58 +801,39 @@
           from: [movingSource.r, movingSource.c],
           to: [dest.r, dest.c],
         });
-        if (item.merged) merged.push([dest.r, dest.c]);
-        else if (movingSource.r !== dest.r || movingSource.c !== dest.c) {
-          const nextItem = out[index + 1];
-          if (nextItem && nextItem.v !== item.v)
-            collisionCells.push([dest.r, dest.c]);
+        if (item.merged) {
+          item.event.r = dest.r;
+          item.event.c = dest.c;
+          merged.push({ r: dest.r, c: dest.c, value: item.v, critical: item.event.critical });
         }
+
       });
     });
     if (!moved) {
       statusEl.textContent = "SEM MOVIMENTO";
       return;
     }
+    const previousMatchCells = matchingCellKeys(grid);
     snapshot();
     grid = next;
     score += gained;
     turn++;
     const hadMerge = events.length > 0;
+    // Feedback háptico curto; alguns navegadores/dispositivos não oferecem Vibration API.
+    if (hadMerge && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
+    }
     combo = hadMerge ? combo + 1 : 0;
-    // Debris ages only on a successful move; two turns of persistence.
-    debris.forEach((d) => d.life--);
-    debris = debris.filter((d) => d.life > 0);
     events.forEach((e) => {
-      const dest = e.a,
-        dp = cellCenter(dest.r, dest.c),
-        color = e.value >= 64 ? "#ff5c91" : "#7cf7dc";
-      burst(dp.x, dp.y, color, 42, 5.2);
-      burst(dp.x, dp.y, "#eaffff", 16, 6.4);
+      const dp = cellCenter(e.r, e.c);
       explodeBlock(dp.x, dp.y, e.value);
-      addDebris(dest.r, dest.c, e.value);
-      floatScore(dp.x, dp.y, e.value);
-      feedScore(
-        dp.x,
-        dp.y,
-        Math.min(10, 6 + Math.floor(Math.log2(e.value / 2))),
-      );
+      floatScore(dp.x, dp.y, e.reward, e.value, e.critical);
+      feedScore(dp.x, dp.y);
     });
-    // Debris impact is a separate effect, never a tile merge.
-    for (let r = 0; r < N; r++)
-      for (let c = 0; c < N; c++)
-        if (
-          before[r][c] &&
-          before[r][c] !== grid[r][c] &&
-          debris.some((d) => d.r === r && d.c === c)
-        ) {
-          const p = cellCenter(r, c);
-          burst(p.x, p.y, "#ffd36b", 18, 2.2);
-          debris = debris.filter((d) => !(d.r === r && d.c === c));
-        }
     addTile();
-    render(merged);
+    render(merged, previousMatchCells);
     animateTileMoves(tileMoves, dir);
-    collisionCells.forEach(([r, c]) => showCrack(r, c, dir));
+    animatePathAndImpact(tileMoves, dir);
     updateUI();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
@@ -1613,35 +1389,56 @@
       move(map[e.key]);
     }
   });
-  // O gesto pode começar em qualquer área livre da tela, não só sobre o tabuleiro.
+  // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
+  // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
-  const interactiveTarget = (target) =>
-    target.closest?.(
-      'button,input,textarea,select,a,[contenteditable="true"],.overlay,.confirm-menu',
-    );
-  document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || interactiveTarget(e.target)) return;
-    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
-  });
-  document.addEventListener("pointerup", (e) => {
+  let activeTracePointer = null;
+  const SWIPE_THRESHOLD = 12;
+  const tracedCells = new WeakSet();
+  function traceTouchCell(e) {
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = target && target.closest ? target.closest(".cell") : null;
+    if (!cell || !boardEl.contains(cell) || tracedCells.has(cell)) return;
+    tracedCells.add(cell);
+    cell.classList.remove("touch-trace");
+    void cell.offsetWidth;
+    cell.classList.add("touch-trace");
+  }
+  function finishSwipe(e) {
     if (!start || e.pointerId !== start.pointerId) return;
-    const dx = e.clientX - start.x,
-      dy = e.clientY - start.y;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) return false;
+    const direction = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? "right" : "left")
+      : (dy > 0 ? "down" : "up");
     start = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    move(
-      Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? "right"
-          : "left"
-        : dy > 0
-          ? "down"
-          : "up",
-    );
+    // Processa no próprio evento: sem esperar o próximo requestAnimationFrame.
+    move(direction);
+    return true;
+  }
+  boardEl.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+    if (start) return;
+    start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    activeTracePointer = e.pointerId;
+    traceTouchCell(e);
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+  }, { passive: true });
+  boardEl.addEventListener("pointermove", (e) => {
+    if (activeTracePointer === e.pointerId) traceTouchCell(e);
+    if (!start || e.pointerId !== start.pointerId) return;
+    finishSwipe(e);
+  }, { passive: true });
+  boardEl.addEventListener("pointerup", (e) => {
+    finishSwipe(e);
+    if (start && e.pointerId === start.pointerId) start = null;
+    if (activeTracePointer === e.pointerId) activeTracePointer = null;
+  }, { passive: true });
+  boardEl.addEventListener("pointercancel", (e) => {
+    if (start && e.pointerId === start.pointerId) start = null;
+    if (activeTracePointer === e.pointerId) activeTracePointer = null;
   });
-  document.addEventListener("pointercancel", () => {
-    start = null;
-  });
+  window.addEventListener("blur", () => { start = null; });
   const stageResizeObserver = new ResizeObserver(() => {
     resizeCanvas();
     ensureFXAnimation();
@@ -1650,17 +1447,47 @@
   window.addEventListener("resize", () => {
     resizeCanvas();
     spaceGridWidth = 0;
+    drawSpace();
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       ensureFXAnimation();
-      if (scoreFlights.length && !scoreFlightFrame)
-        scoreFlightFrame = requestAnimationFrame(drawScoreFlights);
-      requestAnimationFrame(drawSpace);
+      drawSpace();
     }
   });
-  init();
-  resizeCanvas();
-  ensureFXAnimation();
-  drawSpace();
+  // A partida só fica interativa depois de fontes, imagens e primeiro frame estarem prontos.
+  async function bootGame() {
+    const loader = document.getElementById("bootLoader");
+    const startedAt = performance.now();
+    const minDisplayTime = 1050;
+    const imagesReady = Promise.all(
+      [...document.images].map((img) => {
+        if (img.complete) return Promise.resolve();
+        if (img.decode) return img.decode().catch(() => {});
+        return new Promise((resolve) => {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      }),
+    );
+    try {
+      await Promise.all([document.fonts.ready, imagesReady]);
+      resizeCanvas();
+      drawSpace();
+      init();
+      ensureFXAnimation();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const remaining = minDisplayTime - (performance.now() - startedAt);
+      if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    } catch (error) {
+      console.error("Falha na preparação inicial:", error);
+      init();
+      resizeCanvas();
+      drawSpace();
+    } finally {
+      loader.classList.add("is-leaving");
+      window.setTimeout(() => loader.remove(), 420);
+    }
+  }
+  bootGame();
 })();

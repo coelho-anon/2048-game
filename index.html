@@ -6,16 +6,32 @@
     <meta name="theme-color" content="#090b14" />
     <meta
       name="description"
-      content="2048 Impact Edition — um jogo de números com movimento, impacto, combos e partículas."
+      content="2048 Impact Edition — um jogo de números com movimento, impacto, combos e fusões críticas."
     />
     <title>2048 — Impact Edition</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- Abertura de inicialização: mantém o jogo bloqueado até a preparação visual terminar. -->
+    <div class="boot-loader" id="bootLoader" role="status" aria-live="polite" aria-label="Carregando jogo">
+      <div class="boot-content">
+        <div class="boot-kicker">NEURAL GRID / SYSTEM BOOT</div>
+        <div class="boot-mark" aria-hidden="true">
+          <span class="boot-tile tile-a">2</span>
+          <span class="boot-tile tile-b">4</span>
+          <span class="boot-tile tile-c">8</span>
+          <span class="boot-tile tile-d">16</span>
+        </div>
+        <h2>2048 <span>IMPACT</span></h2>
+        <p>CARREGANDO A GRADE NEURAL</p>
+        <div class="boot-progress"><i></i></div>
+        <small>INITIALIZING VISUAL SYSTEMS</small>
+      </div>
+    </div>
+
     <!-- Camadas visuais de fundo e efeitos globais. -->
     <div id="ambient"><i class="orb one"></i><i class="orb two"></i></div>
-    <canvas id="spaceFX" aria-hidden="true"></canvas
-    ><canvas id="scoreFX" aria-hidden="true"></canvas>
+    <canvas id="spaceFX" aria-hidden="true"></canvas>
     <!-- Interface principal: pontuação, controles e tabuleiro. -->
     <main class="app">
       <div class="topline">
@@ -48,6 +64,26 @@
         ><button class="tool primary" id="new">NEW GAME ↗</button>
       </nav>
       <section class="stage" id="stage">
+        <svg class="dragon-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+          <g class="dragon-glow" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M72 306 C35 284 39 231 79 202 C110 179 151 185 174 211 C195 236 190 272 164 289 C136 307 99 294 91 267 C83 240 108 218 132 228 C151 236 154 259 141 270 C131 279 117 274 113 264" />
+            <path d="M72 306 C110 339 169 351 226 330 C284 309 326 265 326 211 C326 164 297 132 259 125 C226 119 199 139 195 167 C191 195 210 214 235 211 C257 208 268 189 261 170" />
+            <path d="M254 126 C269 102 295 88 322 91 C344 93 359 106 369 124 C350 117 336 120 326 132 C315 145 314 160 322 173 C302 167 285 151 278 132" />
+            <path d="M319 94 L309 58 L337 79 L366 62 L356 97 L382 117 L347 119" />
+            <path d="M330 94 L345 75 M355 99 L374 91 M326 134 L348 143" />
+            <path d="M225 330 C242 351 273 361 300 350 C322 341 336 321 337 298 C352 319 349 346 331 365 C307 390 264 391 233 373" />
+            <path d="M105 192 C104 161 120 132 146 113 M137 181 L153 154 M169 196 L187 174 M198 222 L219 206" />
+          </g>
+          <g class="dragon-core" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M72 306 C35 284 39 231 79 202 C110 179 151 185 174 211 C195 236 190 272 164 289 C136 307 99 294 91 267 C83 240 108 218 132 228 C151 236 154 259 141 270 C131 279 117 274 113 264" />
+            <path d="M72 306 C110 339 169 351 226 330 C284 309 326 265 326 211 C326 164 297 132 259 125 C226 119 199 139 195 167 C191 195 210 214 235 211 C257 208 268 189 261 170" />
+            <path d="M254 126 C269 102 295 88 322 91 C344 93 359 106 369 124 C350 117 336 120 326 132 C315 145 314 160 322 173 C302 167 285 151 278 132" />
+            <path d="M319 94 L309 58 L337 79 L366 62 L356 97 L382 117 L347 119 M330 94 L345 75 M355 99 L374 91" />
+            <path d="M225 330 C242 351 273 361 300 350 C322 341 336 321 337 298 C352 319 349 346 331 365 C307 390 264 391 233 373" />
+            <path d="M105 192 C104 161 120 132 146 113 M137 181 L153 154 M169 196 L187 174 M198 222 L219 206" />
+          </g>
+          <path class="dragon-eye" d="M337 111 L346 113" />
+        </svg>
         <div class="board" id="board" aria-label="Tabuleiro 2048"></div>
         <canvas id="fx"></canvas>
         <div class="combo-banner" id="comboBanner">
