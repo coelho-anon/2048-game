@@ -2327,3 +2327,89 @@ header {
 .tile.v1024 { background: #ff875f !important; color: #fff !important; }
 .tile.v2048 { background: #ffe27a !important; color: #33220a !important; }
 .tile.high  { background: linear-gradient(135deg, #fff0a8, #ff8b60) !important; color: #30110c !important; }
+
+
+/* === NEON REACTOR: tema dos blocos comuns ===
+   Mantém o movimento/glitch existente dos vizinhos. A camada de cor alterna
+   entre a face normal e um flash gradiente; anima apenas opacity. */
+.tile {
+  color: #fff !important;
+  border: 1px solid #d9fbffb8 !important;
+  border-radius: 11px;
+  background-image: linear-gradient(145deg, #ffffff20 0%, #ffffff08 38%, #00000030 100%) !important;
+  box-shadow:
+    0 5px 0 #020611,
+    0 9px 15px #0009,
+    0 0 0 1px #42eaff22,
+    inset 2px 2px 0 #ffffffa8,
+    inset -2px -3px 0 #02081799,
+    inset 0 0 14px #ffffff12 !important;
+  text-shadow:
+    0 2px 1px #000b,
+    0 0 8px #ffffff88,
+    0 0 16px var(--tile-neon, #36eaff99) !important;
+  isolation: isolate;
+}
+.tile-label {
+  color: #fff !important;
+  text-shadow:
+    0 2px 1px #000b,
+    0 0 8px #ffffff99,
+    0 0 17px var(--tile-neon, #36eaff) !important;
+}
+
+/* Faces com profundidade: cor saturada no centro e laterais mais escuras. */
+.tile.v2    { --tile-neon:#48fff0; background:linear-gradient(145deg,#1bb9b5 0%,#087b83 58%,#06404f 100%) !important; }
+.tile.v4    { --tile-neon:#39eaff; background:linear-gradient(145deg,#21bfe0 0%,#116b9d 58%,#093b67 100%) !important; }
+.tile.v8    { --tile-neon:#61ffbd; background:linear-gradient(145deg,#25d99b 0%,#087d72 58%,#06464f 100%) !important; }
+.tile.v16   { --tile-neon:#35f5ff; background:linear-gradient(145deg,#19c9e8 0%,#086eaa 58%,#073b70 100%) !important; }
+.tile.v32   { --tile-neon:#55aaff; background:linear-gradient(145deg,#398df5 0%,#294cb8 58%,#18275f 100%) !important; }
+.tile.v64   { --tile-neon:#8980ff; background:linear-gradient(145deg,#7568f4 0%,#4939b4 58%,#251c68 100%) !important; }
+.tile.v128  { --tile-neon:#c18aff; background:linear-gradient(145deg,#a65df1 0%,#6931b5 58%,#3b1c70 100%) !important; }
+.tile.v256  { --tile-neon:#ff75e5; background:linear-gradient(145deg,#e34dc7 0%,#a3238b 58%,#601653 100%) !important; }
+.tile.v512  { --tile-neon:#ff78b5; background:linear-gradient(145deg,#f34f91 0%,#a92367 58%,#64153e 100%) !important; }
+.tile.v1024 { --tile-neon:#ffad68; background:linear-gradient(145deg,#f47b42 0%,#b8442b 58%,#67231f 100%) !important; }
+.tile.v2048 { --tile-neon:#fff18a; background:linear-gradient(145deg,#f7cf48 0%,#b77b20 58%,#694016 100%) !important; }
+.tile.high  { --tile-neon:#ff9b83; background:linear-gradient(145deg,#ff765d 0%,#b52c57 58%,#641b48 100%) !important; }
+
+/* Linha de luz no topo e borda colorida: acabamento de botão arcade 3D. */
+.tile:after {
+  border-radius: inherit;
+}
+.tile.v2,.tile.v4,.tile.v8,.tile.v16,.tile.v32,.tile.v64,
+.tile.v128,.tile.v256,.tile.v512,.tile.v1024,.tile.v2048,.tile.high {
+  outline: 1px solid color-mix(in srgb, var(--tile-neon) 48%, transparent);
+  outline-offset: -3px;
+}
+
+/* Os vizinhos não ficam presos no gradiente: a face base reaparece entre
+   flashes. A sobreposição usa somente opacity para ser leve no mobile. */
+.tile.neighbor-electric:not(.merge-impact):before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--tile-neon) 92%, white) 0%,
+      color-mix(in srgb, var(--tile-neon) 78%, #161b40) 48%,
+      color-mix(in srgb, var(--tile-neon) 62%, #050817) 100%);
+  box-shadow:
+    inset 0 0 0 1px #ffffffc9,
+    inset 0 0 18px var(--tile-neon),
+    0 0 15px var(--tile-neon),
+    0 0 28px color-mix(in srgb, var(--tile-neon) 58%, transparent);
+  animation: neighborSurfaceFlicker 1.35s steps(1,end) infinite !important;
+}
+@keyframes neighborSurfaceFlicker {
+  0%, 7%, 14%, 28%, 43%, 56%, 70%, 84%, 100% { opacity: 0; }
+  8%, 11%, 29%, 32%, 57%, 61%, 85%, 89% { opacity: .92; }
+  12%, 33%, 62%, 90% { opacity: .18; }
+  44%, 48%, 72%, 76% { opacity: .78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.neighbor-electric:not(.merge-impact):before { animation: none !important; opacity: 0; }
+}
