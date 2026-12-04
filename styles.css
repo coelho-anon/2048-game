@@ -1149,7 +1149,7 @@ header {
     gap: 6px;
   }
   .toolbar .tool {
-    flex: 1 1 calc(33.333% - 6px);
+    flex: 1 1 calc(25% - 6px);
     min-width: 0;
     padding: 10px 5px;
     font-size: 9px;
@@ -2811,4 +2811,42 @@ header {
 }
 @media (prefers-reduced-motion: reduce) {
   .dragon-glow, .dragon-core, .dragon-eye, .cell { animation: none !important; }
+}
+
+
+/* Controle compacto da trilha procedural. */
+#musicToggle { letter-spacing: .04em; }
+#musicToggle.music-active {
+  border-color: rgba(124,247,220,.52);
+  color: #b9fff1;
+  box-shadow: inset 0 0 14px rgba(54,234,255,.08), 0 0 12px rgba(54,234,255,.08);
+}
+
+
+/* Abertura com autorização explícita de áudio. */
+.boot-start {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  margin-top: 24px;
+  padding: 14px 18px;
+  border: 1px solid #70f5ff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #123b50, #25204d);
+  color: #efffff;
+  font: 900 14px/1.35 "DM Mono", monospace;
+  letter-spacing: .045em;
+  text-shadow: 0 0 12px #36eaff88;
+  box-shadow: 0 0 22px #36eaff35, inset 0 0 18px #36eaff18;
+  cursor: pointer;
+  animation: bootStartPulse 1.8s ease-in-out infinite;
+}
+.boot-start[hidden] { display: none; }
+.boot-audio-note { margin-top: 12px; color: #8299b1; font-size: 9px; letter-spacing: .04em; }
+@keyframes bootStartPulse {
+  0%, 100% { box-shadow: 0 0 14px #36eaff25, inset 0 0 12px #36eaff12; }
+  50% { box-shadow: 0 0 28px #36eaff66, inset 0 0 20px #36eaff28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-start { animation: none; }
 }

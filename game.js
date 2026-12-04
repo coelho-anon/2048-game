@@ -1,5 +1,145 @@
 (function () {
   "use strict";
+  // Trilha procedural: sintetizada localmente, sem arquivos externos.
+  // O sequenciador mantém o BPM fixo; eventos do jogo habilitam camadas
+  // adicionais, preservando o compasso para futuras reações musicais.
+  const musicButton = document.getElementById("musicToggle");
+  const MUSIC_KEY = "impact2048-music-enabled";
+  let musicEnabled = localStorage.getItem(MUSIC_KEY) !== "false";
+  let musicContext = null, musicBus = null, musicTimer = 0;
+  let musicStep = 0, nextMusicStep = 0, musicIntensity = 0;
+  const MUSIC_BPM = 108;
+  const beatDuration = 60 / MUSIC_BPM;
+  const musicNotes = [0, 7, 10, 5, 12, 7, 3, 10, 0, 7, 14, 5, 12, 7, 3, 10];
+  function updateMusicButton() {
+    musicButton.textContent = musicEnabled ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+    musicButton.setAttribute("aria-pressed", String(musicEnabled));
+    musicButton.classList.toggle("music-active", musicEnabled);
+  }
+  function musicTone(freq, time, duration, type, volume, filterFreq) {
+    if (!musicContext || !musicBus) return;
+    const osc = musicContext.createOscillator();
+    const amp = musicContext.createGain();
+    const filter = musicContext.createBiquadFilter();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(filterFreq || 2400, time);
+    amp.gain.setValueAtTime(0.0001, time);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), time + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(filter);
+    filter.connect(amp);
+    amp.connect(musicBus);
+    osc.start(time);
+    osc.stop(time + duration + 0.025);
+  }
+  function musicKick(time, strength) {
+    if (!musicContext || !musicBus) return;
+    const osc = musicContext.createOscillator();
+    const amp = musicContext.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(125, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+    amp.gain.setValueAtTime(0.0001, time);
+    amp.gain.exponentialRampToValueAtTime(0.24 * strength, time + 0.006);
+    amp.gain.exponentialRampToValueAtTime(0.0001, time + 0.19);
+    osc.connect(amp); amp.connect(musicBus);
+    osc.start(time); osc.stop(time + 0.21);
+  }
+  function musicHat(time, volume) {
+    if (!musicContext || !musicBus) return;
+    const length = Math.floor(musicContext.sampleRate * 0.045);
+    const buffer = musicContext.createBuffer(1, length, musicContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    const source = musicContext.createBufferSource();
+    const filter = musicContext.createBiquadFilter();
+    const amp = musicContext.createGain();
+    filter.type = "highpass"; filter.frequency.value = 7200;
+    amp.gain.setValueAtTime(volume, time);
+    amp.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+    source.buffer = buffer; source.connect(filter); filter.connect(amp); amp.connect(musicBus);
+    source.start(time);
+  }
+  function scheduleMusicStep(time, step) {
+    const barStep = step % 16;
+    const intensity = musicIntensity;
+    if (barStep % 4 === 0) musicKick(time, 0.72 + intensity * 0.12);
+    if (barStep % 2 === 0) musicHat(time, 0.035 + intensity * 0.012);
+    if (intensity >= 1 && (barStep === 4 || barStep === 12)) musicTone(185, time, 0.12, "triangle", 0.045, 900);
+    if (intensity >= 2 && barStep % 4 === 2) musicHat(time, 0.045);
+    if (barStep % 2 === 0) {
+      const semitone = musicNotes[barStep];
+      const root = intensity >= 4 ? 55 : 49;
+      musicTone(root * Math.pow(2, semitone / 12), time, 0.22, "triangle", 0.055, 1100);
+    }
+    if (intensity >= 1 && barStep % 2 === 0) {
+      const note = musicNotes[(barStep + Math.floor(step / 16) * 3) % 16];
+      musicTone(220 * Math.pow(2, note / 12), time + 0.015, 0.16, "sawtooth", 0.018 + intensity * 0.004, 1700 + intensity * 280);
+    }
+    if (intensity >= 3 && barStep % 4 === 2) {
+      musicTone(440 * Math.pow(2, musicNotes[(barStep + 5) % 16] / 12), time, 0.2, "square", 0.012, 2600);
+    }
+  }
+  function musicScheduler() {
+    if (!musicContext || musicContext.state !== "running" || !musicEnabled) return;
+    const horizon = musicContext.currentTime + 0.12;
+    const stepDuration = beatDuration / 2;
+    while (nextMusicStep < horizon) {
+      scheduleMusicStep(nextMusicStep, musicStep++);
+      nextMusicStep += stepDuration;
+    }
+  }
+  async function enableMusicFromGesture() {
+    if (!musicEnabled) return;
+    try {
+      if (!musicContext) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) { musicEnabled = false; updateMusicButton(); return; }
+        musicContext = new AudioCtx();
+        musicBus = musicContext.createGain();
+        musicBus.gain.value = 0.58;
+        musicBus.connect(musicContext.destination);
+      }
+      if (musicContext.state !== "running") await musicContext.resume();
+      musicBus.gain.setTargetAtTime(0.58, musicContext.currentTime, 0.06);
+      if (!musicTimer) {
+        musicStep = 0;
+        nextMusicStep = musicContext.currentTime + 0.06;
+        musicTimer = window.setInterval(musicScheduler, 25);
+      }
+    } catch (_) {
+      // Alguns navegadores podem bloquear áudio até uma interação posterior.
+    }
+  }
+  function disableMusic() {
+    if (musicTimer) window.clearInterval(musicTimer);
+    musicTimer = 0;
+    if (musicBus && musicContext) {
+      const now = musicContext.currentTime;
+      musicBus.gain.cancelScheduledValues(now);
+      musicBus.gain.setTargetAtTime(0, now, 0.045);
+    }
+  }
+  function setMusicIntensity(comboCount, mergeCount) {
+    const target = Math.min(4, (comboCount >= 5 ? 4 : comboCount >= 3 ? 3 : comboCount >= 2 ? 2 : mergeCount ? 1 : 0));
+    musicIntensity = target;
+  }
+  musicButton.addEventListener("click", () => {
+    musicEnabled = !musicEnabled;
+    localStorage.setItem(MUSIC_KEY, String(musicEnabled));
+    updateMusicButton();
+    if (musicEnabled) enableMusicFromGesture();
+    else disableMusic();
+  });
+  updateMusicButton();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (musicContext && musicContext.state === "running") musicContext.suspend().catch(() => {});
+    } else if (musicEnabled && musicContext) enableMusicFromGesture();
+  });
+
   // Configuração do tabuleiro, elementos da interface e estado global.
   const N = 4,
     boardEl = document.getElementById("board"),
@@ -824,6 +964,7 @@
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
     combo = hadMerge ? combo + 1 : 0;
+    setMusicIntensity(combo, events.length);
     events.forEach((e) => {
       const dp = cellCenter(e.r, e.c);
       explodeBlock(dp.x, dp.y, e.value);
@@ -1385,6 +1526,7 @@
       S: "down",
     };
     if (map[e.key]) {
+      enableMusicFromGesture();
       e.preventDefault();
       move(map[e.key]);
     }
@@ -1418,6 +1560,7 @@
   }
   boardEl.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+    enableMusicFromGesture();
     if (start) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
     activeTracePointer = e.pointerId;
@@ -1456,6 +1599,15 @@
     }
   });
   // A partida só fica interativa depois de fontes, imagens e primeiro frame estarem prontos.
+  const bootStartButton = document.getElementById("bootStart");
+  const bootHint = document.getElementById("bootHint");
+  bootStartButton.addEventListener("click", () => {
+    // A chamada ocorre diretamente no clique para satisfazer a política de autoplay.
+    if (musicEnabled) enableMusicFromGesture();
+    const loader = document.getElementById("bootLoader");
+    loader.classList.add("is-leaving");
+    window.setTimeout(() => loader.remove(), 420);
+  });
   async function bootGame() {
     const loader = document.getElementById("bootLoader");
     const startedAt = performance.now();
@@ -1485,8 +1637,14 @@
       resizeCanvas();
       drawSpace();
     } finally {
-      loader.classList.add("is-leaving");
-      window.setTimeout(() => loader.remove(), 420);
+      bootHint.textContent = musicEnabled
+        ? "ÁUDIO BLOQUEADO ATÉ SUA AUTORIZAÇÃO"
+        : "SOM DESATIVADO · PRONTO PARA JOGAR";
+      bootStartButton.textContent = musicEnabled
+        ? "▶ TOQUE PARA INICIAR E ATIVAR O ÁUDIO"
+        : "▶ TOQUE PARA INICIAR";
+      bootStartButton.hidden = false;
+      bootStartButton.focus({ preventScroll: true });
     }
   }
   bootGame();
