@@ -50,7 +50,6 @@
     shards = [],
     particles = [],
     floats = [],
-    ambientParticles = [],
     busy = false,
     turn = 0,
     lastMove = 0,
@@ -298,24 +297,6 @@
     const w = stage.clientWidth,
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
-    if (!ambientParticles.length) {
-      const count = mobilePerformance ? 10 : 20;
-      for (let i = 0; i < count; i++)
-        ambientParticles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          r: 0.6 + Math.random() * 1.4,
-          a: 0.12 + Math.random() * 0.28,
-        });
-    }
-    ctx.fillStyle = "#a7ffe9";
-    ambientParticles.forEach((p) => {
-      ctx.globalAlpha = p.a;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
     for (let i = shards.length - 1; i >= 0; i--) {
       const p = shards[i];
       p.x += p.vx * frameScale;
