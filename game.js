@@ -376,7 +376,11 @@
     const w = stage.clientWidth,
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
-    for (let i = shards.length - 1; i >= 0; i--) {
+
+    // Compacta arrays em uma única passagem; evita splice e objetos temporários.
+    let write = 0;
+    ctx.save();
+    for (let i = 0; i < shards.length; i++) {
       const p = shards[i];
       p.x += p.vx * frameScale;
       p.y += p.vy * frameScale;
@@ -384,54 +388,47 @@
       p.vy = p.vy * Math.pow(0.986, frameScale) + p.gravity * frameScale;
       p.rot += p.spin * frameScale;
       p.life -= frameScale;
-      if (p.life <= 0) {
-        const last = shards.length - 1;
-        shards[i] = shards[last];
-        shards.pop();
-        continue;
-      }
+      if (p.life <= 0) continue;
+      shards[write++] = p;
       const sprite = getShardSprite(p.shape, p.color, p.size);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
+      const c = Math.cos(p.rot), s = Math.sin(p.rot);
+      ctx.setTransform(c, s, -s, c, p.x, p.y);
       ctx.globalAlpha = Math.max(0, p.life / p.max);
       ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
-      ctx.restore();
     }
-    for (let i = particles.length - 1; i >= 0; i--) {
+    shards.length = write;
+    ctx.restore();
+
+    write = 0;
+    for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       p.x += p.vx * frameScale;
       p.y += p.vy * frameScale;
       p.vx *= Math.pow(p.drag, frameScale);
       p.vy = p.vy * Math.pow(p.drag, frameScale) + p.gravity * frameScale;
       p.life -= frameScale;
-      if (p.life <= 0) {
-        const last = particles.length - 1;
-        particles[i] = particles[last];
-        particles.pop();
-        continue;
-      }
+      if (p.life <= 0) continue;
+      particles[write++] = p;
       ctx.globalAlpha = Math.max(0, p.life / p.max);
-      ctx.fillStyle = p.color;
       if (p.glyph) {
         ctx.font = "700 " + p.size + "px DM Mono, monospace";
         ctx.textAlign = "center";
+        ctx.fillStyle = p.color;
         ctx.fillText(p.glyph, p.x, p.y);
       } else {
         const sprite = getParticleSprite(p.color, p.size);
         ctx.drawImage(sprite, p.x - sprite.width / 2, p.y - sprite.height / 2);
       }
     }
-    for (let i = floats.length - 1; i >= 0; i--) {
+    particles.length = write;
+
+    write = 0;
+    for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
       f.y -= 0.58 * frameScale;
       f.life -= frameScale;
-      if (f.life <= 0) {
-        const last = floats.length - 1;
-        floats[i] = floats[last];
-        floats.pop();
-        continue;
-      }
+      if (f.life <= 0) continue;
+      floats[write++] = f;
       const progress = 1 - f.life / f.max;
       const palette = ["#f4ffff", "#b9faff", "#ffb9e8", "#ffe9a1"];
       const color = f.critical ? "#ffe27a" : palette[f.tier - 1];
@@ -462,6 +459,7 @@
       }
       ctx.restore();
     }
+    floats.length = write;
     ctx.globalAlpha = 1;
     if (shards.length || particles.length || floats.length) ensureFXAnimation();
   }
