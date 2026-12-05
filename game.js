@@ -466,25 +466,27 @@
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
-    if (stage.classList.contains("frenzy") && ambientEmberCount < 8 && Math.random() < 0.045) {
+    if (stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
+      ambientEmberCount < 7 && Math.random() < 0.055) {
       const ember = document.createElement("i");
-      const size = 8 + Math.random() * 7;
-      const height = size * (1.35 + Math.random() * 0.65);
-      const drift = (Math.random() - 0.5) * Math.min(130, window.innerWidth * 0.3);
+      const size = 14 + Math.random() * 11;
+      const height = size * (1.75 + Math.random() * 0.9);
+      const drift = (Math.random() - 0.5) * Math.min(170, window.innerWidth * 0.38);
       const emberColor = Math.random() < 0.55 ? "#ff8a32" : "#ffd078";
+      const tilt = (Math.random() - .5) * 38;
       ember.setAttribute("aria-hidden", "true");
       ember.style.cssText = "position:fixed;left:" + (Math.random() * window.innerWidth) +
-        "px;bottom:-7px;width:" + size + "px;height:" + height +
-        "px;border-radius:60% 40% 55% 45%;pointer-events:none;z-index:40;background:radial-gradient(ellipse at 45% 70%,#fff1b0 0%,"
-        + emberColor + " 38%,#f34b18 78%,transparent 100%);transform:rotate(" + ((Math.random() - .5) * 32) +
-        "deg);box-shadow:0 0 10px 4px #ff8a36bb,0 0 24px 8px #ff5a2288,0 0 38px 10px #ff9d3655;will-change:transform,opacity;";
+        "px;bottom:-9px;width:" + size + "px;height:" + height +
+        "px;border-radius:58% 42% 62% 38%;pointer-events:none;z-index:40;background:radial-gradient(ellipse at 48% 76%,#fffbd0 0%,#ffe18a 17%,"
+        + emberColor + " 42%,#ff5a1f 72%,#c91e12 88%,transparent 100%);transform:rotate(" + tilt +
+        "deg);box-shadow:0 0 14px 6px #ffb044dd,0 0 30px 12px #ff6422bb,0 0 54px 18px #ff9d3677,0 0 76px 22px #ff4b2433;will-change:transform,opacity;filter:blur(.25px);";
       document.body.appendChild(ember);
       ambientEmberCount++;
-      const duration = 1750 + Math.random() * 800;
+      const duration = 1900 + Math.random() * 950;
       const animation = ember.animate([
-        { transform: "translate3d(0,0,0) scale(.65) rotate(0deg)", opacity: 0 },
-        { transform: "translate3d(" + drift * .28 + "px,-18vh,0) scale(1.18) rotate(12deg)", opacity: 1, offset: .18 },
-        { transform: "translate3d(" + drift + "px,-70vh,0) scale(.5) rotate(-12deg)", opacity: 0 }
+        { transform: "translate3d(0,0,0) scale(.58) rotate(" + (tilt - 8) + "deg)", opacity: 0 },
+        { transform: "translate3d(" + drift * .22 + "px,-16vh,0) scale(1.28) rotate(" + (tilt + 9) + "deg)", opacity: 1, offset: .2 },
+        { transform: "translate3d(" + drift + "px,-72vh,0) scale(.72) rotate(" + (tilt - 12) + "deg)", opacity: 0 }
       ], { duration, easing: "cubic-bezier(.18,.62,.32,1)", fill: "forwards" });
       animation.onfinish = () => {
         ember.remove();
@@ -946,6 +948,8 @@
       statusEl.textContent = "SEM MOVIMENTO";
       return;
     }
+    // O relógio de repouso reinicia a cada movimento realmente aplicado.
+    lastMove = performance.now();
     // Qualquer movimento válido dissipa rapidamente a fumaça do resfriamento.
     if (stage.classList.contains("combo-cooling")) {
       stage.classList.remove("combo-cooling");
