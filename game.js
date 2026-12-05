@@ -862,12 +862,13 @@
     if (hadMerge && typeof navigator.vibrate === "function") {
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
+    let comboPreservedThisMove = false;
     if (hadMerge) {
       combo += 1;
       if (combo >= 3) comboGraceAvailable = true;
     } else if (combo >= 3 && comboGraceAvailable) {
       comboGraceAvailable = false;
-      statusEl.textContent = "COMBO ×" + combo + " PRESERVADO · MAIS UMA CHANCE!";
+      comboPreservedThisMove = true;
     } else {
       combo = 0;
       comboGraceAvailable = false;
@@ -894,7 +895,9 @@
     updateUI();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
-      : "MOVIMENTO REGISTRADO";
+      : comboPreservedThisMove
+        ? "COMBO ×" + combo + " PRESERVADO · MAIS UMA CHANCE!"
+        : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
       stage.classList.remove("merge-flash");
       requestAnimationFrame(() => stage.classList.add("merge-flash"));
