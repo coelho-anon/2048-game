@@ -46,7 +46,6 @@
     best,
     combo,
     history = [],
-    shards = [],
     particles = [],
     floats = [],
     busy = false,
@@ -535,18 +534,11 @@
       const steps = 1;
       for (let i = 0; i < steps && particles.length < particleLimit; i++) {
         const t = i / (steps + 1);
-        particles.push({
-          x: fr.left - boardRect.left + (to.left - fr.left) * t + fr.width / 2,
-          y: fr.top - boardRect.top + (to.top - fr.top) * t + fr.height / 2,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: (Math.random() - 0.5) * 1.1,
-          life: 18 + Math.random() * 10,
-          max: 28,
-          size: 1 + Math.random() * 2,
-          color: i % 2 ? "#7cf7dc" : "#fff0a8",
-          gravity: 0.015,
-          drag: 0.94,
-        });
+        addBurstParticle(
+          fr.left - boardRect.left + (to.left - fr.left) * t + fr.width / 2,
+          fr.top - boardRect.top + (to.top - fr.top) * t + fr.height / 2,
+          0, -5, "#7cf7dc", 2, 18
+        );
       }
     });
     ensureFXAnimation();
