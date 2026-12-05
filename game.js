@@ -884,11 +884,6 @@
       stage.classList.remove("merge-flash");
       requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(events.length > 1 || events.some((e) => e.value >= 64));
-      const mergeZoom = Math.min(1.075, 1 + Math.max(0, combo - 1) * 0.014);
-      boardEl.animate(
-        [{ transform: `scale(${Math.max(1, mergeZoom - 0.018)})` }, { transform: `scale(${mergeZoom + 0.012})` }, { transform: `scale(${mergeZoom})` }],
-        { duration: 420, easing: "cubic-bezier(.16,.78,.22,1)" }
-      );
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
