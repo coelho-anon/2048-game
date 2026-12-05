@@ -113,10 +113,12 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy", "combo-state", "merge-flash");
+    stage.classList.remove("frenzy", "combo-state", "combo-electric", "merge-flash");
     stage.style.setProperty("--camera-zoom", "1");
     stage.style.setProperty("--lens-red", "0");
     stage.style.setProperty("--lens-strength", "0.12");
+    stage.style.setProperty("--lens-color", "#ff263f");
+    stage.style.setProperty("--electric-intensity", "0");
   }
   function restartCssAnimation(el, ...classNames) {
     el.classList.remove(...classNames);
@@ -591,14 +593,6 @@
       { transform: "translate3d(0,0,0) rotate(0deg)" }
     ], { duration: Math.min(900, (hard ? 650 : 480) + combo * 24), easing: "cubic-bezier(.16,.82,.22,1)" });
     cameraAnimation.onfinish = () => { stage.style.transform = ""; cameraAnimation = null; };
-    const zoom = Number(stage.style.getPropertyValue("--camera-zoom") || 1);
-    if (boardImpactAnimation) boardImpactAnimation.cancel();
-    boardImpactAnimation = boardEl.animate([
-      { transform: "scale(" + zoom + ")" },
-      { transform: "scale(" + Math.min(1.72, zoom + (hard ? .075 : .045)) + ")", offset: .24 },
-      { transform: "scale(" + Math.max(1, zoom - .012) + ")", offset: .72 },
-      { transform: "scale(" + zoom + ")" }
-    ], { duration: hard ? 620 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
     stage.classList.add("shake");
     stage.classList.toggle("hard", hard);
     const lens = stage.querySelector(".camera-lens");
@@ -1071,9 +1065,20 @@
     const region = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : "BR";
     return /^[A-Z]{2}$/.test(region) ? region : "BR";
   })();
-  function flagForCountry(code) {
-    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌐";
-    return String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
+  const countryNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
+  function normalizedCountry(code) {
+    const value = String(code || "").toUpperCase();
+    return /^[A-Z]{2}$/.test(value) ? value : "";
+  }
+  function countryName(code) {
+    const value = normalizedCountry(code);
+    return value ? countryNames.of(value) : "País não informado";
+  }
+  function flagMarkup(code) {
+    const value = normalizedCountry(code);
+    if (!value) return '<span class="rank-country-flag rank-country-unknown" title="País não informado" aria-label="País não informado">🌐</span>';
+    const label = countryName(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return '<button type="button" class="rank-country-flag" data-country="' + value + '" title="' + label + '" aria-label="' + label + '" aria-expanded="false"><img src="https://flagcdn.com/w40/' + value.toLowerCase() + '.png" srcset="https://flagcdn.com/w80/' + value.toLowerCase() + '.png 2x" alt="" loading="lazy" /></button>';
   }
   function localPlayerCode(row) {
     const savedName = localStorage.getItem("impact2048-nickname");
@@ -1188,9 +1193,8 @@
       item.className = "rank-row" + (row._pending ? " rank-row-pending" : "");
       const posWrap = document.createElement("span");
       posWrap.className = "rank-place-wrap";
-      const flag = document.createElement("span");
-      flag.className = "rank-country-flag";
-      flag.textContent = flagForCountry(row.country_code || row.country || (row._pending ? PLAYER_COUNTRY : ""));
+      const flagHolder = document.createElement("span");
+      flagHolder.innerHTML = flagMarkup(row.country_code || row.country || (row._pending ? PLAYER_COUNTRY : ""));
       const pos = document.createElement("span");
       pos.className = "rank-position";
       pos.textContent =
@@ -1212,7 +1216,7 @@
       const playerCode = localPlayerCode(row);
       if (playerCode) detail.textContent += " · ID " + playerCode;
       player.append(name, detail);
-      posWrap.append(flag, pos);
+      posWrap.append(flagHolder.firstElementChild, pos);
       const points = document.createElement("strong");
       points.className = "rank-points";
       points.textContent = Number(row.score).toLocaleString("pt-BR");
@@ -1224,7 +1228,7 @@
       item.className = "rank-row rank-row-pending";
       item.innerHTML =
         '<span class="rank-place-wrap"><span class="rank-country-flag">' +
-        flagForCountry(PLAYER_COUNTRY) +
+        flagMarkup(PLAYER_COUNTRY) +
         '</span><span class="rank-position">#' +
         playerRankPosition +
         '</span></span><div class="rank-player"><strong></strong><small>SUA PONTUAÇÃO · ID ' +
@@ -1535,6 +1539,25 @@
     showNicknameWarning(nicknameIsOffensive(event.target.value));
     renderGameOverRanking();
   });
+  rankList.addEventListener("click", (event) => {
+    const flag = event.target.closest(".rank-country-flag[data-country]");
+    rankList.querySelectorAll(".rank-country-flag[aria-expanded='true']").forEach((item) => {
+      if (item !== flag) { item.setAttribute("aria-expanded", "false"); item.classList.remove("tooltip-open"); }
+    });
+    if (flag) {
+      const open = flag.getAttribute("aria-expanded") === "true";
+      flag.setAttribute("aria-expanded", String(!open));
+      flag.classList.toggle("tooltip-open", !open);
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".rank-country-flag")) {
+      rankList.querySelectorAll(".rank-country-flag[aria-expanded='true']").forEach((item) => {
+        item.setAttribute("aria-expanded", "false");
+        item.classList.remove("tooltip-open");
+      });
+    }
+  });
   document.getElementById("ranking").addEventListener("click", () => {
     loadRanking();
     rankingOverlay.classList.add("open");
@@ -1655,7 +1678,25 @@
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
     } catch (error) {
       console.error("Falha na preparação inicial:", error);
-      init();
+    
+  const gamePointer = document.createElement("div");
+  gamePointer.className = "game-pointer";
+  gamePointer.setAttribute("aria-hidden", "true");
+  gamePointer.innerHTML = '<svg viewBox="0 0 32 40"><path d="M4 3 L4 31 L11.5 24 L17 36 L22 33.5 L16.5 21.5 L27 21 Z" fill="#f8fcff" stroke="#07111f" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 3 L4 31 L11.5 24 L17 36" fill="none" stroke="#53dcff" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="pointer-click-ring"></span>';
+  document.body.appendChild(gamePointer);
+  document.addEventListener("pointermove", (event) => {
+    gamePointer.style.transform = "translate3d(" + (event.clientX + 2) + "px," + (event.clientY + 1) + "px,0)";
+    gamePointer.classList.toggle("visible", event.pointerType !== "touch");
+  }, { passive: true });
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") return;
+    gamePointer.classList.remove("clicking");
+    void gamePointer.offsetWidth;
+    gamePointer.classList.add("clicking");
+  });
+  document.addEventListener("pointerup", () => gamePointer.classList.remove("clicking"));
+
+  init();
       resizeCanvas();
       drawSpace();
     } finally {
