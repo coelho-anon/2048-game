@@ -773,9 +773,6 @@ header {
 .modal .tool {
   margin-top: 12px;
 }
-.orb {
-  contain: paint;
-}
 @media (max-width: 700px) { #spaceFX { opacity: 0.42; } }
 @media (max-width: 430px) {
   .stats-wrap {
@@ -2507,7 +2504,7 @@ header {
     linear-gradient(to top, transparent 7%, #fff4bd18 28%, #fff5c766 53%, #ffffffa8 68%, transparent 100%);
   filter: blur(7px);
   transform: scale(.72);
-  animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
+  animation: none;
 }
 .merge-level-aura:before,
 .merge-level-aura:after {
@@ -2549,7 +2546,7 @@ header {
     linear-gradient(to top, transparent 7%, #ffffff18 28%, #f5fbff77 53%, #ffffffc9 68%, transparent 100%);
   filter: blur(7px);
   transform: scale(.72);
-  animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
+  animation: none;
 }
 .merge-level-aura:before,
 .merge-level-aura:after {
@@ -2865,4 +2862,9 @@ button, input, textarea, select, a {
     max-width: 480px;
     margin-inline: auto;
   }
+}
+
+/* A aura só anima nas peças que realmente acabaram de fundir. */
+.tile.merge-impact > .merge-level-aura {
+  animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
 }
