@@ -1,0 +1,6 @@
+{
+  "appId": "com.coelhoanon.impact2048",
+  "appName": "2048 Impact Edition",
+  "webDir": "www",
+  "androidScheme": "https"
+}
