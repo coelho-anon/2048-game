@@ -90,3 +90,14 @@ jobs:
             process.exit(1);
           });
           NODE
+
+      - name: Package complete game source
+        if: success()
+        run: zip -r 2048-impact-edition.zip . -x ".git/*" "node_modules/*"
+      - name: Upload game ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2048-impact-edition
+          path: 2048-impact-edition.zip
+          retention-days: 7
