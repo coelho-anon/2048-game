@@ -3533,24 +3533,49 @@ body.gameover-yellow .continue-overlay.open {
   outline-offset: 4px;
 }
 
-/* O combo perde energia em camadas, como um resfriamento gradual. */
+/* Resfriamento: a energia baixa suavemente e deixa uma fumaça persistente. */
 .stage.combo-cooling {
-  transition: border-color 1.15s ease, box-shadow 1.15s ease;
+  transition: border-color .72s ease, box-shadow .72s ease;
 }
 .stage.combo-cooling:before {
   animation: none !important;
-  opacity: .18;
-  transition: opacity 1.15s ease;
+  opacity: .14;
+  transition: opacity .72s ease;
+}
+.stage.combo-cooling:after {
+  content: "";
+  position: absolute;
+  z-index: 8;
+  inset: -7% -5%;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .34;
+  background:
+    radial-gradient(ellipse at 18% 78%, rgba(190,211,226,.19) 0, rgba(145,169,190,.09) 16%, transparent 42%),
+    radial-gradient(ellipse at 76% 83%, rgba(174,196,214,.16) 0, rgba(129,153,178,.07) 19%, transparent 45%),
+    radial-gradient(ellipse at 48% 100%, rgba(197,211,224,.12) 0, transparent 38%);
+  filter: blur(13px);
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: coolingSmokeDrift 5.8s ease-in-out infinite alternate;
+  transition: opacity .24s ease, filter .24s ease;
+}
+@keyframes coolingSmokeDrift {
+  0% { transform: translate3d(-1.2%, 1%, 0) scale(.98); filter: blur(12px); }
+  50% { transform: translate3d(1%, -1.2%, 0) scale(1.025); filter: blur(15px); }
+  100% { transform: translate3d(1.5%, -.4%, 0) scale(1.04); filter: blur(13px); }
 }
 .stage.combo-cooling .camera-lens {
-  transition: opacity 1.15s ease, filter 1.15s ease, background 1.15s ease;
+  transition: opacity .72s ease, filter .72s ease, background .72s ease;
 }
 .stage.combo-cooling .combo-electric-border {
   animation: none !important;
   opacity: 0;
   filter: brightness(1);
   box-shadow: none;
-  transition: opacity 1.15s ease, box-shadow 1.15s ease, filter 1.15s ease;
+  transition: opacity .72s ease, box-shadow .72s ease, filter .72s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.combo-cooling:after { animation: none; }
 }
 
 /* Clique fora da última chance: um rasgo visual curto antes de reiniciar. */
