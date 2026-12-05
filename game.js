@@ -59,7 +59,8 @@
     lastMove = 0,
     animFrame = 0,
     displayedScore = 0,
-    scoreAnimFrame = 0;
+    scoreAnimFrame = 0,
+    scorePulseAnimation = null;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -116,9 +117,21 @@
     }
     const duration = Math.min(900, 260 + Math.sqrt(Math.abs(delta)) * 24),
       started = performance.now();
-    scoreEl.classList.remove("score-gaining");
-    void scoreEl.offsetWidth;
-    scoreEl.classList.add("score-gaining");
+    if (scorePulseAnimation) scorePulseAnimation.cancel();
+    scorePulseAnimation = scoreEl.animate(
+      [
+        { transform: "scale(1)", color: "#f3f6ff", textShadow: "none" },
+        {
+          transform: "scale(1.65)",
+          color: "#7cf7dc",
+          textShadow: "0 0 12px #7cf7dc, 0 0 30px #00eaff, 0 0 48px #00eaff88",
+          offset: 0.35,
+        },
+        { transform: "scale(1)", color: "#f3f6ff", textShadow: "none" },
+      ],
+      { duration: 340, easing: "cubic-bezier(0.16, 1.5, 0.35, 1)" },
+    );
+    scorePulseAnimation.onfinish = () => { scorePulseAnimation = null; };
     function tick(now) {
       const t = Math.min(1, (now - started) / duration),
         ease = 1 - Math.pow(1 - t, 3);
@@ -140,8 +153,8 @@
       localStorage.setItem("impact2048-best", best);
     }
     bestEl.textContent = best;
-    scoreProgressFill.style.width =
-      (best > 0 ? Math.min(70, (score / best) * 70) : 0) + "%";
+    scoreProgressFill.style.transform =
+      "scaleX(" + (best > 0 ? Math.min(1, score / best) : 0) + ")";
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
   }
