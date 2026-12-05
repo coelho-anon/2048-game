@@ -23,7 +23,7 @@ declare
     'merda','merdas','piranha','pora','porada','poras',
     'puta','puto','putas','putos','putaria','putaso','putasa','ashole','bulshit','niger','niga','putinha','putona',
     'retardado','retardada','retardados','retardadas',
-    'bundao','bunduda','bundudo','viado','viada','viadinho',
+    'bundao','bondao','bunduda','bundudo','viado','viada','viadinho',
     'vagabundo','vagabunda','bosta','bostao','bostinha','cuzao','cuzinho',
     'pqp','vsf','tnc','bct',
     'bitch','fuck','fucker','fucking','motherfucker','shit','bulshit','bullshit',
