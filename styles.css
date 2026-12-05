@@ -1616,6 +1616,7 @@ header {
   transition: none !important;
   transform-origin: center;
 }
+.tile-motion[hidden] { display: none !important; }
 .tile-motion.sliding {
   z-index: 4;
   will-change: transform;
