@@ -187,8 +187,8 @@
     el.classList.remove("show-ranking", "is-fading");
     void el.offsetWidth;
     el.classList.add("is-visible");
+    playHackerRain();
     if (target.type === "group") {
-      playHackerRain();
       // Caveira por 2,5 s; classificação da faixa por 0,5 s.
       rivalryHideTimer = window.setTimeout(() => {
         el.classList.add("show-ranking");
@@ -2209,8 +2209,20 @@
         loader.remove();
         initialBootComplete = true;
         playStartGlitch();
+        document.getElementById("fullscreenPrompt")?.classList.add("open");
       }, 420);
     }
   }
+  const fullscreenPrompt = document.getElementById("fullscreenPrompt");
+  document.getElementById("skipFullscreen").addEventListener("click", () => fullscreenPrompt.classList.remove("open"));
+  document.getElementById("enableFullscreen").addEventListener("click", async () => {
+    const status = document.getElementById("fullscreenStatus");
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      fullscreenPrompt.classList.remove("open");
+    } catch (error) {
+      status.textContent = "TELA CHEIA NÃO DISPONÍVEL NESTE NAVEGADOR. CONTINUE EM JANELA.";
+    }
+  });
   bootGame();
 })();
