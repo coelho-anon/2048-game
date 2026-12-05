@@ -1050,16 +1050,16 @@
     return value.toLocaleLowerCase("pt-BR").normalize("NFD")
       .replace(/[\\u0300-\\u036f]/g, "").replace(/0/g, "o").replace(/1/g, "i")
       .replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s")
-      .replace(/7/g, "t").replace(/[^a-z0-9]/g, "");
+      .replace(/7/g, "t").replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
   }
   const blockedNicknameTerms = [
     "merda", "porra", "caralho", "puta", "puto", "putaria", "fodase", "foda",
     "buceta", "cuzao", "viado", "retardado", "arrombado", "cacete", "bosta",
-    "piranha", "vagabunda", "desgraca", "filhadaputa", "corno", "krl", "pqp"
+    "piranha", "vagabunda", "desgraca", "filhadaputa", "filha da puta", "corno", "krl", "pqp"
   ].map(normalizeNickname);
   function nicknameIsOffensive(value) {
     const normalized = normalizeNickname(value);
-    return blockedNicknameTerms.some((term) => term && normalized.includes(term));
+    return blockedNicknameTerms.some((term) => term && (" " + normalized + " ").includes(" " + term + " "));
   }
   const nicknameWarning = document.getElementById("nicknameWarning");
   const nicknameInput = document.getElementById("playerNickname");
