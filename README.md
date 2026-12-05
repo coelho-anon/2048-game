@@ -165,3 +165,7 @@ Alterações enviadas ao GitHub só aparecem no site depois que o deploy da Netl
 ## 📄 Licença
 
 Nenhuma licença específica foi declarada neste repositório. Consulte o proprietário antes de reutilizar ou redistribuir o projeto.
+
+
+## Continue with rewarded ad
+At game over, the player can request one revive per run. The game rewinds the final move only after `window.ImpactAds.showRewarded({ placement: "continue" })` confirms a completed reward with `{ rewarded: true }`. A real ad SDK and publisher account still need to be connected; no fake reward is granted when the adapter is absent.
