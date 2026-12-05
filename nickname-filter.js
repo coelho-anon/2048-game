@@ -51,10 +51,13 @@
       .replace(/[\u0300-\u036f]/g, "");
     text = Array.from(text, (char) => CONFUSABLES[char] || LEET[char] || char).join("");
     text = text.toLowerCase().replace(/[^a-z0-9]+/g, " ");
-    // Reduz letras repetidas de propósito (fuuuuuck -> fuck), mantendo dígrafos.
-    text = text.replace(/([a-z0-9])\1{2,}/g, "$1$1");
+    // Reduz repetição artificial (fuuuuuck -> fuck); o dicionário passa
+    // pela mesma normalização para manter a comparação consistente.
+    text = text.replace(/([a-z0-9])\1+/g, "$1");
     return text.trim().replace(/\s+/g, " ");
   }
+
+  const BLOCKED = new Set(BLOCKED_RAW.map(normalize));
 
   function getTokens(normalized) {
     return normalized ? normalized.split(" ").filter(Boolean) : [];
