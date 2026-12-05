@@ -1984,7 +1984,7 @@ header {
   animation: bootProgress 1.1s ease-in-out infinite;
 }
 .boot-content small { margin-top: 12px; color: #627e9a; font-size: 8px; }
- .boot-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
 .boot-loader.is-launching .boot-content { animation: bootLaunchReveal .62s cubic-bezier(.18,.78,.22,1) both; }
 .boot-loader.is-launching .boot-progress i { animation-duration: .78s; }
 @keyframes bootLaunchReveal {
@@ -4227,7 +4227,9 @@ body.start-glitch:after {
 .fullscreen-modal .tool { width: 100%; max-width: 310px; }
 .fullscreen-status { min-height: 14px; color: #ffb7a8; font: 9px "DM Mono", monospace; }
 @media (prefers-reduced-motion: reduce) {
-  .hacker-threat-rain span, .skull-glow, .skull-core, .skull-eye { animation: none !important; }
+  .hacker-threat-rain span, .skull-glow, .skull-core, .skull-eye,
+  .ranking-embers i { animation: none !important; }
+  .ranking-embers i { opacity: .24; }
 }
 
 @keyframes rankingEmberLift {
@@ -4235,7 +4237,7 @@ body.start-glitch:after {
   14% { opacity: .96; }
   48% { opacity: .72; }
   76% { opacity: .38; }
-  100% { transform: translate3d(var(--ember-drift, 12px), calc(var(--ember-rise, 160px) * -1), 0) scale(.12) rotate(42deg); opacity: 0; }
+  100% { transform: translate3d(var(--ember-drift, 12px), var(--ember-rise, -160px), 0) scale(.12) rotate(42deg); opacity: 0; }
 }
 
 
