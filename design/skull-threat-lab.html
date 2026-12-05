@@ -192,7 +192,12 @@ const mainSkull=document.querySelector('.skull-main');
 const stageView=document.querySelector('.stage-view');
 const original=mainSkull.outerHTML;
 const demo=document.getElementById('demoSkull');
-demo.outerHTML=original.replace('class="skull-main"','id="demoSkull" class="skull-main is-awake"').replace('role="img" aria-label="Caveira de guerra biomecânica com olhos incandescentes"','aria-hidden="true"');
+const demoMarkup=original
+ .replace(/\\bid="([^"]+)"/g,'id="demo-$1"')
+ .replace(/url\\(#([^)]+)\\)/g,'url(#demo-$1)')
+ .replace('class="skull-main"','id="demoSkull" class="skull-main is-awake"')
+ .replace('role="img" aria-label="Caveira de guerra biomecânica com olhos incandescentes"','aria-hidden="true"');
+demo.outerHTML=demoMarkup;
 const liveDemo=document.getElementById('demoSkull');
 const copy=document.getElementById('stageCopy');
 const labels={dormant:'STATUS // NÚCLEO EM ESPERA',awake:'STATUS // AMEAÇA DETECTADA',critical:'STATUS // NÍVEL CRÍTICO'};
