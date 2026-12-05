@@ -26,6 +26,7 @@
   const shardLimit = mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
   let ambientEmberCount = 0;
+  let lastCameraZoom = 1;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
     scoreProgressFill = document.getElementById("scoreProgressFill"),
@@ -191,7 +192,13 @@
     }
     if (combo >= 2) stage.classList.add("combo-state");
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
-    const zoom = Math.min(1.35, 1 + Math.max(0, combo) * 0.029);
+    const zoom = Math.min(1.175, 1 + Math.max(0, combo) * 0.0145);
+    if (lastCameraZoom > 1.015 && zoom <= 1.015) {
+      boardEl.classList.remove("camera-return-glitch");
+      void boardEl.offsetWidth;
+      boardEl.classList.add("camera-return-glitch");
+    }
+    lastCameraZoom = zoom;
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
     if (zoom > 1.015 && !continueOverlay.classList.contains("open") && !overlay.classList.contains("open")) {
       requestAnimationFrame(() => {
@@ -459,23 +466,25 @@
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
-    if (stage.classList.contains("frenzy") && ambientEmberCount < 4 && Math.random() < 0.025) {
+    if (stage.classList.contains("frenzy") && ambientEmberCount < 8 && Math.random() < 0.045) {
       const ember = document.createElement("i");
-      const size = 3 + Math.random() * 2.4;
-      const drift = (Math.random() - 0.5) * Math.min(90, window.innerWidth * 0.2);
+      const size = 8 + Math.random() * 7;
+      const height = size * (1.35 + Math.random() * 0.65);
+      const drift = (Math.random() - 0.5) * Math.min(130, window.innerWidth * 0.3);
+      const emberColor = Math.random() < 0.55 ? "#ff8a32" : "#ffd078";
       ember.setAttribute("aria-hidden", "true");
       ember.style.cssText = "position:fixed;left:" + (Math.random() * window.innerWidth) +
-        "px;bottom:-5px;width:" + size + "px;height:" + size +
-        "px;border-radius:50%;pointer-events:none;z-index:40;background:" +
-        (Math.random() < 0.55 ? "#ff9b45" : "#ffd078") +
-        ";box-shadow:0 0 7px 2px #ff8a36aa,0 0 14px #ff5a2280;will-change:transform,opacity;";
+        "px;bottom:-7px;width:" + size + "px;height:" + height +
+        "px;border-radius:60% 40% 55% 45%;pointer-events:none;z-index:40;background:radial-gradient(ellipse at 45% 70%,#fff1b0 0%,"
+        + emberColor + " 38%,#f34b18 78%,transparent 100%);transform:rotate(" + ((Math.random() - .5) * 32) +
+        "deg);box-shadow:0 0 10px 4px #ff8a36bb,0 0 24px 8px #ff5a2288,0 0 38px 10px #ff9d3655;will-change:transform,opacity;";
       document.body.appendChild(ember);
       ambientEmberCount++;
-      const duration = 1450 + Math.random() * 650;
+      const duration = 1750 + Math.random() * 800;
       const animation = ember.animate([
-        { transform: "translate3d(0,0,0) scale(.7)", opacity: 0 },
-        { transform: "translate3d(" + drift * .28 + "px,-18vh,0) scale(1.15)", opacity: .95, offset: .18 },
-        { transform: "translate3d(" + drift + "px,-70vh,0) scale(.45)", opacity: 0 }
+        { transform: "translate3d(0,0,0) scale(.65) rotate(0deg)", opacity: 0 },
+        { transform: "translate3d(" + drift * .28 + "px,-18vh,0) scale(1.18) rotate(12deg)", opacity: 1, offset: .18 },
+        { transform: "translate3d(" + drift + "px,-70vh,0) scale(.5) rotate(-12deg)", opacity: 0 }
       ], { duration, easing: "cubic-bezier(.18,.62,.32,1)", fill: "forwards" });
       animation.onfinish = () => {
         ember.remove();
@@ -710,7 +719,7 @@
           },
         ],
         {
-          duration: 310,
+          duration: 350,
           easing: "cubic-bezier(.22,.78,.24,1)",
           fill: "none",
         },
