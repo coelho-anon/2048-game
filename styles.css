@@ -396,7 +396,6 @@ header {
 }
 .tile.sliding {
   z-index: 4;
-  will-change: transform;
   /* Brilho curto durante o movimento: preserva a leitura de velocidade. */
   filter: drop-shadow(0 0 8px #7cf7dc88);
 }
