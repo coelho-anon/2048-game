@@ -3013,6 +3013,7 @@ button, input, textarea, select, a {
   scale: var(--camera-zoom);
   transform-origin: 50% 50%;
   animation: cameraDrift 3.1s ease-in-out infinite alternate;
+  transition: scale 520ms cubic-bezier(.18,.78,.22,1);
   will-change: auto;
 }
 .stage.camera-paused { animation-play-state: paused; }
