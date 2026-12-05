@@ -1671,10 +1671,18 @@
       .map((button, i) => ({ button, i }))
       .filter((item) => !item.button.disabled);
     if (!available.length) return;
-    const current = available.findIndex((item) => item.i === index);
-    const chosen = available[(current < 0 ? 0 : current) % available.length];
+    const chosen = available.find((item) => item.i === index) || available[0];
     gameOverActionButtons.forEach((button) => button.classList.remove("crosshair-selected"));
     chosen.button.classList.add("crosshair-selected");
+  }
+  function moveGameOverSelection(direction) {
+    const available = gameOverActionButtons
+      .map((button, i) => ({ button, i }))
+      .filter((item) => !item.button.disabled);
+    if (!available.length) return;
+    const current = available.findIndex((item) => item.button.classList.contains("crosshair-selected"));
+    const next = (current + direction + available.length) % available.length;
+    selectGameOverAction(available[next].i);
   }
   overlay.addEventListener("click", (event) => {
     const button = event.target.closest(".tool");
@@ -1739,9 +1747,8 @@
         !e.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
       if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
-        const selected = gameOverActionButtons.findIndex((button) => button.classList.contains("crosshair-selected"));
         const direction = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1;
-        selectGameOverAction(selected + direction);
+        moveGameOverSelection(direction);
         return;
       }
       if (e.key === "Enter" || e.key === " ") {
