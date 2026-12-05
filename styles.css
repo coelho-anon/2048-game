@@ -1887,7 +1887,7 @@ header {
   background: radial-gradient(ellipse at 50% 45%, #12263a 0%, #090d19 48%, #05070d 100%);
   opacity: 1;
   visibility: visible;
-  transition: opacity .38s ease, visibility .38s ease;
+  transition: opacity .68s cubic-bezier(.22,.72,.2,1), visibility .68s cubic-bezier(.22,.72,.2,1);
 }
 .boot-loader:before,
 .boot-loader:after {
@@ -1913,6 +1913,13 @@ header {
   flex-direction: column;
   align-items: center;
   width: min(86vw, 360px);
+  box-sizing: border-box;
+  padding: clamp(18px, 4vw, 26px);
+  border: 1px solid #4beaff20;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #102137bb, #080d19dd 72%);
+  box-shadow: 0 18px 70px #0008, inset 0 1px 0 #b9faff12, 0 0 45px #16cfff12;
+  backdrop-filter: blur(10px);
   text-align: center;
 }
 .boot-kicker,
@@ -1977,7 +1984,16 @@ header {
   animation: bootProgress 1.1s ease-in-out infinite;
 }
 .boot-content small { margin-top: 12px; color: #627e9a; font-size: 8px; }
-.boot-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+ .boot-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-loader.is-launching .boot-content { animation: bootLaunchReveal .62s cubic-bezier(.18,.78,.22,1) both; }
+.boot-loader.is-launching .boot-progress i { animation-duration: .78s; }
+@keyframes bootLaunchReveal {
+  from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: none; }
+}
+.fullscreen-overlay {
+  transition: opacity .68s cubic-bezier(.22,.72,.2,1), visibility .68s cubic-bezier(.22,.72,.2,1);
+}
 @keyframes bootTileFloat {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
   50% { transform: translate3d(0, -9px, 0) rotate(3deg); }
@@ -1989,6 +2005,7 @@ header {
 }
 @media (prefers-reduced-motion: reduce) {
   .boot-loader:before, .boot-loader:after, .boot-tile, .boot-progress i { animation-duration: 8s; }
+  .boot-loader.is-launching .boot-content { animation: none; }
 }
 
 
@@ -4161,15 +4178,29 @@ body.start-glitch:after {
 }
 .rivalry-group.is-visible .rivalry-skull { animation: rivalrySkullLaugh .22s steps(2,end) infinite; }
 
-/* Brasas do ranking: lote único ao abrir, sem RAF, timers recorrentes ou loops. */
+/* Brasas do ranking: partículas CSS limitadas ao modal aberto, sem RAF ou timers. */
 .rank-modal { position: relative; isolation: isolate; }
-.ranking-embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.ranking-embers {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  border-radius: inherit;
+  mask-image: linear-gradient(0deg, #000 0%, #000d 36%, #0005 70%, transparent 100%);
+}
 .ranking-embers i {
-  position: absolute; width: 5px; height: 13px; border-radius: 70% 30% 65% 35%;
-  background: radial-gradient(ellipse at 50% 75%, #fff9c9 0 12%, #ffd36a 30%, #ff8738 62%, transparent 100%);
-  filter: drop-shadow(0 0 5px #ff9c43) drop-shadow(0 0 11px #ff642c);
+  position: absolute; width: var(--ember-size, 4px); height: calc(var(--ember-size, 4px) * 3.2);
+  border-radius: 70% 30% 65% 35%;
+  background: radial-gradient(ellipse at 50% 76%, #fffde1 0 8%, #ffe08a 22%, #ff9a42 49%, #ff5722 72%, transparent 100%);
+  box-shadow: 0 0 5px #ffcf75, 0 0 12px #ff843b, 0 0 22px #ff4c2380;
+  filter: drop-shadow(0 0 4px #ff9c43);
+  transform-origin: 50% 85%;
   will-change: transform, opacity;
-  animation: rankingEmberFloat 2.9s ease-in-out infinite;
+  animation-name: rankingEmberLift;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+.ranking-embers i:after {
+  content: ""; position: absolute; left: 45%; bottom: 65%; width: 1px; height: 2.6em;
+  background: linear-gradient(0deg, #ffb65b88, transparent);
+  transform: rotate(18deg); transform-origin: bottom;
 }
 .rank-modal > :not(.ranking-embers) { position: relative; z-index: 1; }
 
@@ -4199,11 +4230,12 @@ body.start-glitch:after {
   .hacker-threat-rain span, .skull-glow, .skull-core, .skull-eye { animation: none !important; }
 }
 
-@keyframes rankingEmberFloat {
-  0% { transform: translate3d(0,8px,0) scale(.45) rotate(-14deg); opacity: 0; }
-  22% { opacity: .9; }
-  72% { opacity: .55; }
-  100% { transform: translate3d(13px,-185px,0) scale(.18) rotate(26deg); opacity: 0; }
+@keyframes rankingEmberLift {
+  0% { transform: translate3d(0,12px,0) scale(.35) rotate(-18deg); opacity: 0; }
+  14% { opacity: .96; }
+  48% { opacity: .72; }
+  76% { opacity: .38; }
+  100% { transform: translate3d(var(--ember-drift, 12px), calc(var(--ember-rise, 160px) * -1), 0) scale(.12) rotate(42deg); opacity: 0; }
 }
 
 
