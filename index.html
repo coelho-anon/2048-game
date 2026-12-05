@@ -135,7 +135,7 @@
                 minlength="2"
                 autocomplete="nickname"
                 placeholder="Apelido (máx. 16 caracteres)"
-              /><div class="nickname-warning" id="nicknameWarning" role="alert" hidden>palavrão não, danadinho!</div><button class="tool primary" id="submitScore">
+              /><div class="nickname-meta"><span class="nickname-warning" id="nicknameWarning" role="alert" hidden>palavrão não, danadinho!</span><span class="nickname-counter" id="nicknameCounter" aria-live="polite">0/16 · restam 16</span></div><button class="tool primary" id="submitScore">
                 ENVIAR PONTUAÇÃO AO RANKING ↗
               </button>
               <div
@@ -188,10 +188,11 @@
       aria-modal="true"
       aria-live="polite"
     >
+      <div class="confirm-kicker">CONFIRMAÇÃO</div>
       <p id="confirmMessage"></p>
       <div class="confirm-actions">
-        <button class="tool" id="confirmCancel">CANCELAR</button
-        ><button class="tool primary" id="confirmAccept">CONFIRMAR</button>
+        <button class="tool" id="confirmCancel" type="button">CANCELAR</button
+        ><button class="tool primary" id="confirmAccept" type="button">CONFIRMAR</button>
       </div>
     </div>
     <script src="game.js" defer></script>
