@@ -98,7 +98,7 @@ jobs:
 
       - name: Package complete game source
         if: always()
-        run: zip -r 2048-impact-edition.zip . -x ".git/*" "node_modules/*"
+        run: zip -r 2048-impact-edition.zip . -x ".git/*" "node_modules/*" "2048-impact-edition.zip"
       - name: Upload game ZIP
         if: always()
         uses: actions/upload-artifact@v4
