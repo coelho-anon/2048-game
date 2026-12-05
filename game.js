@@ -1077,7 +1077,7 @@
   }
   function localPlayerCode(row) {
     const savedName = localStorage.getItem("impact2048-nickname");
-    return row._pending || (savedName && row.nickname === savedName) ? PLAYER_CODE : "";
+    return row.player_code || (row._pending || (savedName && row.nickname === savedName) ? PLAYER_CODE : "");
   }
   const blockedWords = ["arrombado","arrombada","buceta","caralho","cacete","corno","desgraca","foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado","viado","vagabundo","bitch","fuck","shit","asshole","motherfucker","nigger","nigga"];
   function normalizeNickname(value) {
@@ -1262,24 +1262,31 @@
     button.textContent = "ENVIANDO...";
     status.textContent = "Registrando sua pontuação...";
     try {
-      const response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: "Bearer " + SUPABASE_KEY,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify({
-          nickname,
-          score,
-          best,
-          combo,
-        }),
+      const payload = {
+        nickname, score, best, combo,
+        country_code: PLAYER_COUNTRY,
+        player_code: PLAYER_CODE,
+      };
+      const postHeaders = {
+        apikey: SUPABASE_KEY,
+        Authorization: "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      };
+      let response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+        method: "POST", headers: postHeaders, body: JSON.stringify(payload),
       });
       if (!response.ok) {
         const detail = await response.text();
-        throw new Error(detail || "HTTP " + response.status);
+        // Compatibilidade com tabelas antigas que ainda não têm as duas colunas novas.
+        if (/country_code|player_code|column/i.test(detail)) {
+          delete payload.country_code;
+          delete payload.player_code;
+          response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+            method: "POST", headers: postHeaders, body: JSON.stringify(payload),
+          });
+        }
+        if (!response.ok) throw new Error(detail || "HTTP " + response.status);
       }
       localStorage.setItem("impact2048-nickname", nickname);
       showNicknameWarning(false);
