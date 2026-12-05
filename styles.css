@@ -1391,6 +1391,7 @@ header {
   border-radius: 50%; pointer-events: none; background: #f4ffff;
   box-shadow: 0 0 0 2px #7cf7dc, 0 0 10px 3px #00eaff;
   will-change: transform, opacity;
+  animation: rankingEmberFloat 2.9s ease-in-out infinite;
 }
 .score-fed { animation: scoreFed .22s ease-out; }
 @keyframes scoreFed { 45% { color: #fff; text-shadow: 0 0 12px #7cf7dc; transform: scale(1.12); } }
@@ -4196,4 +4197,11 @@ body.start-glitch:after {
 .fullscreen-status { min-height: 14px; color: #ffb7a8; font: 9px "DM Mono", monospace; }
 @media (prefers-reduced-motion: reduce) {
   .hacker-threat-rain span, .skull-glow, .skull-core, .skull-eye { animation: none !important; }
+}
+
+@keyframes rankingEmberFloat {
+  0% { transform: translate3d(0,8px,0) scale(.45) rotate(-14deg); opacity: 0; }
+  22% { opacity: .9; }
+  72% { opacity: .55; }
+  100% { transform: translate3d(13px,-185px,0) scale(.18) rotate(26deg); opacity: 0; }
 }
