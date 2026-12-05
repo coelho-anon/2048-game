@@ -3578,6 +3578,41 @@ body.gameover-yellow .continue-overlay.open {
   .stage.combo-cooling:after { animation: none; }
 }
 
+/* Resfriamento mais cinematográfico: a câmera desacelera e a fumaça ganha volume. */
+.stage.combo-cooling .board {
+  transition: transform 1.18s cubic-bezier(.16,.58,.2,1) !important;
+}
+.stage.combo-cooling:before {
+  z-index: 7;
+  opacity: .42;
+  background:
+    radial-gradient(ellipse at 12% 86%, rgba(210,222,232,.24), transparent 44%),
+    radial-gradient(ellipse at 84% 78%, rgba(179,198,216,.22), transparent 48%),
+    radial-gradient(ellipse at 48% 105%, rgba(214,225,235,.2), transparent 45%),
+    linear-gradient(120deg, rgba(155,178,198,.035), transparent 58%);
+  transition: opacity 1.1s ease;
+}
+.stage.combo-cooling:after {
+  opacity: .66;
+  inset: -12% -9%;
+  background:
+    radial-gradient(ellipse at 16% 78%, rgba(204,218,230,.32) 0, rgba(160,183,203,.18) 18%, transparent 48%),
+    radial-gradient(ellipse at 78% 82%, rgba(194,210,226,.28) 0, rgba(143,169,191,.16) 22%, transparent 50%),
+    radial-gradient(ellipse at 46% 100%, rgba(219,229,237,.25) 0, rgba(164,185,204,.12) 20%, transparent 47%),
+    radial-gradient(ellipse at 52% 62%, rgba(164,185,205,.13) 0, transparent 54%);
+  filter: blur(17px);
+  animation: coolingSmokeDrift 4.8s ease-in-out infinite alternate;
+}
+@media (max-width: 560px) {
+  .stage.combo-cooling .board {
+    transition-duration: 1.18s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.combo-cooling .board { transition-duration: 0s !important; }
+}
+
+
 /* Clique fora da última chance: um rasgo visual curto antes de reiniciar. */
 .continue-overlay.outside-glitch {
   animation: outsideOverlayGlitch .48s steps(2,end) both;
