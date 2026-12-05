@@ -32,7 +32,10 @@
     statusEl = document.getElementById("status"),
     banner = document.getElementById("comboBanner"),
     comboLabel = document.getElementById("comboLabel"),
-    overlay = document.getElementById("overlay");
+    overlay = document.getElementById("overlay"),
+    continueOverlay = document.getElementById("continueOverlay"),
+    continueButton = document.getElementById("continueWithAd"),
+    continueStatus = document.getElementById("continueAdStatus");
   const galleryOverlay = document.getElementById("galleryOverlay"),
     galleryEl = document.getElementById("printGallery"),
     runPreview = document.getElementById("runPreview");
@@ -57,6 +60,8 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
+  let cameraAnimation = null, boardImpactAnimation = null;
+  let continueUsed = false;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -79,6 +84,9 @@
   }
   function init() {
     overlay.classList.remove("open");
+    continueOverlay.classList.remove("open");
+    continueUsed = false;
+    continueStatus.textContent = "";
     galleryOverlay.classList.remove("open");
     grid = empty();
     score = 0;
@@ -99,7 +107,10 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy");
+    stage.classList.remove("frenzy", "combo-state", "merge-flash");
+    stage.style.setProperty("--camera-zoom", "1");
+    stage.style.setProperty("--lens-red", "0");
+    stage.style.setProperty("--lens-strength", "0.12");
   }
   function restartCssAnimation(el, ...classNames) {
     el.classList.remove(...classNames);
@@ -143,6 +154,12 @@
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
+    stage.classList.toggle("combo-state", combo >= 2);
+    // O primeiro merge já produz uma aproximação perceptível; combos ampliam o efeito.
+    const zoom = Math.min(1.085, 1 + Math.max(0, combo) * 0.022);
+    stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
+    stage.style.setProperty("--lens-red", Math.min(0.34, Math.max(0, combo) * 0.075).toFixed(2));
+    stage.style.setProperty("--lens-strength", (0.28 + Math.min(0.22, Math.max(0, combo - 1) * 0.055)).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -548,11 +565,35 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
+    // A câmera move o conjunto inteiro, não apenas os números dentro do tabuleiro.
+    if (cameraAnimation) cameraAnimation.cancel();
+    const distance = hard ? 8 : 4.5;
+    const angle = hard ? 0.52 : 0.28;
+    cameraAnimation = stage.animate([
+      { transform: "translate3d(0,0,0) rotate(0deg)" },
+      { transform: `translate3d(${-distance}px, ${distance * .22}px, 0) rotate(${-angle}deg)`, offset: .18 },
+      { transform: `translate3d(${distance * .72}px, ${-distance * .16}px, 0) rotate(${angle * .72}deg)`, offset: .42 },
+      { transform: `translate3d(${-distance * .34}px, ${distance * .12}px, 0) rotate(${-angle * .3}deg)`, offset: .68 },
+      { transform: "translate3d(0,0,0) rotate(0deg)" }
+    ], { duration: hard ? 560 : 420, easing: "cubic-bezier(.18,.72,.22,1)" });
+    const zoom = Number(stage.style.getPropertyValue("--camera-zoom") || 1);
+    if (boardImpactAnimation) boardImpactAnimation.cancel();
+    boardImpactAnimation = boardEl.animate([
+      { transform: `scale(${zoom})` },
+      { transform: `scale(${Math.min(1.14, zoom + (hard ? .065 : .038))})`, offset: .24 },
+      { transform: `scale(${Math.max(1, zoom - .012)})`, offset: .72 },
+      { transform: `scale(${zoom})` }
+    ], { duration: hard ? 620 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
     stage.classList.remove("shake", "hard");
-    for (const animation of stage.getAnimations()) animation.cancel();
     stage.classList.add("shake");
     if (hard) stage.classList.add("hard");
-    setTimeout(() => stage.classList.remove("shake", "hard"), 420);
+    const lens = stage.querySelector(".camera-lens");
+    if (lens) {
+      lens.classList.remove("impact-active");
+      void lens.offsetWidth;
+      lens.classList.add("impact-active");
+    }
+    setTimeout(() => stage.classList.remove("shake", "hard"), hard ? 580 : 440);
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
@@ -856,12 +897,19 @@
       ? "FUSÃO DETECTADA"
       : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
+      stage.classList.remove("merge-flash");
+      requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(events.length > 1 || events.some((e) => e.value >= 64));
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
       }
-    } else if (moved) shake(false);
+    } else if (moved) {
+      shake(false);
+      stage.style.setProperty("--camera-zoom", "1");
+      stage.style.setProperty("--lens-red", "0");
+      stage.style.setProperty("--lens-strength", "0.28");
+    }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
   }
@@ -990,7 +1038,7 @@
   let rankingRowsCache = [];
   let playerRankPosition = null;
   function startGameOver() {
-    if (overlay.classList.contains("open")) return;
+    if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
     scoreSubmitted = false;
     playerRankPosition = null;
     document.getElementById("rankSubmitStatus").textContent = "";
@@ -1008,9 +1056,55 @@
     document.getElementById("gameOverRankPosition").textContent =
       "Calculando sua posição...";
     saveRunPrint();
+    if (continueUsed) showFinalGameOver();
+    else continueOverlay.classList.add("open");
+  }
+  function showFinalGameOver() {
+    continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
   }
+  async function continueAfterReward() {
+    if (continueUsed || !history.length) {
+      continueStatus.textContent = "Não há jogada anterior disponível.";
+      return;
+    }
+    const provider = window.ImpactAds;
+    if (!provider || typeof provider.showRewarded !== "function") {
+      continueStatus.textContent = "Anúncios recompensados ainda não estão conectados.";
+      return;
+    }
+    continueButton.disabled = true;
+    continueStatus.textContent = "Carregando anúncio...";
+    try {
+      const result = await provider.showRewarded({ placement: "continue" });
+      if (!(result === true || (result && result.rewarded === true))) {
+        continueStatus.textContent = "Anúncio não concluído. Sua partida continua pausada.";
+        return;
+      }
+      const previous = history.pop();
+      grid = clone(previous.grid);
+      score = previous.score;
+      combo = previous.combo;
+      turn = previous.turn;
+      continueUsed = true;
+      busy = false;
+      shards = [];
+      particles = [];
+      floats = [];
+      continueOverlay.classList.remove("open");
+      render();
+      updateUI(true);
+      statusEl.textContent = "ÚLTIMA JOGADA DESFEITA · CONTINUE!";
+    } catch (error) {
+      console.error("Rewarded ad failed:", error);
+      continueStatus.textContent = "Não foi possível carregar o anúncio. Tente novamente.";
+    } finally {
+      continueButton.disabled = false;
+    }
+  }
+  document.getElementById("giveUp").addEventListener("click", showFinalGameOver);
+  continueButton.addEventListener("click", continueAfterReward);
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
     container.innerHTML = "";
