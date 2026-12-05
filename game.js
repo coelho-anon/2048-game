@@ -121,7 +121,7 @@
       ember.style.animationDelay = (-((i * 0.61) % 4.8)) + "s";
       ember.style.animationDuration = (3.2 + (i % 5) * 0.47) + "s";
       ember.style.setProperty("--ember-size", (3 + (i % 4)) + "px");
-      ember.style.setProperty("--ember-rise", (105 + (i % 5) * 27) + "px");
+      ember.style.setProperty("--ember-rise", (-105 - (i % 5) * 27) + "px");
       ember.style.setProperty("--ember-drift", ((i % 2 ? 1 : -1) * (8 + (i % 4) * 5)) + "px");
       layer.appendChild(ember);
     }
