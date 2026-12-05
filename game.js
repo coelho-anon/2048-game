@@ -188,9 +188,24 @@
       (c > 0 && board[r][c - 1] === value) ||
       (c < N - 1 && board[r][c + 1] === value);
   }
+  const boardCells = [];
   function render(mergeCells = [], previousMatchCells = new Set()) {
-    boardEl.innerHTML = "";
     boardEl.style.display = "grid";
+    // A grade é estruturalmente fixa: cria as 16 células uma única vez.
+    if (!boardCells.length) {
+      const fragment = document.createDocumentFragment();
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          boardCells.push(cell);
+          fragment.appendChild(cell);
+        }
+      }
+      boardEl.appendChild(fragment);
+    }
     const currentMatchCells = matchingCellKeys(grid);
     const mergeByKey = new Map();
     const nearMergeKeys = new Set();
@@ -203,45 +218,47 @@
           nearMergeKeys.add(r + ":" + c);
       });
     });
-    for (let r = 0; r < N; r++)
+    for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
-        const cell = document.createElement("div");
+        const index = r * N + c;
+        const cell = boardCells[index];
+        // Reutiliza o recipiente; só troca o conteúdo da peça e suas classes.
         cell.className = "cell";
-        cell.dataset.r = r;
-        cell.dataset.c = c;
+        cell.replaceChildren();
         const key = r + ":" + c;
         if (currentMatchCells.has(key)) cell.classList.add("match-active");
         else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
         const v = grid[r][c];
         const cellMerge = mergeByKey.get(key);
         if (cellMerge) cell.classList.add("merge-heat");
-        if (v) {
-          const motionLayer = document.createElement("div");
-          motionLayer.className = "tile-motion";
-          const tile = document.createElement("div");
-          tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
-          const tileLabel = document.createElement("span");
-          tileLabel.className = "tile-label";
-          tileLabel.textContent = String(v);
-          tileLabel.dataset.value = String(v);
-          tile.appendChild(tileLabel);
-          tile.dataset.value = String(v);
-          const merge = cellMerge;
-          if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
-          if (nearMergeKeys.has(key)) tile.classList.add("gravity-neighbor");
-          if (merge) {
-            tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
-            if (merge.critical) tile.classList.add("critical-merge");
-            const levelAura = document.createElement("span");
-            levelAura.className = "merge-level-aura";
-            levelAura.setAttribute("aria-hidden", "true");
-            tile.appendChild(levelAura);
-          }
-          motionLayer.appendChild(tile);
-          cell.appendChild(motionLayer);
+        if (!v) continue;
+        const motionLayer = document.createElement("div");
+        motionLayer.className = "tile-motion";
+        const tile = document.createElement("div");
+        tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
+        const tileLabel = document.createElement("span");
+        tileLabel.className = "tile-label";
+        tileLabel.textContent = String(v);
+        tileLabel.dataset.value = String(v);
+        tile.appendChild(tileLabel);
+        tile.dataset.value = String(v);
+        if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
+        if (nearMergeKeys.has(key)) tile.classList.add("gravity-neighbor");
+        if (cellMerge) {
+          tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(cellMerge.value));
+          if (cellMerge.critical) tile.classList.add("critical-merge");
+          const levelAura = document.createElement("span");
+          levelAura.className = "merge-level-aura";
+          levelAura.setAttribute("aria-hidden", "true");
+          const burstSprite = document.createElement("span");
+          burstSprite.className = "merge-sprite-burst";
+          burstSprite.setAttribute("aria-hidden", "true");
+          tile.append(levelAura, burstSprite);
         }
-        boardEl.appendChild(cell);
+        motionLayer.appendChild(tile);
+        cell.appendChild(motionLayer);
       }
+    }
   }
   let fxWidth = 0,
     fxHeight = 0,
@@ -594,8 +611,7 @@
     stageShakeAnimation.onfinish = () => { stageShakeAnimation = null; };
   }
   function animateTileMoves(moves, dir) {
-    const stageRect = stage.getBoundingClientRect();
-    const cells = Array.from(boardEl.children);
+    const cells = boardCells;
     // Todas as leituras geométricas acontecem antes de iniciar animações ou criar partículas.
     const rects = cells.map((cell) => cell.getBoundingClientRect());
     const plans = moves.map((m) => {
@@ -647,24 +663,7 @@
         motion.cancel();
       };
       motion.oncancel = cleanTileMotion;
-      const steps = 1;
-      for (let i = 0; i < steps && particles.length < particleLimit; i++) {
-        const t = i / (steps + 1);
-        particles.push({
-          x: fr.left - stageRect.left + (to.left - fr.left) * t + fr.width / 2,
-          y: fr.top - stageRect.top + (to.top - fr.top) * t + fr.height / 2,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: (Math.random() - 0.5) * 1.1,
-          life: 18 + Math.random() * 10,
-          max: 28,
-          size: 1 + Math.random() * 2,
-          color: i % 2 ? "#7cf7dc" : "#fff0a8",
-          gravity: 0.015,
-          drag: 0.94,
-        });
-      }
     });
-    ensureFXAnimation();
   }
   // Rastro cinético e impacto apenas para peças que realmente percorreram o tabuleiro.
   function animatePathAndImpact(moves, dir) {
