@@ -3,7 +3,7 @@
 
   // Filtro conservador para apelidos: compara palavras completas, nunca substrings
   // arbitrárias. Isso evita falsos positivos como "computador" e "disputa".
-  const BLOCKED = new Set([
+  const BLOCKED_RAW = [
     "arrombado", "arrombada", "arrombados", "arrombadas",
     "buceta", "bucetao", "bucetinha", "bucetuda",
     "caralho", "carai", "krl", "krlh", "cacete", "caceteiro",
@@ -24,7 +24,7 @@
     "bitch", "fuck", "fucker", "fucking", "motherfucker",
     "shit", "bullshit", "asshole", "bastard", "slut", "whore",
     "nigger", "nigga"
-  ]);
+  ];
 
   const CONFUSABLES = {
     "а":"a", "А":"a", "е":"e", "Е":"e", "о":"o", "О":"o",
