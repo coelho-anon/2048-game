@@ -42,6 +42,9 @@ begin
   v_text := regexp_replace(v_text, '[^a-z0-9]+', ' ', 'g');
   v_text := regexp_replace(v_text, '([a-z0-9])\1+', '\1', 'g');
   v_text := btrim(regexp_replace(v_text, '\s+', ' ', 'g'));
+  -- Mantém a expressão técnica "análise FODA" fora da lista de bloqueio.
+  v_text := regexp_replace(v_text, '(^| )analise foda( |$)', ' ', 'g');
+  v_text := btrim(regexp_replace(v_text, '\s+', ' ', 'g'));
 
   foreach v_token in array regexp_split_to_array(v_text, ' ') loop
     if v_token = any(v_blocked) then
