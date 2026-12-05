@@ -109,7 +109,7 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy", "combo-state", "merge-flash");
+    stage.classList.remove("frenzy", "combo-state", "merge-flash", "camera-paused", "shake", "hard");
     stage.style.setProperty("--camera-zoom", "1");
     stage.style.setProperty("--lens-red", "0");
     stage.style.setProperty("--lens-strength", "0.12");
@@ -1179,14 +1179,13 @@
       name.textContent = row.nickname;
       const detail = document.createElement("small");
       detail.textContent = row._pending
-        ? "SUA PONTUAÇÃO · " +
-          Number(row.score).toLocaleString("pt-BR") +
-          " PONTOS"
+        ? "SUA PONTUAÇÃO · " + Number(row.score).toLocaleString("pt-BR") +
+          " · COMBO ×" + Number(row.combo || 0) + " · ID " + getPlayerId()
         : "RECORDE " +
           Number(row.best || 0).toLocaleString("pt-BR") +
           " · COMBO ×" +
           Number(row.combo || 0) +
-          " · ID " + (row.player_id || (row._pending ? getPlayerId() : "-----"));
+          (row.player_id || (row._pending ? getPlayerId() : "") ? " · ID " + (row.player_id || getPlayerId()) : "");
       player.append(name, detail);
       const points = document.createElement("strong");
       points.className = "rank-points";
