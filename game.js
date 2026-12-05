@@ -26,8 +26,8 @@
   // Limites menores evitam picos de desenho quando vários merges acontecem juntos.
   const particleLimit = mobilePerformance ? 84 : 280;
   const shardLimit = mobilePerformance ? 44 : 144;
-  let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let activeScoreFeeds = 0;
+  let stageShakeAnimation = null;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
     scoreProgressFill = document.getElementById("scoreProgressFill"),
@@ -552,27 +552,42 @@
     updateUI();
     const rect = stage.getBoundingClientRect();
     floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
-    triggerCyberSurge(Math.max(2, combo));
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
-  function triggerCyberSurge(level) {
-    surgeLevel = level;
-    surgeUntil = performance.now() + 2400 + Math.min(level, 8) * 380;
-    glitchUntil = performance.now() + 520;
-    document.body.classList.remove("cyber-surge");
-    void document.body.offsetWidth;
-    document.body.classList.add("cyber-surge");
-    setTimeout(
-      () => document.body.classList.remove("cyber-surge"),
-      Math.max(2600, 2800 + Math.min(level, 8) * 380),
-    );
-  }
   function shake(hard) {
-    stage.classList.remove("shake", "hard");
-    void stage.offsetWidth;
-    stage.classList.add("shake");
-    if (hard) stage.classList.add("hard");
-    setTimeout(() => stage.classList.remove("shake", "hard"), 420);
+    if (stageShakeAnimation) stageShakeAnimation.cancel();
+    const frames = hard
+      ? [
+          { transform: "translate(0, 0) rotate(0)" },
+          { transform: "translate(-3px, 2px) rotate(-0.3deg)", offset: 0.1 },
+          { transform: "translate(6px, -4px) rotate(0.5deg)", offset: 0.2 },
+          { transform: "translate(-8px, 4px) rotate(-0.7deg)", offset: 0.3 },
+          { transform: "translate(7px, 2px) rotate(0.6deg)", offset: 0.4 },
+          { transform: "translate(-8px, 4px) rotate(-0.7deg)", offset: 0.5 },
+          { transform: "translate(7px, 2px) rotate(0.6deg)", offset: 0.6 },
+          { transform: "translate(-8px, 4px) rotate(-0.7deg)", offset: 0.7 },
+          { transform: "translate(6px, -4px) rotate(0.5deg)", offset: 0.8 },
+          { transform: "translate(-3px, 2px) rotate(-0.3deg)", offset: 0.9 },
+          { transform: "translate(0, 0) rotate(0)" },
+        ]
+      : [
+          { transform: "translate(0, 0)" },
+          { transform: "translate(-1px, 1px)", offset: 0.1 },
+          { transform: "translate(3px, -2px)", offset: 0.2 },
+          { transform: "translate(-4px, 2px)", offset: 0.3 },
+          { transform: "translate(4px, 1px)", offset: 0.4 },
+          { transform: "translate(-4px, 2px)", offset: 0.5 },
+          { transform: "translate(4px, 1px)", offset: 0.6 },
+          { transform: "translate(-4px, 2px)", offset: 0.7 },
+          { transform: "translate(3px, -2px)", offset: 0.8 },
+          { transform: "translate(-1px, 1px)", offset: 0.9 },
+          { transform: "translate(0, 0)" },
+        ];
+    stageShakeAnimation = stage.animate(frames, {
+      duration: hard ? 380 : 280,
+      easing: "cubic-bezier(0.36, 0.07, 0.19, 0.97)",
+    });
+    stageShakeAnimation.onfinish = () => { stageShakeAnimation = null; };
   }
   function animateTileMoves(moves, dir) {
     const stageRect = stage.getBoundingClientRect();
@@ -881,7 +896,6 @@
         showCombo();
         cyberBonus(gained);
       }
-      if (combo >= 3) triggerCyberSurge(combo);
     } else if (moved) shake(false);
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
