@@ -108,6 +108,10 @@
   }
   function animateScore(target, immediate = false) {
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+    if (scorePulseAnimation) {
+      scorePulseAnimation.cancel();
+      scorePulseAnimation = null;
+    }
     const start = displayedScore,
       delta = target - start;
     if (immediate || !delta) {
