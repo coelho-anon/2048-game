@@ -1199,17 +1199,26 @@
     if (includePending && playerRankPosition > 50) {
       const item = document.createElement("div");
       item.className = "rank-row rank-row-pending";
-      item.innerHTML =
-        '<span class="rank-position">#' +
-        playerRankPosition +
-        '</span><div class="rank-player"><strong></strong><small>SUA PONTUAÇÃO</small></div><strong class="rank-points">' +
-        Number(score).toLocaleString("pt-BR") +
-        "</strong>";
-      item.querySelector(".rank-player strong").textContent =
-        document.getElementById("playerNickname").value.trim() || "VOCÊ";
+      const pos = document.createElement("span");
+      pos.className = "rank-position";
+      pos.textContent = "#" + playerRankPosition;
+      const flag = document.createElement("span");
+      flag.className = "rank-country-flag";
+      flag.textContent = countryFlag(getCountryCode());
+      pos.append(" ", flag);
+      const player = document.createElement("div");
+      player.className = "rank-player";
+      const name = document.createElement("strong");
+      name.textContent = document.getElementById("playerNickname").value.trim() || "VOCÊ";
+      const detail = document.createElement("small");
+      detail.textContent = "SUA PONTUAÇÃO · " + Number(score).toLocaleString("pt-BR") + " · ID " + getPlayerId();
+      player.append(name, detail);
+      const points = document.createElement("strong");
+      points.className = "rank-points";
+      points.textContent = Number(score).toLocaleString("pt-BR");
+      item.append(pos, player, points);
       container.append(item);
-    }
-  }
+    }  }
   function renderGameOverRanking() {
     renderRankingRows(
       document.getElementById("gameOverRankList"),
