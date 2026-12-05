@@ -183,15 +183,10 @@
       comboCoolingTimer = 0;
       stage.classList.remove("combo-cooling");
       stage.classList.add("frenzy", "combo-electric");
-    } else if (stage.classList.contains("frenzy") || stage.classList.contains("combo-electric")) {
+    } else if (stage.classList.contains("frenzy") || stage.classList.contains("combo-electric") || stage.classList.contains("combo-cooling")) {
+      // O resfriamento permanece visível enquanto o jogador estiver em repouso.
+      // A próxima jogada válida encerra a fumaça; não há temporizador automático.
       stage.classList.add("combo-cooling");
-      if (!comboCoolingTimer) {
-        comboCoolingTimer = window.setTimeout(() => {
-          if (combo < 3) stage.classList.remove("frenzy", "combo-electric", "combo-cooling");
-          if (combo < 2) stage.classList.remove("combo-state");
-          comboCoolingTimer = 0;
-        }, 1180);
-      }
     }
     if (combo >= 2) stage.classList.add("combo-state");
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
@@ -914,6 +909,12 @@
     if (!moved) {
       statusEl.textContent = "SEM MOVIMENTO";
       return;
+    }
+    // Qualquer movimento válido dissipa rapidamente a fumaça do resfriamento.
+    if (stage.classList.contains("combo-cooling")) {
+      stage.classList.remove("combo-cooling");
+      if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
+      comboCoolingTimer = 0;
     }
     const previousMatchCells = matchingCellKeys(grid);
     snapshot();
