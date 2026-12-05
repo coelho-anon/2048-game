@@ -22,8 +22,8 @@
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
-  const particleLimit = mobilePerformance ? 144 : 280;
-  const shardLimit = mobilePerformance ? 72 : 144;
+  const particleLimit = 72;
+  const shardLimit = 32;
   let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
@@ -257,8 +257,8 @@
         y,
         vx: Math.cos(a) * s + (Math.random() - 0.5) * 1.5,
         vy: Math.sin(a) * s - Math.random() * 1.2,
-        life: 45 + Math.random() * 30,
-        max: 75,
+        life: 28 + Math.random() * 16,
+        max: 44,
         size: 2 + Math.random() * 4,
         color,
         gravity: 0.045,
@@ -269,22 +269,22 @@
   }
   function explodeBlock(x, y, value) {
     const requestedCount = Math.min(
-        mobilePerformance ? 20 : 34,
-        (mobilePerformance ? 15 : 24) + Math.floor(Math.log2(value / 2)) * 2,
+        16,
+        12 + Math.floor(Math.log2(value / 2)),
       ),
       count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
       base = mergeColor(value);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 7.0 + Math.random() * 14.5;
+        sp = 5.5 + Math.random() * 8.5;
       shards.push({
         x: x + (Math.random() - 0.5) * 13,
         y: y + (Math.random() - 0.5) * 13,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp - 3.2,
-        gravity: 0.09 + Math.random() * 0.08,
-        life: 112 + Math.random() * 58,
-        max: 170,
+        gravity: 0.06 + Math.random() * 0.05,
+        life: 52 + Math.random() * 16,
+        max: 68,
         size: 5 + Math.random() * 11,
         rot: Math.random() * 6,
         spin: (Math.random() - 0.5) * 0.3,
@@ -292,14 +292,14 @@
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, mobilePerformance ? 22 : 36, 8.0);
-    burst(x, y, "#ffffff", mobilePerformance ? 11 : 18, 9.0);
+    burst(x, y, base, 14, 7.0);
+    burst(x, y, "#ffffff", 7, 7.5);
     matrixImpact(x, y, value);
   }
   // Pequenos glifos digitais aparecem só no instante do impacto.
   function matrixImpact(x, y, value) {
     const glyphs = "01アイ<>/\\{}";
-    const count = mobilePerformance ? 7 : 12;
+    const count = 4;
     const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
     const room = Math.max(0, particleLimit - particles.length);
     for (let i = 0; i < Math.min(count, room); i++) {
@@ -308,8 +308,8 @@
         y: y + (Math.random() - 0.5) * 24,
         vx: (Math.random() - 0.5) * 1.3,
         vy: -0.45 - Math.random() * 1.1,
-        life: 24 + Math.random() * 12,
-        max: 36,
+        life: 18 + Math.random() * 8,
+        max: 26,
         size: 9,
         color,
         glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
@@ -339,8 +339,8 @@
       label: critical ? "CRIT!" : "",
       tier: mergeTier(value || 2),
       critical: !!critical,
-      life: 48,
-      max: 48,
+      life: 42,
+      max: 42,
     });
     ensureFXAnimation();
   }
@@ -385,7 +385,9 @@
       p.rot += p.spin * frameScale;
       p.life -= frameScale;
       if (p.life <= 0) {
-        shards.splice(i, 1);
+        const last = shards.length - 1;
+        shards[i] = shards[last];
+        shards.pop();
         continue;
       }
       const sprite = getShardSprite(p.shape, p.color, p.size);
@@ -404,7 +406,9 @@
       p.vy = p.vy * Math.pow(p.drag, frameScale) + p.gravity * frameScale;
       p.life -= frameScale;
       if (p.life <= 0) {
-        particles.splice(i, 1);
+        const last = particles.length - 1;
+        particles[i] = particles[last];
+        particles.pop();
         continue;
       }
       ctx.globalAlpha = Math.max(0, p.life / p.max);
@@ -415,8 +419,7 @@
         ctx.fillText(p.glyph, p.x, p.y);
       } else {
         const sprite = getParticleSprite(p.color, p.size);
-        const drawSize = p.size * 3.2;
-        ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
+        ctx.drawImage(sprite, p.x - sprite.width / 2, p.y - sprite.height / 2);
       }
     }
     for (let i = floats.length - 1; i >= 0; i--) {
@@ -424,13 +427,15 @@
       f.y -= 0.58 * frameScale;
       f.life -= frameScale;
       if (f.life <= 0) {
-        floats.splice(i, 1);
+        const last = floats.length - 1;
+        floats[i] = floats[last];
+        floats.pop();
         continue;
       }
       const progress = 1 - f.life / f.max;
       const palette = ["#f4ffff", "#b9faff", "#ffb9e8", "#ffe9a1"];
       const color = f.critical ? "#ffe27a" : palette[f.tier - 1];
-      const size = 18 + f.tier * 3 + (f.critical ? 4 : 0);
+      const size = 20 + f.tier * 3 + (f.critical ? 3 : 0);
       const pop = progress < 0.18
         ? 0.78 + (progress / 0.18) * 0.42
         : 1.2 - ((progress - 0.18) / 0.82) * 0.2;
@@ -465,7 +470,7 @@
     const px = Math.max(2, Math.round(size)),
       key = color + ":" + px;
     if (particleSpriteCache.has(key)) return particleSpriteCache.get(key);
-    const side = 32,
+    const side = Math.max(8, Math.ceil(px * 3.2)),
       sprite = document.createElement("canvas");
     sprite.width = side;
     sprite.height = side;
@@ -475,12 +480,12 @@
     glow.addColorStop(0, "#ffffff");
     glow.addColorStop(0.16, color);
     glow.addColorStop(0.42, color);
-    glow.addColorStop(1, "#" + "00000000");
-    g.shadowBlur = 7;
+    glow.addColorStop(1, "#00000000");
+    g.shadowBlur = Math.max(2, px * 0.9);
     g.shadowColor = color;
     g.fillStyle = glow;
     g.beginPath();
-    g.arc(center, center, 8, 0, Math.PI * 2);
+    g.arc(center, center, Math.max(2, px * 0.8), 0, Math.PI * 2);
     g.fill();
     particleSpriteCache.set(key, sprite);
     return sprite;
@@ -843,7 +848,6 @@
         showCombo();
         cyberBonus(gained);
       }
-      if (combo >= 3) triggerCyberSurge(combo);
     } else if (moved) shake(false);
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
