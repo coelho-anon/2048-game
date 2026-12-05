@@ -102,17 +102,27 @@
     hackerRainTimer = window.setTimeout(() => { rain.classList.remove("is-active"); rain.replaceChildren(); hackerRainTimer = 0; }, 2500);
   }
   function spawnRankingEmbers() {
-    stopRankingEmbers(); if (!rankingOverlay.classList.contains("open")) return;
-    const modal = rankingOverlay.querySelector(".rank-modal"); if (!modal) return;
-    const layer = document.createElement("div"); layer.className = "ranking-embers"; layer.setAttribute("aria-hidden", "true"); modal.appendChild(layer);
-    for (let i = 0; i < 7; i++) {
-      const ember = document.createElement("i"); ember.style.left = (7 + i * 14) + "%"; ember.style.bottom = (8 + (i % 3) * 5) + "%"; layer.appendChild(ember);
-      const drift = (i % 2 ? 1 : -1) * (18 + i * 4);
-      ember.animate([{ transform: "translate3d(0,0,0) scale(.45) rotate(-12deg)", opacity: 0 }, { transform: "translate3d(" + drift * .3 + "px,-35px,0) scale(1.1)", opacity: .9, offset: .28 }, { transform: "translate3d(" + drift + "px,-170px,0) scale(.2) rotate(24deg)", opacity: 0 }], { duration: 1850 + (i % 3) * 180, delay: i * 75, easing: "ease-out", fill: "forwards" });
+    stopRankingEmbers();
+    if (!rankingOverlay.classList.contains("open")) return;
+    const modal = rankingOverlay.querySelector(".rank-modal");
+    if (!modal) return;
+    const layer = document.createElement("div");
+    layer.className = "ranking-embers";
+    layer.setAttribute("aria-hidden", "true");
+    modal.appendChild(layer);
+    for (let i = 0; i < 6; i++) {
+      const ember = document.createElement("i");
+      ember.style.left = (9 + i * 15) + "%";
+      ember.style.bottom = (7 + (i % 3) * 6) + "%";
+      ember.style.animationDelay = (-i * .43) + "s";
+      layer.appendChild(ember);
     }
-    rankingEmberTimer = window.setTimeout(() => { layer.remove(); rankingEmberTimer = 0; }, 2700);
   }
-  function stopRankingEmbers() { if (rankingEmberTimer) clearTimeout(rankingEmberTimer); rankingEmberTimer = 0; rankingOverlay.querySelector(".ranking-embers")?.remove(); }
+  function stopRankingEmbers() {
+    if (rankingEmberTimer) clearTimeout(rankingEmberTimer);
+    rankingEmberTimer = 0;
+    rankingOverlay.querySelector(".ranking-embers")?.remove();
+  }
   function renderRivalryMarkers() {
     const track = document.getElementById("rivalryMarkers"); if (!track) return; track.replaceChildren();
     const upcoming = rivalryTargets.filter((target) => !rivalryFired.has(target.id) && target.trigger > score).slice(0, 6);
