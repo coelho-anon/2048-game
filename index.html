@@ -65,6 +65,7 @@
         <button class="tool" id="prints">▧ PRINTS</button
         ><button class="tool" id="ranking">🏆 RANKING</button
         ><button class="tool primary" id="new">NEW GAME ↗</button>
+        <button class="tool lang-toggle" id="languageToggle" type="button" aria-label="Change language">EN</button>
       </nav>
       <section class="stage" id="stage">
         <svg class="dragon-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
@@ -92,6 +93,9 @@
         <div class="combo-banner" id="comboBanner">
           <b>COMBO!</b><span id="comboLabel">CHAIN REACTION</span>
         </div>
+        <div class="break-charge" id="breakChargeIndicator" hidden aria-live="polite">
+          <span class="break-charge-icon" aria-hidden="true">⌁</span><strong id="breakChargeCount">0</strong><small>BREAK</small>
+        </div>
       </section>
       <div class="below">
         <span id="status">DESLIZE PARA COMEÇAR</span
@@ -106,6 +110,27 @@
         >
       </div>
     </main>
+    <div class="break-prompt" id="breakPrompt" aria-hidden="true">
+      <div class="break-prompt-card">
+        <div class="cracked-tile" aria-hidden="true"><span>×1</span></div>
+        <strong>BREAK MODE</strong>
+        <small>TOQUE EM UMA PEÇA PARA DESTRUÍ-LA</small>
+        <em>OU DESLIZE PARA GUARDAR A CARGA</em>
+      </div>
+    </div>
+    <div class="nuclear-flash" id="nuclearFlash" aria-hidden="true"></div>
+    <div class="overlay continue-overlay" id="continueOverlay">
+      <div class="modal continue-modal">
+        <div class="over-kicker">RUN INTERRUPTED · LAST CHANCE</div>
+        <h2>CONTINUE?</h2>
+        <p>Watch a rewarded ad to undo your last move and keep this run alive.</p>
+        <div class="continue-actions">
+          <button class="tool primary" id="continueWithAd">▶ WATCH AD · CONTINUE</button>
+          <button class="tool" id="giveUp">✕ GIVE UP</button>
+        </div>
+        <div class="rank-status" id="continueAdStatus" aria-live="polite"></div>
+      </div>
+    </div>
     <!-- Tela de fim de jogo e envio de pontuação. -->
     <div class="overlay" id="overlay">
       <div class="modal gameover-modal">
