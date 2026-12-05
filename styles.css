@@ -1391,7 +1391,6 @@ header {
   border-radius: 50%; pointer-events: none; background: #f4ffff;
   box-shadow: 0 0 0 2px #7cf7dc, 0 0 10px 3px #00eaff;
   will-change: transform, opacity;
-  animation: rankingEmberFloat 2.9s ease-in-out infinite;
 }
 .score-fed { animation: scoreFed .22s ease-out; }
 @keyframes scoreFed { 45% { color: #fff; text-shadow: 0 0 12px #7cf7dc; transform: scale(1.12); } }
@@ -4170,6 +4169,7 @@ body.start-glitch:after {
   background: radial-gradient(ellipse at 50% 75%, #fff9c9 0 12%, #ffd36a 30%, #ff8738 62%, transparent 100%);
   filter: drop-shadow(0 0 5px #ff9c43) drop-shadow(0 0 11px #ff642c);
   will-change: transform, opacity;
+  animation: rankingEmberFloat 2.9s ease-in-out infinite;
 }
 .rank-modal > :not(.ranking-embers) { position: relative; z-index: 1; }
 
