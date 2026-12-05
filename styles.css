@@ -4205,3 +4205,78 @@ body.start-glitch:after {
   72% { opacity: .55; }
   100% { transform: translate3d(13px,-185px,0) scale(.18) rotate(26deg); opacity: 0; }
 }
+
+
+/* Feedback distinto quando o jogador tenta uma direção impossível. */
+.board.blocked-move-glitch {
+  animation-duration: .42s;
+  animation-timing-function: steps(1, end);
+  animation-fill-mode: both;
+  will-change: transform, filter;
+}
+.board.blocked-left { animation-name: blockedMoveHorizontalLeft; }
+.board.blocked-right { animation-name: blockedMoveHorizontalRight; }
+.board.blocked-up { animation-name: blockedMoveVerticalUp; }
+.board.blocked-down { animation-name: blockedMoveVerticalDown; }
+@keyframes blockedMoveHorizontalLeft {
+  0%,100% { transform: scale(var(--camera-zoom)); filter: none; }
+  12% { transform: scale(var(--camera-zoom)) translateX(5px) skewY(-1deg); filter: contrast(2.1) hue-rotate(145deg); }
+  24% { transform: scale(var(--camera-zoom)) translateX(-3px); filter: invert(.12) saturate(2.5); }
+  38% { transform: scale(var(--camera-zoom)) translateX(2px); filter: contrast(1.7); }
+  54% { transform: scale(var(--camera-zoom)); filter: none; }
+}
+@keyframes blockedMoveHorizontalRight {
+  0%,100% { transform: scale(var(--camera-zoom)); filter: none; }
+  12% { transform: scale(var(--camera-zoom)) translateX(-5px) skewY(1deg); filter: contrast(2.1) hue-rotate(145deg); }
+  24% { transform: scale(var(--camera-zoom)) translateX(3px); filter: invert(.12) saturate(2.5); }
+  38% { transform: scale(var(--camera-zoom)) translateX(-2px); filter: contrast(1.7); }
+  54% { transform: scale(var(--camera-zoom)); filter: none; }
+}
+@keyframes blockedMoveVerticalUp {
+  0%,100% { transform: scale(var(--camera-zoom)); filter: none; }
+  12% { transform: scale(var(--camera-zoom)) translateY(5px) skewX(-1deg); filter: contrast(2.1) hue-rotate(145deg); }
+  24% { transform: scale(var(--camera-zoom)) translateY(-3px); filter: invert(.12) saturate(2.5); }
+  38% { transform: scale(var(--camera-zoom)) translateY(2px); filter: contrast(1.7); }
+  54% { transform: scale(var(--camera-zoom)); filter: none; }
+}
+@keyframes blockedMoveVerticalDown {
+  0%,100% { transform: scale(var(--camera-zoom)); filter: none; }
+  12% { transform: scale(var(--camera-zoom)) translateY(-5px) skewX(1deg); filter: contrast(2.1) hue-rotate(145deg); }
+  24% { transform: scale(var(--camera-zoom)) translateY(3px); filter: invert(.12) saturate(2.5); }
+  38% { transform: scale(var(--camera-zoom)) translateY(-2px); filter: contrast(1.7); }
+  54% { transform: scale(var(--camera-zoom)); filter: none; }
+}
+.profanity-toast {
+  position: fixed;
+  z-index: 10040;
+  left: 50%;
+  bottom: 18px;
+  max-width: calc(100vw - 28px);
+  padding: 12px 18px;
+  border: 1px solid #ff8c8c;
+  border-radius: 12px;
+  color: #fff4f4;
+  background: linear-gradient(110deg, #43151f, #7c2030 52%, #35121e);
+  box-shadow: 0 0 22px #ff315955, 0 12px 34px #000b;
+  font: 800 14px/1.2 "DM Mono", monospace;
+  letter-spacing: .015em;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 20px) scale(.92);
+}
+.profanity-toast.is-rising {
+  visibility: visible;
+  animation: profanityToastRise 1.4s cubic-bezier(.18,.72,.22,1) both;
+}
+@keyframes profanityToastRise {
+  0% { opacity: 0; transform: translate(-50%, 20px) scale(.92); }
+  10% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  76% { opacity: 1; transform: translate(-50%, -105vh) scale(1.02); }
+  100% { opacity: 0; visibility: hidden; transform: translate(-50%, -112vh) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board.blocked-move-glitch { animation: none !important; }
+  .profanity-toast.is-rising { animation-duration: .01ms; }
+}
