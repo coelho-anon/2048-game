@@ -24,7 +24,6 @@
   const particleSpriteCache = new Map();
   const particleLimit = 72;
   const shardLimit = 32;
-  let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
@@ -523,6 +522,7 @@
   function showCombo() {
     banner.classList.remove("show");
     void banner.offsetWidth;
+    banner.firstElementChild.textContent = "COMBO ×" + combo;
     comboLabel.textContent =
       combo >= 8 ? "UNSTOPPABLE" : combo >= 5 ? "OVERDRIVE" : "CHAIN REACTION";
     banner.classList.add("show");
@@ -533,20 +533,7 @@
     updateUI();
     const rect = stage.getBoundingClientRect();
     floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
-    triggerCyberSurge(Math.max(2, combo));
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
-  }
-  function triggerCyberSurge(level) {
-    surgeLevel = level;
-    surgeUntil = performance.now() + 2400 + Math.min(level, 8) * 380;
-    glitchUntil = performance.now() + 520;
-    document.body.classList.remove("cyber-surge");
-    void document.body.offsetWidth;
-    document.body.classList.add("cyber-surge");
-    setTimeout(
-      () => document.body.classList.remove("cyber-surge"),
-      Math.max(2600, 2800 + Math.min(level, 8) * 380),
-    );
   }
   function shake(hard) {
     stage.classList.remove("shake", "hard");
