@@ -71,6 +71,8 @@
   let rivalryOverlay = null;
   let rivalryHideTimer = 0;
   let rivalryLastScore = 0;
+  let hackerRainTimer = 0;
+  let rankingEmberTimer = 0;
   function ensureRivalryOverlay() {
     if (rivalryOverlay) return rivalryOverlay;
     rivalryOverlay = document.createElement("div");
@@ -78,7 +80,7 @@
     rivalryOverlay.setAttribute("role", "status");
     rivalryOverlay.setAttribute("aria-live", "polite");
     rivalryOverlay.setAttribute("aria-atomic", "true");
-    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true">💀</span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
+    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="skull-glow" d="M50 8C26 8 12 25 12 47c0 15 8 25 19 31v12h12V79h14v11h12V78c11-7 19-17 19-31C88 25 74 8 50 8ZM31 46c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Zm26 0c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Z"/><path class="skull-core" d="M50 8C26 8 12 25 12 47c0 15 8 25 19 31v12h12V79h14v11h12V78c11-7 19-17 19-31C88 25 74 8 50 8ZM31 46c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Zm26 0c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Z"/><path class="skull-eye" d="M38 46h1m22 0h1M43 68l7 4 7-4M39 81v8m10-8v8m10-8v8"/></svg></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
     document.body.appendChild(rivalryOverlay);
     return rivalryOverlay;
   }
