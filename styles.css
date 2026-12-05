@@ -3685,8 +3685,8 @@ body.gameover-yellow .continue-overlay.open {
 .rank-row.rank-top-3 .rank-position, .rank-row.rank-top-3 .rank-points { color: #e9a779; text-shadow: 0 0 11px #d58a5d88; }
 
 @keyframes rankingPanelFloat {
-  0%,100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 -2.5px; }
 }
 @keyframes rankingPanelGlow {
   0%,100% { box-shadow: 0 0 28px #49dfff12, 0 25px 90px #000d; }
@@ -3855,3 +3855,10 @@ body.start-glitch:after {
 }
 
 .nickname-input-wrap .nickname-counter { z-index: 3; }
+
+.boot-rank-row.rank-top-1 { border: 1px solid #e8c96b55; background: linear-gradient(90deg,#7d62251f,#ffffff04); }
+.boot-rank-row.rank-top-1 strong { color: #ffe8a0; text-shadow: 0 0 9px #f5d36f66; }
+.boot-rank-row.rank-top-2 { border: 1px solid #b9c9d955; background: linear-gradient(90deg,#7d9ab51a,#ffffff04); }
+.boot-rank-row.rank-top-2 strong { color: #e5f1ff; text-shadow: 0 0 8px #b8d5f766; }
+.boot-rank-row.rank-top-3 { border: 1px solid #c88d6355; background: linear-gradient(90deg,#8a4d2b1c,#ffffff04); }
+.boot-rank-row.rank-top-3 strong { color: #ffc49a; text-shadow: 0 0 8px #e58b5f66; }
