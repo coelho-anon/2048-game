@@ -61,6 +61,7 @@
     displayedScore = 0,
     scoreAnimFrame = 0;
   let cameraAnimation = null, boardImpactAnimation = null;
+  let comboCoolingTimer = 0;
   let continueUsed = false;
   let comboGraceUsed = false;
   let cameraHoldTimer = 0;
@@ -97,6 +98,8 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
+    if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
+    comboCoolingTimer = 0;
     comboGraceUsed = false;
     if (cameraHoldTimer) clearTimeout(cameraHoldTimer);
     cameraHoldTimer = 0;
@@ -113,7 +116,7 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy", "combo-state", "combo-electric", "merge-flash");
+    stage.classList.remove("frenzy", "combo-state", "combo-electric", "combo-cooling", "merge-flash");
     stage.style.setProperty("--camera-zoom", "1");
     stage.style.setProperty("--lens-red", "0");
     stage.style.setProperty("--lens-strength", "0.12");
@@ -161,9 +164,23 @@
     const progressRatio = best > 0 ? Math.min(0.7, (score / best) * 0.7) : 0;
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
-    stage.classList.toggle("frenzy", combo >= 3);
-    stage.classList.toggle("combo-state", combo >= 2);
-    stage.classList.toggle("combo-electric", combo >= 3);
+    const highComboActive = combo >= 3;
+    if (highComboActive) {
+      if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
+      comboCoolingTimer = 0;
+      stage.classList.remove("combo-cooling");
+      stage.classList.add("frenzy", "combo-electric");
+    } else if (stage.classList.contains("frenzy") || stage.classList.contains("combo-electric")) {
+      stage.classList.add("combo-cooling");
+      if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
+      comboCoolingTimer = window.setTimeout(() => {
+        if (combo < 3) stage.classList.remove("frenzy", "combo-electric", "combo-cooling");
+        if (combo < 2) stage.classList.remove("combo-state");
+        comboCoolingTimer = 0;
+      }, 1180);
+    }
+    if (combo >= 2) stage.classList.add("combo-state");
+    else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
     const zoom = Math.min(1.35, 1 + Math.max(0, combo) * 0.029);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
     if (zoom > 1.015 && !continueOverlay.classList.contains("open") && !overlay.classList.contains("open")) {
@@ -1099,6 +1116,15 @@
     const normalized = normalizeNickname(value);
     return blockedWords.some((word) => normalized.includes(normalizeNickname(word)));
   }
+  function updateNicknameCounter() {
+    const input = document.getElementById("playerNickname");
+    const counter = document.getElementById("nicknameCounter");
+    if (!input || !counter) return;
+    const total = input.value.length;
+    const max = Number(input.maxLength) || 16;
+    counter.textContent = total + "/" + max + " · restam " + Math.max(0, max - total);
+    counter.classList.toggle("near-limit", max - total <= 3);
+  }
   function showNicknameWarning(show) {
     const warning = document.getElementById("nicknameWarning");
     if (warning) warning.hidden = !show;
@@ -1112,6 +1138,7 @@
     document.getElementById("rankSubmitStatus").textContent = "";
     document.getElementById("playerNickname").value =
       localStorage.getItem("impact2048-nickname") || "";
+    updateNicknameCounter();
     document.getElementById("playerNickname").disabled = false;
     document.getElementById("submitScore").disabled = false;
     document.getElementById("submitScore").textContent =
@@ -1165,6 +1192,13 @@
     continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
+    window.setTimeout(() => {
+      const nicknameInput = document.getElementById("playerNickname");
+      if (nicknameInput && !nicknameInput.disabled) {
+        nicknameInput.focus({ preventScroll: true });
+        nicknameInput.select();
+      }
+    }, 80);
   }
   async function continueAfterReward() {
     if (continueUsed || !history.length) {
@@ -1217,9 +1251,24 @@
   }
   giveUpButton.addEventListener("click", showFinalGameOver);
   continueButton.addEventListener("click", continueAfterReward);
+  let outsideContinueRestarting = false;
   continueOverlay.addEventListener("click", (event) => {
     const index = continueChoices.indexOf(event.target.closest("button"));
-    if (index >= 0) selectContinueOption(index);
+    if (index >= 0) {
+      selectContinueOption(index);
+      return;
+    }
+    if (event.target !== continueOverlay || outsideContinueRestarting) return;
+    outsideContinueRestarting = true;
+    continueOverlay.classList.add("outside-glitch");
+    stage.classList.add("outside-glitch");
+    window.setTimeout(() => {
+      continueOverlay.classList.remove("outside-glitch");
+      stage.classList.remove("outside-glitch");
+      document.body.classList.remove("gameover-cinematic", "gameover-yellow");
+      outsideContinueRestarting = false;
+      init();
+    }, 480);
   });
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
@@ -1507,19 +1556,30 @@
   // Confirmações, modais e configuração dos controles.
   let confirmAction = null;
   const confirmMenu = document.getElementById("confirmMenu");
+  const confirmChoices = [
+    document.getElementById("confirmCancel"),
+    document.getElementById("confirmAccept"),
+  ];
+  let selectedConfirmOption = 0;
+  function selectConfirmOption(index) {
+    selectedConfirmOption = (index + confirmChoices.length) % confirmChoices.length;
+    confirmChoices.forEach((button, i) => {
+      button.classList.toggle("crosshair-selected", i === selectedConfirmOption);
+      button.setAttribute("aria-pressed", String(i === selectedConfirmOption));
+    });
+  }
   function showConfirm(message, action) {
     document.getElementById("confirmMessage").textContent = message;
     confirmAction = action;
     confirmMenu.hidden = false;
+    selectConfirmOption(0);
   }
   function hideConfirm() {
     confirmMenu.hidden = true;
     confirmAction = null;
   }
-  document
-    .getElementById("confirmCancel")
-    .addEventListener("click", hideConfirm);
-  document.getElementById("confirmAccept").addEventListener("click", () => {
+  confirmChoices[0].addEventListener("click", hideConfirm);
+  confirmChoices[1].addEventListener("click", () => {
     const action = confirmAction;
     hideConfirm();
     if (action) action();
@@ -1591,6 +1651,7 @@
     if (e.key === "Enter") submitCurrentScore();
   });
   document.getElementById("playerNickname").addEventListener("input", (event) => {
+    updateNicknameCounter();
     showNicknameWarning(nicknameIsOffensive(event.target.value));
     renderGameOverRanking();
   });
@@ -1630,6 +1691,24 @@
     galleryOverlay.classList.add("open");
   });
   document.addEventListener("keydown", (e) => {
+    if (!confirmMenu.hidden) {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        selectConfirmOption(selectedConfirmOption + (["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1));
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        confirmChoices[selectedConfirmOption].click();
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        hideConfirm();
+        return;
+      }
+      return;
+    }
     if (continueOverlay.classList.contains("open")) {
       if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
