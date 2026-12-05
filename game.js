@@ -865,7 +865,7 @@
     let comboPreservedThisMove = false;
     if (hadMerge) {
       combo += 1;
-      if (combo >= 3) comboGraceAvailable = true;
+      if (combo === 3) comboGraceAvailable = true;
     } else if (combo >= 3 && comboGraceAvailable) {
       comboGraceAvailable = false;
       comboPreservedThisMove = true;
