@@ -4248,9 +4248,9 @@ body.start-glitch:after {
 }
 .profanity-toast {
   position: fixed;
-  z-index: 10040;
+  z-index: 2147483647;
   left: 50%;
-  bottom: 18px;
+  bottom: max(22px, env(safe-area-inset-bottom));
   max-width: calc(100vw - 28px);
   padding: 12px 18px;
   border: 1px solid #ff8c8c;
@@ -4264,17 +4264,17 @@ body.start-glitch:after {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate(-50%, 20px) scale(.92);
+  transform: translate(-50%, 10px) scale(.96);
 }
-.profanity-toast.is-rising {
+.profanity-toast.is-visible {
   visibility: visible;
-  animation: profanityToastRise 1.4s cubic-bezier(.18,.72,.22,1) both;
+  animation: profanityToastStay 3.45s ease-out both;
 }
-@keyframes profanityToastRise {
-  0% { opacity: 0; transform: translate(-50%, 20px) scale(.92); }
-  10% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  76% { opacity: 1; transform: translate(-50%, -105vh) scale(1.02); }
-  100% { opacity: 0; visibility: hidden; transform: translate(-50%, -112vh) scale(.96); }
+@keyframes profanityToastStay {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.96); }
+  8% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  86% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 5px) scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
   .board.blocked-move-glitch { animation: none !important; }
@@ -4341,4 +4341,45 @@ body.start-glitch:after {
 @media (prefers-reduced-motion: reduce) {
   .fullscreen-modal, .fullscreen-computer { animation: none !important; }
   .nickname-input-wrap input.nickname-shake { animation: none !important; }
+}
+
+
+/* Tremor sutil da moldura inteira para uma tentativa de movimento inválida. */
+.camera-rig.blocked-screen-shake { animation: blockedScreenShake .24s ease-out both; }
+@keyframes blockedScreenShake {
+  0%,100% { transform: translate3d(0,0,0); }
+  18% { transform: translate3d(-3px,1px,0); }
+  36% { transform: translate3d(3px,-1px,0); }
+  54% { transform: translate3d(-2px,0,0); }
+  72% { transform: translate3d(1px,0,0); }
+}
+
+/* Caveiras vetoriais próprias por nível de ameaça. */
+.rivalry-skull { width: min(42vw, 190px); height: auto; display: none; filter: drop-shadow(0 0 12px #6df3ff) drop-shadow(0 0 34px #1bcfff); }
+.rivalry-skull .skull-art { display: none; width: 100%; height: auto; overflow: visible; }
+.rivalry-group.is-visible .rivalry-skull,
+.rivalry-top10.is-visible .rivalry-skull,
+.rivalry-top3.is-visible .rivalry-skull { display: block; }
+.rivalry-group .skull-group { display: block; width: 100%; }
+.rivalry-top10 .skull-top10 { display: block; width: min(38vw, 174px); margin: auto; }
+.rivalry-top3 .skull-top3 { display: block; width: min(38vw, 174px); margin: auto; }
+.rivalry-group .rivalry-skull { animation: rivalrySkullLaugh .22s steps(2,end) infinite; }
+.rivalry-top10 .rivalry-skull { filter: drop-shadow(0 0 14px #56efff) drop-shadow(0 0 38px #00cfff); animation: cyberSkullPulse .72s steps(2,end) infinite; }
+.rivalry-top3 .rivalry-skull { filter: drop-shadow(0 0 14px #ffe59a) drop-shadow(0 0 42px #f0a62e); animation: goldSkullPulse .9s ease-in-out infinite alternate; }
+.rivalry-top1 .rivalry-skull { display: block; }
+.rivalry-top1 .skull-top3 { display: block; width: min(38vw, 174px); margin: auto; filter: hue-rotate(38deg) saturate(1.35); }
+@keyframes cyberSkullPulse {
+  0%,100% { transform: translateY(0) scale(1); filter: brightness(1); }
+  50% { transform: translateY(-3px) scale(1.035); filter: brightness(1.35); }
+}
+@keyframes goldSkullPulse {
+  from { transform: scale(.98) rotate(-1deg); }
+  to { transform: scale(1.045) rotate(1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera-rig.blocked-screen-shake,
+  .rivalry-group .rivalry-skull,
+  .rivalry-top10 .rivalry-skull,
+  .rivalry-top3 .rivalry-skull { animation: none !important; }
+  .profanity-toast.is-visible { animation-duration: .01ms; }
 }
