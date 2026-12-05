@@ -252,6 +252,7 @@
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
     stage.classList.remove("frenzy", "combo-state", "combo-electric", "combo-cooling", "merge-flash");
+    boardEl.classList.remove("combo-cooling");
     stage.style.setProperty("--camera-zoom", "1");
     stage.style.setProperty("--lens-red", "0");
     stage.style.setProperty("--lens-strength", "0.12");
@@ -1076,6 +1077,7 @@
     // Qualquer movimento válido dissipa rapidamente a fumaça do resfriamento.
     if (stage.classList.contains("combo-cooling")) {
       stage.classList.remove("combo-cooling");
+      boardEl.classList.remove("combo-cooling");
       if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
       comboCoolingTimer = 0;
     }
