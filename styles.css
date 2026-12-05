@@ -373,22 +373,6 @@ header {
   box-shadow: inset 0 2px 5px #0004;
   position: relative;
 }
-.cell.touch-trace {
-  animation: touchTracePulse 0.3s ease-out both;
-}
-@keyframes touchTracePulse {
-  0% {
-    background: #f5ffff;
-    box-shadow: inset 0 0 0 2px #ffffff, 0 0 18px #ffffffd9, 0 0 30px #8cefff99;
-  }
-  100% {
-    background: #252d42;
-    box-shadow: inset 0 2px 5px #0004;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cell.touch-trace { animation-duration: 0.12s; }
-}
 .tile {
   position: absolute;
   inset: 0;
