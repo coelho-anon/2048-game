@@ -101,6 +101,11 @@
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
     stage.classList.remove("frenzy");
   }
+  function restartCssAnimation(el, ...classNames) {
+    el.classList.remove(...classNames);
+    for (const animation of el.getAnimations()) animation.cancel();
+    el.classList.add(...classNames);
+  }
   function animateScore(target, immediate = false) {
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     const start = displayedScore,
@@ -112,9 +117,7 @@
     }
     const duration = Math.min(900, 260 + Math.sqrt(Math.abs(delta)) * 24),
       started = performance.now();
-    scoreEl.classList.remove("score-gaining");
-    void scoreEl.offsetWidth;
-    scoreEl.classList.add("score-gaining");
+    restartCssAnimation(scoreEl, "score-gaining");
     function tick(now) {
       const t = Math.min(1, (now - started) / duration),
         ease = 1 - Math.pow(1 - t, 3);
@@ -136,8 +139,8 @@
       localStorage.setItem("impact2048-best", best);
     }
     bestEl.textContent = best;
-    scoreProgressFill.style.width =
-      (best > 0 ? Math.min(70, (score / best) * 70) : 0) + "%";
+    const progressRatio = best > 0 ? Math.min(0.7, (score / best) * 0.7) : 0;
+    scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
   }
@@ -164,65 +167,65 @@
       (c < N - 1 && board[r][c + 1] === value);
   }
   let boardCells = null;
+  let tileNodes = null;
   function render(mergeCells = [], previousMatchCells = new Set()) {
-    // Reaproveita as 16 células fixas: não destrói e recria a grade a cada jogada.
     if (!boardCells) {
-      boardCells = Array.from({ length: N * N }, () => {
+      boardCells = [];
+      tileNodes = [];
+      for (let i = 0; i < N * N; i++) {
         const cell = document.createElement("div");
         cell.className = "cell";
-        return cell;
-      });
+        const motionLayer = document.createElement("div");
+        motionLayer.className = "tile-motion";
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const tileLabel = document.createElement("span");
+        tileLabel.className = "tile-label";
+        const levelAura = document.createElement("span");
+        levelAura.className = "merge-level-aura";
+        levelAura.setAttribute("aria-hidden", "true");
+        tile.append(tileLabel, levelAura);
+        motionLayer.appendChild(tile);
+        cell.appendChild(motionLayer);
+        boardCells.push(cell);
+        tileNodes.push({ motionLayer, tile, tileLabel });
+      }
       boardEl.replaceChildren(...boardCells);
       boardEl.style.display = "grid";
     }
     const currentMatchCells = matchingCellKeys(grid);
     const mergeByKey = new Map();
     const nearMergeKeys = new Set();
-    mergeCells.forEach((p) => {
-      const key = p.r + ":" + p.c;
-      mergeByKey.set(key, p);
-      if (p.r > 0) nearMergeKeys.add((p.r - 1) + ":" + p.c);
-      if (p.r < N - 1) nearMergeKeys.add((p.r + 1) + ":" + p.c);
-      if (p.c > 0) nearMergeKeys.add(p.r + ":" + (p.c - 1));
-      if (p.c < N - 1) nearMergeKeys.add(p.r + ":" + (p.c + 1));
-    });
+    for (const merge of mergeCells) {
+      const key = merge.r + ":" + merge.c;
+      mergeByKey.set(key, merge);
+      if (merge.r > 0) nearMergeKeys.add((merge.r - 1) + ":" + merge.c);
+      if (merge.r < N - 1) nearMergeKeys.add((merge.r + 1) + ":" + merge.c);
+      if (merge.c > 0) nearMergeKeys.add(merge.r + ":" + (merge.c - 1));
+      if (merge.c < N - 1) nearMergeKeys.add(merge.r + ":" + (merge.c + 1));
+    }
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
-        const index = r * N + c;
-        const cell = boardCells[index];
-        const key = r + ":" + c;
-        const v = grid[r][c];
-        const merge = mergeByKey.get(key);
+        const index = r * N + c, cell = boardCells[index], node = tileNodes[index];
+        const key = r + ":" + c, value = grid[r][c], merge = mergeByKey.get(key);
         cell.className = "cell";
         cell.dataset.r = r;
         cell.dataset.c = c;
         if (currentMatchCells.has(key)) cell.classList.add("match-active");
         else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
         if (merge) cell.classList.add("merge-heat");
-        cell.replaceChildren();
-        if (!v) continue;
-        const motionLayer = document.createElement("div");
-        motionLayer.className = "tile-motion";
-        const tile = document.createElement("div");
-        tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
-        const tileLabel = document.createElement("span");
-        tileLabel.className = "tile-label";
-        tileLabel.textContent = String(v);
-        tileLabel.dataset.value = String(v);
-        tile.appendChild(tileLabel);
-        tile.dataset.value = String(v);
-        if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
-        if (nearMergeKeys.has(key)) tile.classList.add("gravity-neighbor");
+        node.motionLayer.hidden = !value;
+        if (!value) continue;
+        node.tile.className = "tile " + (value <= 2048 ? "v" + value : "high");
+        node.tile.dataset.value = String(value);
+        node.tileLabel.textContent = String(value);
+        node.tileLabel.dataset.value = String(value);
+        if (currentMatchCells.has(key)) node.tile.classList.add("neighbor-electric");
+        if (nearMergeKeys.has(key)) node.tile.classList.add("gravity-neighbor");
         if (merge) {
-          tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
-          if (merge.critical) tile.classList.add("critical-merge");
-          const levelAura = document.createElement("span");
-          levelAura.className = "merge-level-aura";
-          levelAura.setAttribute("aria-hidden", "true");
-          tile.appendChild(levelAura);
+          node.tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
+          if (merge.critical) node.tile.classList.add("critical-merge");
         }
-        motionLayer.appendChild(tile);
-        cell.appendChild(motionLayer);
       }
     }
   }
@@ -376,7 +379,7 @@
       { transform: "translate3d(calc(-50% + " + dx + "px),calc(-50% + " + dy + "px),0) scale(.18)", opacity: .15 }
     ], { duration: 460, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" });
     animation.onfinish = () => { comet.remove(); activeScoreFeeds = Math.max(0, activeScoreFeeds-1); };
-    scoreEl.classList.remove("score-fed"); void scoreEl.offsetWidth; scoreEl.classList.add("score-fed");
+    restartCssAnimation(scoreEl, "score-fed");
     setTimeout(() => scoreEl.classList.remove("score-fed"), 220);
   }
   // Efeitos do tabuleiro: partículas, fragmentos e pontuação flutuante.
@@ -392,40 +395,34 @@
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
-    for (let i = shards.length - 1; i >= 0; i--) {
+    let shardWrite = 0;
+    for (let i = 0; i < shards.length; i++) {
       const p = shards[i];
-      p.x += p.vx * frameScale;
-      p.y += p.vy * frameScale;
-      p.vx *= Math.pow(0.986, frameScale);
-      p.vy = p.vy * Math.pow(0.986, frameScale) + p.gravity * frameScale;
-      p.rot += p.spin * frameScale;
-      p.life -= frameScale;
-      if (p.life <= 0) {
-        shards.splice(i, 1);
-        continue;
-      }
+      p.x += p.vx * frameScale; p.y += p.vy * frameScale;
+      const drag = Math.pow(0.986, frameScale);
+      p.vx *= drag; p.vy = p.vy * drag + p.gravity * frameScale;
+      p.rot += p.spin * frameScale; p.life -= frameScale;
+      if (p.life <= 0) continue;
+      shards[shardWrite++] = p;
       const sprite = getShardSprite(p.shape, p.color, p.size);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       ctx.globalAlpha = Math.max(0, p.life / p.max);
       ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
       ctx.restore();
     }
-    for (let i = particles.length - 1; i >= 0; i--) {
+    shards.length = shardWrite;
+    let particleWrite = 0;
+    for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      p.x += p.vx * frameScale;
-      p.y += p.vy * frameScale;
-      p.vx *= Math.pow(p.drag, frameScale);
-      p.vy = p.vy * Math.pow(p.drag, frameScale) + p.gravity * frameScale;
+      p.x += p.vx * frameScale; p.y += p.vy * frameScale;
+      const drag = Math.pow(p.drag, frameScale);
+      p.vx *= drag; p.vy = p.vy * drag + p.gravity * frameScale;
       p.life -= frameScale;
-      if (p.life <= 0) {
-        particles.splice(i, 1);
-        continue;
-      }
+      if (p.life <= 0) continue;
+      particles[particleWrite++] = p;
       ctx.globalAlpha = Math.max(0, p.life / p.max);
-      ctx.fillStyle = p.color;
       if (p.glyph) {
+        ctx.fillStyle = p.color;
         ctx.font = "700 " + p.size + "px DM Mono, monospace";
         ctx.textAlign = "center";
         ctx.fillText(p.glyph, p.x, p.y);
@@ -435,6 +432,7 @@
         ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
       }
     }
+    particles.length = particleWrite;
     let write = 0;
     for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
@@ -535,7 +533,7 @@
   // Feedback visual e bônus das sequências de combinações.
   function showCombo() {
     banner.classList.remove("show");
-    void banner.offsetWidth;
+    for (const animation of banner.getAnimations()) animation.cancel();
     banner.firstElementChild.textContent = "COMBO ×" + combo;
     comboLabel.textContent =
       combo >= 8 ? "UNSTOPPABLE" : combo >= 5 ? "OVERDRIVE" : "CHAIN REACTION";
@@ -550,10 +548,7 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
-    stage.classList.remove("shake", "hard");
-    void stage.offsetWidth;
-    stage.classList.add("shake");
-    if (hard) stage.classList.add("hard");
+    restartCssAnimation(stage, "shake", ...(hard ? ["hard"] : []));
     setTimeout(() => stage.classList.remove("shake", "hard"), 420);
   }
   function animateTileMoves(moves, dir) {
@@ -1461,7 +1456,7 @@
   async function bootGame() {
     const loader = document.getElementById("bootLoader");
     const startedAt = performance.now();
-    const minDisplayTime = 1050;
+    const minDisplayTime = 350;
     const imagesReady = Promise.all(
       [...document.images].map((img) => {
         if (img.complete) return Promise.resolve();
