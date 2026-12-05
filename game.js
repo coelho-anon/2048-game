@@ -883,7 +883,7 @@
     combo = hadMerge ? combo + 1 : 0;
     events.forEach((e, index) => {
       const dp = mergeCenters[index];
-      explodeBlock(dp.x, dp.y, e.value);
+      // Teste de desempenho: explosões de canvas (partículas e fragmentos) desativadas.
       floatScore(dp.x, dp.y, e.reward, e.value, e.critical);
       feedScore(dp.x, dp.y, feedGeometry);
     });
