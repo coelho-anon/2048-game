@@ -32,7 +32,10 @@
     statusEl = document.getElementById("status"),
     banner = document.getElementById("comboBanner"),
     comboLabel = document.getElementById("comboLabel"),
-    overlay = document.getElementById("overlay");
+    overlay = document.getElementById("overlay"),
+    continueOverlay = document.getElementById("continueOverlay"),
+    continueButton = document.getElementById("continueWithAd"),
+    continueStatus = document.getElementById("continueAdStatus");
   const galleryOverlay = document.getElementById("galleryOverlay"),
     galleryEl = document.getElementById("printGallery"),
     runPreview = document.getElementById("runPreview");
@@ -57,6 +60,7 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
+  let continueUsed = false;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -79,6 +83,9 @@
   }
   function init() {
     overlay.classList.remove("open");
+    continueOverlay.classList.remove("open");
+    continueUsed = false;
+    continueStatus.textContent = "";
     galleryOverlay.classList.remove("open");
     grid = empty();
     score = 0;
@@ -99,7 +106,10 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy");
+    stage.classList.remove("frenzy", "combo-state", "merge-flash", "camera-wobble");
+    stage.style.setProperty("--camera-zoom", "1");
+    stage.style.setProperty("--lens-red", "0");
+    stage.style.setProperty("--lens-strength", "0.12");
   }
   function restartCssAnimation(el, ...classNames) {
     el.classList.remove(...classNames);
@@ -143,6 +153,11 @@
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
+    stage.classList.toggle("combo-state", combo >= 2);
+    const zoom = Math.min(1.075, 1 + Math.max(0, combo - 1) * 0.014);
+    stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
+    stage.style.setProperty("--lens-red", Math.min(0.72, Math.max(0, combo - 1) * 0.105).toFixed(2));
+    stage.style.setProperty("--lens-strength", (0.12 + Math.min(0.3, Math.max(0, combo - 1) * 0.045)).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -538,6 +553,8 @@
     comboLabel.textContent =
       combo >= 8 ? "UNSTOPPABLE" : combo >= 5 ? "OVERDRIVE" : "CHAIN REACTION";
     banner.classList.add("show");
+    stage.classList.remove("merge-flash");
+    requestAnimationFrame(() => stage.classList.add("merge-flash"));
   }
   function cyberBonus(points) {
     const bonus = Math.max(10, Math.round(points * 0.25));
@@ -548,6 +565,8 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
+    stage.classList.remove("camera-wobble");
+    requestAnimationFrame(() => stage.classList.add("camera-wobble"));
     stage.classList.remove("shake", "hard");
     for (const animation of stage.getAnimations()) animation.cancel();
     stage.classList.add("shake");
@@ -857,11 +876,21 @@
       : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
       shake(events.length > 1 || events.some((e) => e.value >= 64));
+      const mergeZoom = Math.min(1.075, 1 + Math.max(0, combo - 1) * 0.014);
+      boardEl.animate(
+        [{ transform: `scale(${Math.max(1, mergeZoom - 0.018)})` }, { transform: `scale(${mergeZoom + 0.012})` }, { transform: `scale(${mergeZoom})` }],
+        { duration: 420, easing: "cubic-bezier(.16,.78,.22,1)" }
+      );
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
       }
-    } else if (moved) shake(false);
+    } else if (moved) {
+      shake(false);
+      stage.style.setProperty("--camera-zoom", "1");
+      stage.style.setProperty("--lens-red", "0");
+      stage.style.setProperty("--lens-strength", "0.12");
+    }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
   }
@@ -990,7 +1019,7 @@
   let rankingRowsCache = [];
   let playerRankPosition = null;
   function startGameOver() {
-    if (overlay.classList.contains("open")) return;
+    if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
     scoreSubmitted = false;
     playerRankPosition = null;
     document.getElementById("rankSubmitStatus").textContent = "";
@@ -1008,9 +1037,55 @@
     document.getElementById("gameOverRankPosition").textContent =
       "Calculando sua posição...";
     saveRunPrint();
+    if (continueUsed) showFinalGameOver();
+    else continueOverlay.classList.add("open");
+  }
+  function showFinalGameOver() {
+    continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
   }
+  async function continueAfterReward() {
+    if (continueUsed || !history.length) {
+      continueStatus.textContent = "Não há jogada anterior disponível.";
+      return;
+    }
+    const provider = window.ImpactAds;
+    if (!provider || typeof provider.showRewarded !== "function") {
+      continueStatus.textContent = "Anúncios recompensados ainda não estão conectados.";
+      return;
+    }
+    continueButton.disabled = true;
+    continueStatus.textContent = "Carregando anúncio...";
+    try {
+      const result = await provider.showRewarded({ placement: "continue" });
+      if (!(result === true || (result && result.rewarded === true))) {
+        continueStatus.textContent = "Anúncio não concluído. Sua partida continua pausada.";
+        return;
+      }
+      const previous = history.pop();
+      grid = clone(previous.grid);
+      score = previous.score;
+      combo = previous.combo;
+      turn = previous.turn;
+      continueUsed = true;
+      busy = false;
+      shards = [];
+      particles = [];
+      floats = [];
+      continueOverlay.classList.remove("open");
+      render();
+      updateUI(true);
+      statusEl.textContent = "ÚLTIMA JOGADA DESFEITA · CONTINUE!";
+    } catch (error) {
+      console.error("Rewarded ad failed:", error);
+      continueStatus.textContent = "Não foi possível carregar o anúncio. Tente novamente.";
+    } finally {
+      continueButton.disabled = false;
+    }
+  }
+  document.getElementById("giveUp").addEventListener("click", showFinalGameOver);
+  continueButton.addEventListener("click", continueAfterReward);
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
     container.innerHTML = "";
