@@ -4565,7 +4565,7 @@ body.display-choice-blackout:after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 9998;
+  z-index: 19;
   background: #000 !important;
   opacity: 1 !important;
   pointer-events: none;
