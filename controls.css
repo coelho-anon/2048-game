@@ -1,0 +1,61 @@
+/* Directional pad: alternativa de toque por botões, sem alterar o tabuleiro. */
+.direction-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 46px 46px;
+  grid-template-areas:
+    ". up ."
+    "left down right";
+  gap: 7px;
+  width: min(100%, 238px);
+  margin: 12px auto 4px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.direction-button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid rgba(74, 224, 255, .52);
+  border-radius: 10px;
+  color: #f3faff;
+  background: linear-gradient(180deg, #1c2a43 0%, #101a2d 100%);
+  box-shadow:
+    0 3px 0 #050914,
+    0 5px 12px rgba(0,0,0,.32),
+    inset 0 1px 0 rgba(255,255,255,.13),
+    0 0 10px rgba(0,211,255,.08);
+  font: 800 25px/1 "DM Mono", monospace;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 80ms ease, border-color 80ms ease, background 80ms ease;
+}
+.direction-button:active {
+  transform: translateY(2px);
+  border-color: #a6f8ff;
+  background: linear-gradient(180deg, #24506a 0%, #142b43 100%);
+  box-shadow: 0 1px 0 #050914, inset 0 1px 5px rgba(0,0,0,.3), 0 0 14px rgba(0,225,255,.2);
+}
+.direction-button:focus-visible {
+  outline: 2px solid #7cf7dc;
+  outline-offset: 3px;
+}
+.direction-up { grid-area: up; }
+.direction-left { grid-area: left; }
+.direction-down { grid-area: down; }
+.direction-right { grid-area: right; }
+@media (max-width: 420px) {
+  .direction-pad {
+    grid-template-rows: 44px 44px;
+    width: min(100%, 220px);
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .direction-button { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .direction-button { transition: none; }
+}
