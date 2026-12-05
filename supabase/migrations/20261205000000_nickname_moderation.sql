@@ -13,15 +13,15 @@ declare
   v_token text;
   v_compact text;
   v_blocked text[] := array[
-    'arrombado','arrombada','arrombados','arrombadas',
+    'arombado','arombada','arombados','arombadas',
     'buceta','bucetao','bucetinha','bucetuda',
     'caralho','carai','krl','krlh','cacete','arombado',
     'corno','cornos','cornuda','cornudo',
     'desgraca','desgracado','desgracada',
     'fdp','filhadaputa','foda','fodase','foder','fode','fodendo',
     'fodido','fodida','fudido','fudida',
-    'merda','merdas','piranha','porra',
-    'puta','puto','putas','putos','putaria','putaso','pora','ashole','bulshit','niger','niga','putasso','putassa','putinha','putona',
+    'merda','merdas','piranha','pora','porada','poras',
+    'puta','puto','putas','putos','putaria','putaso','putasa','ashole','bulshit','niger','niga','putinha','putona',
     'retardado','retardada','retardados','retardadas',
     'bundao','bunduda','bundudo','viado','viada','viadinho',
     'vagabundo','vagabunda','bosta','bostao','bostinha','cuzao','cuzinho',
