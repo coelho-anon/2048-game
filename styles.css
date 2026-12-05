@@ -3922,3 +3922,25 @@ body.start-glitch:after {
 .boot-rank-row.rank-top-2 strong { color: #e5f1ff; text-shadow: 0 0 8px #b8d5f766; }
 .boot-rank-row.rank-top-3 { border: 1px solid #c88d6355; background: linear-gradient(90deg,#8a4d2b1c,#ffffff04); }
 .boot-rank-row.rank-top-3 strong { color: #ffc49a; text-shadow: 0 0 8px #e58b5f66; }
+
+
+/* Ajustes de câmera: retorno mais lento e um glitch curto no tabuleiro ao sair do zoom. */
+.board {
+  transition: transform 760ms cubic-bezier(.16,.72,.2,1);
+}
+.stage.combo-cooling .board {
+  transition: transform 1.35s cubic-bezier(.14,.58,.2,1) !important;
+}
+.board.camera-return-glitch {
+  animation: cameraReturnGlitch .42s steps(1,end) both;
+}
+@keyframes cameraReturnGlitch {
+  0%, 100% { filter: none; }
+  14% { filter: contrast(1.55) saturate(1.7) hue-rotate(24deg); transform: scale(var(--camera-zoom)) translateX(-3px); }
+  29% { filter: brightness(1.65) contrast(1.3); transform: scale(var(--camera-zoom)) translateX(3px); }
+  43% { filter: none; transform: scale(var(--camera-zoom)) translateX(-1px); }
+  62% { filter: contrast(1.25) hue-rotate(-18deg); transform: scale(var(--camera-zoom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board.camera-return-glitch { animation: none !important; }
+}
