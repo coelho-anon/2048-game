@@ -26,9 +26,15 @@
           <span class="boot-tile tile-d">16</span>
         </div>
         <h2>2048 <span>IMPACT</span></h2>
-        <p>CARREGANDO A GRADE NEURAL</p>
+        <p>PREPARANDO SUA PRÓXIMA PARTIDA</p>
         <div class="boot-progress"><i></i></div>
-        <small>INITIALIZING VISUAL SYSTEMS</small>
+        <section class="boot-rank-panel" aria-label="Melhores jogadores">
+          <div class="boot-rank-heading"><span>HALL OF PLAYERS</span><i>TOP 03</i></div>
+          <div class="boot-rank-list" id="bootRankList">
+            <span class="boot-rank-empty">Sincronizando jogadores...</span>
+          </div>
+        </section>
+        <small>VISUAL SYSTEMS · RANKING · FLAGS</small>
       </div>
     </div>
 
@@ -129,13 +135,13 @@
             />
             <div class="rank-field">
               <label for="playerNickname">SEU APELIDO NO RANKING</label
-              ><input
+              ><div class="nickname-input-wrap"><input
                 id="playerNickname"
                 maxlength="16"
                 minlength="2"
                 autocomplete="nickname"
                 placeholder="Apelido (máx. 16 caracteres)"
-              /><div class="nickname-meta"><span class="nickname-warning" id="nicknameWarning" role="alert" hidden>palavrão não, danadinho!</span><span class="nickname-counter" id="nicknameCounter" aria-live="polite">0/16 · restam 16</span></div><button class="tool primary" id="submitScore">
+              /><span class="nickname-counter" id="nicknameCounter" aria-live="polite">0/16</span></div><div class="nickname-meta"><span class="nickname-warning" id="nicknameWarning" role="alert" hidden>palavrão não, danadinho!</span></div><button class="tool primary" id="submitScore">
                 ENVIAR PONTUAÇÃO AO RANKING ↗
               </button>
               <div
