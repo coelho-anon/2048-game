@@ -78,6 +78,16 @@
     document.getElementById("ranking").textContent = "🏆 " + tr("RANKING", "LEADERBOARD");
     document.getElementById("new").textContent = "NEW GAME ↗";
     document.getElementById("status").textContent = tr("DESLIZE PARA COMEÇAR", "SWIPE TO START");
+    document.title = "2048 — Impact Edition";
+    document.querySelector(".boot-content p").textContent = tr("CARREGANDO A GRADE NEURAL", "LOADING THE NEURAL GRID");
+    document.querySelector(".boot-content small").textContent = "INITIALIZING VISUAL SYSTEMS";
+    document.querySelector(".brand p").textContent = tr("SISTEMA CIBERNÉTICO · v2.048", "CYBERNETIC SYSTEM · v2.048");
+    document.getElementById("confirmCancel").textContent = tr("CANCELAR", "CANCEL");
+    document.getElementById("confirmAccept").textContent = tr("CONFIRMAR", "CONFIRM");
+    document.querySelector(".rank-note").textContent = tr(
+      "O ranking é público. Resultados enviados pelo navegador ainda podem ser manipulados.",
+      "The leaderboard is public. Scores submitted from a browser can still be manipulated."
+    );
     document.getElementById("comboReadout").textContent = "COMBO ×" + combo;
     const help = document.querySelector(".help");
     if (help) help.innerHTML = currentLanguage === "en"
@@ -1151,14 +1161,14 @@
     document.getElementById("playerNickname").disabled = false;
     document.getElementById("submitScore").disabled = false;
     document.getElementById("submitScore").textContent =
-      "ENVIAR PONTUAÇÃO AO RANKING ↗";
+      tr("ENVIAR PONTUAÇÃO AO RANKING ↗", "SUBMIT SCORE ↗");
     document.getElementById("endTitle").textContent = "GAME OVER";
     document.getElementById("endText").textContent =
       currentLanguage === "en"
         ? "You scored " + score.toLocaleString("en-US") + " points. Check your leaderboard position and submit your result."
         : "Você chegou a " + score.toLocaleString("pt-BR") + " pontos. Veja sua posição no ranking e envie seu resultado.";
     document.getElementById("gameOverRankPosition").textContent =
-      "Calculando sua posição...";
+      tr("Calculando sua posição...", "Calculating your rank...");
     saveRunPrint();
     if (continueUsed) showFinalGameOver();
     else {
@@ -1236,8 +1246,9 @@
       else list.splice(index, 0, pending);
     }
     if (!list.length) {
-      container.innerHTML =
-        '<p class="empty-gallery">Ainda não há pontuações. Seja o primeiro!</p>';
+      container.innerHTML = currentLanguage === "en"
+        ? '<p class="empty-gallery">No scores yet. Be the first!</p>'
+        : '<p class="empty-gallery">Ainda não há pontuações. Seja o primeiro!</p>';
       return;
     }
     list.slice(0, 50).forEach((row, index) => {
@@ -1254,11 +1265,11 @@
       name.textContent = row.nickname;
       const detail = document.createElement("small");
       detail.textContent = row._pending
-        ? "SUA PONTUAÇÃO · " +
-          Number(row.score).toLocaleString("pt-BR") +
-          " PONTOS"
-        : "RECORDE " +
-          Number(row.best || 0).toLocaleString("pt-BR") +
+        ? (currentLanguage === "en" ? "YOUR SCORE · " : "SUA PONTUAÇÃO · ") +
+          Number(row.score).toLocaleString(currentLanguage === "en" ? "en-US" : "pt-BR") +
+          (currentLanguage === "en" ? " PTS" : " PONTOS")
+        : (currentLanguage === "en" ? "BEST " : "RECORDE ") +
+          Number(row.best || 0).toLocaleString(currentLanguage === "en" ? "en-US" : "pt-BR") +
           " · COMBO ×" +
           Number(row.combo || 0);
       player.append(name, detail);
@@ -1300,8 +1311,10 @@
       nickname.length > 16 ||
       !/^[A-Za-z0-9À-ÿ _-]+$/.test(nickname)
     ) {
-      status.textContent =
-        "Use 2 a 16 caracteres: letras, números, espaço, _ ou -.";
+      status.textContent = tr(
+        "Use 2 a 16 caracteres: letras, números, espaço, _ ou -.",
+        "Use 2–16 characters: letters, numbers, spaces, _ or -."
+      );
       return;
     }
     button.disabled = true;
@@ -1340,8 +1353,9 @@
   }
   async function loadRanking() {
     const list = document.getElementById("gameOverRankList");
-    list.innerHTML =
-      '<p class="empty-gallery">Carregando ranking global...</p>';
+    list.innerHTML = currentLanguage === "en"
+      ? '<p class="empty-gallery">Loading global leaderboard...</p>'
+      : '<p class="empty-gallery">Carregando ranking global...</p>';
     const headers = {
       apikey: SUPABASE_KEY,
       Authorization: "Bearer " + SUPABASE_KEY,
@@ -1360,8 +1374,9 @@
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
     } catch (error) {
       console.error("Falha ao carregar ranking:", error);
-      list.innerHTML =
-        '<p class="empty-gallery">Não foi possível carregar o ranking. Tente novamente.</p>';
+      list.innerHTML = currentLanguage === "en"
+        ? '<p class="empty-gallery">Could not load the leaderboard. Try again.</p>'
+        : '<p class="empty-gallery">Não foi possível carregar o ranking. Tente novamente.</p>';
       document.getElementById("gameOverRankPosition").textContent =
         "Ranking indisponível no momento.";
       return;
@@ -1483,7 +1498,13 @@
   let confirmAction = null;
   const confirmMenu = document.getElementById("confirmMenu");
   function showConfirm(message, action) {
-    document.getElementById("confirmMessage").textContent = message;
+    const translatedMessage = currentLanguage === "en"
+      ? ({
+          "Tem certeza que deseja reiniciar o jogo?": "Are you sure you want to restart the game?",
+          "Tem certeza que deseja descartar sua pontuação?": "Are you sure you want to discard your score?"
+        }[message] || message)
+      : message;
+    document.getElementById("confirmMessage").textContent = translatedMessage;
     confirmAction = action;
     confirmMenu.hidden = false;
   }
