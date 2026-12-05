@@ -1,6 +1,8 @@
 name: Game runtime checks
 
 on:
+  push:
+    branches: [feature/impact-combo-dragon-ranking]
   pull_request:
     branches: [main]
     paths:
