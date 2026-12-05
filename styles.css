@@ -4285,10 +4285,10 @@ body.start-glitch:after {
 /* Seleção por crosshair, tremor da janela e feedback de palavrão. */
 .fullscreen-modal { animation: fullscreenWindowSway 5.8s ease-in-out infinite; transform-origin: 50% 60%; }
 @keyframes fullscreenWindowSway {
-  0%,100% { transform: translate3d(0,0,0) rotate(0deg); }
-  22% { transform: translate3d(-1.5px,1px,0) rotate(-.22deg); }
-  48% { transform: translate3d(1px,-.7px,0) rotate(.18deg); }
-  73% { transform: translate3d(1.3px,.5px,0) rotate(.14deg); }
+  0%,100% { transform: translateY(0) scale(1) translate3d(0,0,0) rotate(0deg); }
+  22% { transform: translateY(0) scale(1) translate3d(-1.5px,1px,0) rotate(-.22deg); }
+  48% { transform: translateY(0) scale(1) translate3d(1px,-.7px,0) rotate(.18deg); }
+  73% { transform: translateY(0) scale(1) translate3d(1.3px,.5px,0) rotate(.14deg); }
 }
 .fullscreen-computer { animation: computerWindowSway 3.7s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes computerWindowSway {
