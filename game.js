@@ -1081,7 +1081,7 @@
   }
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
-    if (busy || overlay.classList.contains("open")) return;
+    if (!gameStarted || busy || overlay.classList.contains("open")) return;
     const next = empty(),
       merged = [],
       events = [],
@@ -2249,8 +2249,6 @@
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
     } catch (error) {
       console.error("Falha na preparação inicial:", error);
-    
-  init();
       resizeCanvas();
       drawSpace();
     } finally {
