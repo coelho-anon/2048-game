@@ -2876,3 +2876,231 @@ button, input, textarea, select, a {
 .tile.merge-impact > .merge-level-aura {
   animation: celestialLevelUp .92s cubic-bezier(.16,.72,.25,1) both;
 }
+
+
+/* BREAK MODE: charge banking, full-screen callout and kinetic tile detonation. */
+.lang-toggle {
+  flex: 0 0 auto;
+  min-width: 42px;
+  padding-inline: 10px;
+  color: #7cf7dc;
+  border-color: #7cf7dc66;
+}
+.break-charge {
+  position: absolute;
+  z-index: 8;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  min-height: 58px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  border: 1px solid #ff667caa;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(160deg, #451c2b, #171525);
+  box-shadow: 0 0 18px #ff315955, inset 0 0 12px #ff315922;
+  pointer-events: none;
+}
+.break-charge[hidden] { display: none; }
+.break-charge-icon {
+  font: 900 22px/1 "Barlow Condensed", sans-serif;
+  color: #ff758a;
+  text-shadow: 0 0 10px #ff3159;
+}
+.break-charge strong {
+  font: 900 22px/.9 "Barlow Condensed", sans-serif;
+}
+.break-charge small {
+  color: #ff9aaa;
+  font: 700 7px "DM Mono", monospace;
+  letter-spacing: .12em;
+}
+.stage.break-mode-active .tile {
+  animation: breakRedPulse .72s cubic-bezier(.2,.8,.2,1) infinite alternate;
+  filter: sepia(.22) saturate(1.55) hue-rotate(300deg);
+}
+.stage.break-mode-active .tile-label {
+  text-shadow: 0 0 10px #ff6a7d, 0 0 18px #ff3159;
+}
+@keyframes breakRedPulse {
+  from { box-shadow: 0 5px 0 #0003, inset 0 1px #ffffff70, 0 0 5px #ff405533; }
+  to { box-shadow: 0 5px 0 #0003, inset 0 1px #ffffffaa, 0 0 18px #ff3159bb, 0 0 28px #ff315944; }
+}
+.break-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: radial-gradient(ellipse at center, #310e20eF 0%, #090712eF 72%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s ease, visibility .2s ease;
+}
+.break-prompt.show {
+  opacity: 1;
+  visibility: visible;
+  animation: breakPromptFade 2.3s ease both;
+}
+.break-prompt-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 310px);
+  padding: 25px 20px;
+  border: 1px solid #ff627c99;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #281425f5, #0e1322f5);
+  box-shadow: 0 0 35px #ff315955, inset 0 0 25px #ff31591c;
+  text-align: center;
+  transform: scale(.88);
+}
+.break-prompt.show .break-prompt-card {
+  animation: breakCardImpact .48s cubic-bezier(.16,1.4,.3,1) both;
+}
+.cracked-tile {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #fff8;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #ff9a9e, #9e294f 62%, #39172d);
+  box-shadow: 0 8px 0 #180c1d, 0 0 26px #ff416c99, inset 0 2px 9px #fff9;
+  transform: rotate(-5deg);
+}
+.cracked-tile:before,
+.cracked-tile:after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 72px;
+  background: #fff;
+  opacity: .9;
+  box-shadow: 0 0 7px #fff, 0 0 13px #ffced7;
+  transform: rotate(34deg);
+}
+.cracked-tile:before { left: 37px; top: -8px; }
+.cracked-tile:after { left: 48px; top: 19px; height: 48px; transform: rotate(-48deg); }
+.cracked-tile span {
+  position: relative;
+  z-index: 1;
+  color: white;
+  font: 900 27px "Barlow Condensed", sans-serif;
+  text-shadow: 0 2px 5px #53142c;
+}
+.break-prompt-card > strong {
+  color: #fff;
+  font: 900 34px/.95 "Barlow Condensed", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 0 0 17px #ff3159;
+}
+.break-prompt-card small {
+  color: #ffe6ed;
+  font: 700 9px "DM Mono", monospace;
+  letter-spacing: .08em;
+}
+.break-prompt-card em {
+  color: #ff8fa5;
+  font: 500 8px "DM Mono", monospace;
+  font-style: normal;
+  letter-spacing: .05em;
+}
+@keyframes breakPromptFade {
+  0%, 13% { opacity: 0; }
+  22%, 74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes breakCardImpact {
+  0% { transform: scale(.65) rotate(-5deg); }
+  68% { transform: scale(1.05) rotate(1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.nuclear-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, #fff 0%, #fff 9%, #eafaff 24%, #fff 52%, #ffffff00 100%);
+}
+body.nuclear-flash .nuclear-flash {
+  animation: nuclearWhiteout .86s cubic-bezier(.12,.7,.2,1) both;
+}
+@keyframes nuclearWhiteout {
+  0% { opacity: 0; }
+  12% { opacity: .94; }
+  34% { opacity: .72; }
+  62% { opacity: .18; }
+  100% { opacity: 0; }
+}
+.cell.nuke-hit {
+  animation: nuclearKick .82s cubic-bezier(.12,.8,.2,1) both;
+}
+.cell.nuke-hit .tile {
+  animation: nuclearTileWhite .82s ease-out both;
+}
+@keyframes nuclearKick {
+  0% { transform: translate3d(0,0,0) scale(1); }
+  18% { transform: translate3d(var(--kick-x),var(--kick-y),0) scale(1.04); }
+  42% { transform: translate3d(calc(var(--kick-x) * -.45),calc(var(--kick-y) * -.45),0) scale(.99); }
+  100% { transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes nuclearTileWhite {
+  0%, 12% { filter: brightness(1); }
+  28% { filter: brightness(3.5) grayscale(1); }
+  48% { filter: brightness(2.1) grayscale(.65); }
+  100% { filter: brightness(1) grayscale(0); }
+}
+.continue-overlay { z-index: 30; }
+.continue-modal {
+  width: min(100%, 390px);
+  border-color: #ff718b99;
+  background: linear-gradient(150deg, #281b31, #111626 72%, #291523);
+  box-shadow: 0 0 45px #ff315933, 0 25px 90px #000d;
+  text-align: center;
+}
+.continue-modal h2 {
+  color: #fff;
+  text-shadow: 0 0 22px #ff5c91aa;
+}
+.continue-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.continue-actions .tool {
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+}
+.continue-actions .tool.primary {
+  background: linear-gradient(100deg, #7cf7dc, #b4ffe8);
+}
+.continue-modal .rank-status {
+  margin-top: 12px;
+  text-align: center;
+}
+@media (max-width: 430px) {
+  .break-charge { right: 4px; width: 35px; min-height: 50px; }
+  .break-prompt-card { width: min(100%, 285px); }
+  .continue-modal { padding: 22px 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.break-mode-active .tile,
+  .break-prompt.show,
+  .break-prompt.show .break-prompt-card,
+  body.nuclear-flash .nuclear-flash,
+  .cell.nuke-hit,
+  .cell.nuke-hit .tile {
+    animation-duration: .01ms !important;
+  }
+}
