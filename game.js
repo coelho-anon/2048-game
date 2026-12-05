@@ -573,36 +573,48 @@
     floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
-  function shake(hard) {
-    // A câmera move o conjunto inteiro, não apenas os números dentro do tabuleiro.
+  function shake(hard, freezeAtImpact = false) {
+    const frozen = getComputedStyle(stage).transform;
+    if (cameraHoldTimer) clearTimeout(cameraHoldTimer);
     if (cameraAnimation) cameraAnimation.cancel();
-    const distance = hard ? 8 : 4.5;
-    const angle = hard ? 0.52 : 0.28;
+    stage.style.transform = frozen === "none" ? "" : frozen;
+    const intensity = 1 + Math.max(0, combo - 1) * 0.24;
+    const distance = (hard ? 9 : 5.5) * intensity;
+    const angle = (hard ? 0.72 : 0.38) * intensity;
+    const from = stage.style.transform || "translate3d(0,0,0) rotate(0deg)";
     cameraAnimation = stage.animate([
-      { transform: "translate3d(0,0,0) rotate(0deg)" },
-      { transform: `translate3d(${-distance}px, ${distance * .22}px, 0) rotate(${-angle}deg)`, offset: .18 },
-      { transform: `translate3d(${distance * .72}px, ${-distance * .16}px, 0) rotate(${angle * .72}deg)`, offset: .42 },
-      { transform: `translate3d(${-distance * .34}px, ${distance * .12}px, 0) rotate(${-angle * .3}deg)`, offset: .68 },
+      { transform: from },
+      { transform: "translate3d(" + (-distance) + "px," + (distance * .34) + "px,0) rotate(" + (-angle) + "deg)", offset: .16 },
+      { transform: "translate3d(" + (distance * .86) + "px," + (-distance * .28) + "px,0) rotate(" + (angle * .82) + "deg)", offset: .34 },
+      { transform: "translate3d(" + (-distance * .58) + "px," + (-distance * .18) + "px,0) rotate(" + (-angle * .72) + "deg)", offset: .52 },
+      { transform: "translate3d(" + (distance * .38) + "px," + (distance * .22) + "px,0) rotate(" + (angle * .42) + "deg)", offset: .72 },
       { transform: "translate3d(0,0,0) rotate(0deg)" }
-    ], { duration: hard ? 560 : 420, easing: "cubic-bezier(.18,.72,.22,1)" });
+    ], { duration: Math.min(900, (hard ? 650 : 480) + combo * 24), easing: "cubic-bezier(.16,.82,.22,1)" });
+    cameraAnimation.onfinish = () => { stage.style.transform = ""; cameraAnimation = null; };
     const zoom = Number(stage.style.getPropertyValue("--camera-zoom") || 1);
     if (boardImpactAnimation) boardImpactAnimation.cancel();
     boardImpactAnimation = boardEl.animate([
-      { transform: `scale(${zoom})` },
-      { transform: `scale(${Math.min(1.14, zoom + (hard ? .065 : .038))})`, offset: .24 },
-      { transform: `scale(${Math.max(1, zoom - .012)})`, offset: .72 },
-      { transform: `scale(${zoom})` }
+      { transform: "scale(" + zoom + ")" },
+      { transform: "scale(" + Math.min(1.72, zoom + (hard ? .075 : .045)) + ")", offset: .24 },
+      { transform: "scale(" + Math.max(1, zoom - .012) + ")", offset: .72 },
+      { transform: "scale(" + zoom + ")" }
     ], { duration: hard ? 620 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
-    stage.classList.remove("shake", "hard");
     stage.classList.add("shake");
-    if (hard) stage.classList.add("hard");
+    stage.classList.toggle("hard", hard);
     const lens = stage.querySelector(".camera-lens");
-    if (lens) {
-      lens.classList.remove("impact-active");
-      void lens.offsetWidth;
-      lens.classList.add("impact-active");
+    if (lens) { lens.classList.remove("impact-active"); void lens.offsetWidth; lens.classList.add("impact-active"); }
+    if (freezeAtImpact) {
+      cameraHoldTimer = setTimeout(() => {
+        if (!cameraAnimation) return;
+        cameraAnimation.pause();
+        const current = getComputedStyle(stage).transform;
+        cameraAnimation.cancel();
+        cameraAnimation = null;
+        stage.style.transform = current === "none" ? "" : current;
+      }, 260);
+    } else {
+      cameraHoldTimer = setTimeout(() => stage.classList.remove("shake", "hard"), 620);
     }
-    setTimeout(() => stage.classList.remove("shake", "hard"), hard ? 580 : 440);
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
