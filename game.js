@@ -20,10 +20,8 @@
     spaceGridWidth = 0,
     spaceGridHeight = 0,
     spaceGridDpr = 0;
-  const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
   const particleLimit = 72;
-  const shardLimit = 32;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
@@ -89,7 +87,6 @@
     combo = 0;
     turn = 0;
     history = [];
-    shards = [];
 
     particles = [];
     floats = [];
@@ -242,81 +239,73 @@
     if (!animFrame && !document.hidden)
       animFrame = requestAnimationFrame(animateFX);
   }
-  function burst(x, y, color, count = 22, speed = 2.7) {
-    const room = Math.max(
-        0,
-        particleLimit - particles.length,
-      ),
-      amount = Math.min(count, room);
-    for (let i = 0; i < amount; i++) {
-      const a = Math.random() * Math.PI * 2,
-        s = (0.5 + Math.random()) * speed;
-      particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * s + (Math.random() - 0.5) * 1.5,
-        vy: Math.sin(a) * s - Math.random() * 1.2,
-        life: 28 + Math.random() * 16,
-        max: 44,
-        size: 2 + Math.random() * 4,
-        color,
-        gravity: 0.045,
-        drag: 0.985,
-      });
-    }
-    if (amount) ensureFXAnimation();
+  // Três coreografias determinísticas: parecem variadas, mas não usam física.
+  const explosionPatterns = [
+    // 1) Anel radial: estilhaços distribuídos em todas as direções.
+    Array.from({ length: 14 }, (_, i) => {
+      const a = (Math.PI * 2 * i) / 14;
+      return { dx: Math.cos(a), dy: Math.sin(a), size: i % 3 === 0 ? 7 : 4 };
+    }),
+    // 2) Estrela: oito raios longos alternados com raios curtos.
+    Array.from({ length: 12 }, (_, i) => {
+      const a = (Math.PI * 2 * i) / 12;
+      const reach = i % 2 === 0 ? 1 : 0.48;
+      return { dx: Math.cos(a) * reach, dy: Math.sin(a) * reach, size: i % 2 === 0 ? 7 : 4 };
+    }),
+    // 3) Duplo arco: expansão horizontal e vertical em duas distâncias.
+    Array.from({ length: 16 }, (_, i) => {
+      const a = (Math.PI * 2 * i) / 16;
+      const reach = i % 2 === 0 ? 1 : 0.62;
+      return { dx: Math.cos(a) * reach, dy: Math.sin(a) * reach, size: i % 4 === 0 ? 8 : 4 };
+    }),
+  ];
+  let explosionSequence = 0;
+  function ensureFXAnimation() {
+    if (!animFrame && !document.hidden)
+      animFrame = requestAnimationFrame(animateFX);
+  }
+  function addBurstParticle(x, y, dx, dy, color, size, life = 34, glyph = "") {
+    if (particles.length >= particleLimit) return;
+    particles.push({
+      x, y, dx, dy, color, size, glyph,
+      age: 0, life, max: life,
+    });
   }
   function explodeBlock(x, y, value) {
-    const requestedCount = Math.min(
-        16,
-        12 + Math.floor(Math.log2(value / 2)),
-      ),
-      count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
-      base = mergeColor(value);
-    for (let i = 0; i < count; i++) {
-      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42,
-        sp = 5.5 + Math.random() * 8.5;
-      shards.push({
-        x: x + (Math.random() - 0.5) * 13,
-        y: y + (Math.random() - 0.5) * 13,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 3.2,
-        gravity: 0.06 + Math.random() * 0.05,
-        life: 52 + Math.random() * 16,
-        max: 68,
-        size: 5 + Math.random() * 11,
-        rot: Math.random() * 6,
-        spin: (Math.random() - 0.5) * 0.3,
-        color: i % 4 === 0 ? "#ffffff" : i % 7 === 0 ? "#ff5cba" : base,
-        shape: i % 4 === 0 ? 2 : i % 3,
-      });
-    }
-    burst(x, y, base, 14, 7.0);
-    burst(x, y, "#ffffff", 7, 7.5);
-    matrixImpact(x, y, value);
-  }
-  // Pequenos glifos digitais aparecem só no instante do impacto.
-  function matrixImpact(x, y, value) {
-    const glyphs = "01アイ<>/\\{}";
-    const count = 4;
-    const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
+    const patternIndex = explosionSequence++ % explosionPatterns.length;
+    const pattern = explosionPatterns[patternIndex];
+    const base = mergeColor(value);
+    const reach = 24 + Math.min(16, Math.log2(value / 2) * 2);
     const room = Math.max(0, particleLimit - particles.length);
-    for (let i = 0; i < Math.min(count, room); i++) {
-      particles.push({
-        x: x + (Math.random() - 0.5) * 30,
-        y: y + (Math.random() - 0.5) * 24,
-        vx: (Math.random() - 0.5) * 1.3,
-        vy: -0.45 - Math.random() * 1.1,
-        life: 18 + Math.random() * 8,
-        max: 26,
-        size: 9,
-        color,
-        glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
-        gravity: 0,
-        drag: 0.97,
-      });
+    const count = Math.min(pattern.length, room);
+    for (let i = 0; i < count; i++) {
+      const p = pattern[i];
+      const color = i % 5 === 0 ? "#ffffff" : i % 7 === 0 ? "#ff5cba" : base;
+      addBurstParticle(x, y, p.dx * reach, p.dy * reach, color, p.size, 30 + (i % 3) * 4);
     }
-    if (count) ensureFXAnimation();
+    // Pequenos pontos internos dão corpo ao impacto sem simular colisões.
+    const inner = [
+      [-9, -5], [8, -7], [5, 9], [-7, 8], [0, -12], [12, 1],
+    ];
+    for (let i = 0; i < inner.length; i++) {
+      const p = inner[i];
+      addBurstParticle(x, y, p[0], p[1], i % 2 ? "#ffffff" : base, i % 2 ? 3 : 4, 18);
+    }
+    matrixImpact(x, y, value);
+    ensureFXAnimation();
+  }
+  // Glifos em trajetórias curtas e pré-definidas, sem aceleração ou gravidade.
+  function matrixImpact(x, y, value) {
+    const glyphs = ["0", "1", "<", ">", "/", "\\\\"];
+    const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
+    const paths = [
+      [-16, -12], [15, -10], [-12, 13], [14, 14],
+    ];
+    const room = Math.max(0, particleLimit - particles.length);
+    for (let i = 0; i < Math.min(paths.length, room); i++) {
+      const p = paths[i];
+      addBurstParticle(x, y, p[0], p[1] - 7, color, 9, 22, glyphs[i]);
+    }
   }
   function mergeColor(value) {
     return value >= 1024 ? "#ffe27a" : value >= 256 ? "#ff5cba" : value >= 64 ? "#ff5c91" : value >= 16 ? "#36eaff" : "#7cf7dc";
@@ -376,47 +365,27 @@
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
-    // Compacta arrays em uma única passagem; evita splice e objetos temporários.
+    // Partículas seguem trajetórias fechadas por progresso; não há física nem colisões.
     let write = 0;
-    ctx.save();
-    for (let i = 0; i < shards.length; i++) {
-      const p = shards[i];
-      p.x += p.vx * frameScale;
-      p.y += p.vy * frameScale;
-      p.vx *= Math.pow(0.986, frameScale);
-      p.vy = p.vy * Math.pow(0.986, frameScale) + p.gravity * frameScale;
-      p.rot += p.spin * frameScale;
-      p.life -= frameScale;
-      if (p.life <= 0) continue;
-      shards[write++] = p;
-      const sprite = getShardSprite(p.shape, p.color, p.size);
-      const c = Math.cos(p.rot), s = Math.sin(p.rot);
-      ctx.setTransform(c, s, -s, c, p.x, p.y);
-      ctx.globalAlpha = Math.max(0, p.life / p.max);
-      ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
-    }
-    shards.length = write;
-    ctx.restore();
-
-    write = 0;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      p.x += p.vx * frameScale;
-      p.y += p.vy * frameScale;
-      p.vx *= Math.pow(p.drag, frameScale);
-      p.vy = p.vy * Math.pow(p.drag, frameScale) + p.gravity * frameScale;
-      p.life -= frameScale;
-      if (p.life <= 0) continue;
+      p.age += frameScale;
+      if (p.age >= p.life) continue;
       particles[write++] = p;
-      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      const progress = p.age / p.life;
+      const ease = 1 - Math.pow(1 - progress, 2);
+      const px = p.x + p.dx * ease;
+      const py = p.y + p.dy * ease;
+      ctx.globalAlpha = 1 - progress;
       if (p.glyph) {
         ctx.font = "700 " + p.size + "px DM Mono, monospace";
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = p.color;
-        ctx.fillText(p.glyph, p.x, p.y);
+        ctx.fillText(p.glyph, px, py);
       } else {
         const sprite = getParticleSprite(p.color, p.size);
-        ctx.drawImage(sprite, p.x - sprite.width / 2, p.y - sprite.height / 2);
+        ctx.drawImage(sprite, px - sprite.width / 2, py - sprite.height / 2);
       }
     }
     particles.length = write;
@@ -460,7 +429,7 @@
     }
     floats.length = write;
     ctx.globalAlpha = 1;
-    if (shards.length || particles.length || floats.length) ensureFXAnimation();
+    if (particles.length || floats.length) ensureFXAnimation();
   }
   // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
   function getParticleSprite(color, size) {
@@ -488,36 +457,6 @@
     return sprite;
   }
 
-  // O brilho dos fragmentos é rasterizado uma vez e reutilizado durante a animação.
-  function getShardSprite(shape, color, size) {
-    const px = Math.max(4, Math.round(size)),
-      key = shape + ":" + color + ":" + px;
-    if (shardSpriteCache.has(key)) return shardSpriteCache.get(key);
-    const side = Math.ceil(px * 3.2 + 14),
-      sprite = document.createElement("canvas");
-    sprite.width = side;
-    sprite.height = side;
-    const g = sprite.getContext("2d");
-    g.translate(side / 2, side / 2);
-    g.shadowBlur = color === "#ffffff" ? 12 : 5;
-    g.shadowColor = color;
-    g.fillStyle = color;
-    g.beginPath();
-    if (shape === 0) {
-      g.moveTo(-px, 0);
-      g.lineTo(px * 0.7, -px * 0.55);
-      g.lineTo(px * 0.35, px);
-      g.closePath();
-    } else if (shape === 1) {
-      g.moveTo(-px * 0.7, -px * 0.6);
-      g.lineTo(px, -px * 0.25);
-      g.lineTo(px * 0.2, px * 0.8);
-      g.closePath();
-    } else g.rect(-px * 0.55, -px * 0.55, px * 1.1, px * 1.1);
-    g.fill();
-    shardSpriteCache.set(key, sprite);
-    return sprite;
-  }
   // Feedback visual e bônus das sequências de combinações.
   function showCombo() {
     banner.classList.remove("show");
