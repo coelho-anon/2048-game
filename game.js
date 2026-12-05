@@ -165,6 +165,7 @@
     });
     rivalryTargets = targets.sort((a, b) => a.trigger - b.trigger);
     const info = document.getElementById("bootRivalryInfo");
+    renderRivalryMarkers();
     if (info) {
       const top10 = sorted[9];
       info.textContent = sorted.length
@@ -187,6 +188,7 @@
     void el.offsetWidth;
     el.classList.add("is-visible");
     if (target.type === "group") {
+      playHackerRain();
       // Caveira por 2,5 s; classificação da faixa por 0,5 s.
       rivalryHideTimer = window.setTimeout(() => {
         el.classList.add("show-ranking");
@@ -267,7 +269,10 @@
     rivalryFired.clear();
     rivalryLastScore = 0;
     if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
+    if (hackerRainTimer) clearTimeout(hackerRainTimer);
+    document.getElementById("hackerThreatRain")?.remove();
     if (rivalryOverlay) rivalryOverlay.classList.remove("is-visible");
+    stopRankingEmbers();
     activeScoreFeeds = 0;
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
@@ -336,9 +341,8 @@
       localStorage.setItem("impact2048-best", best);
     }
     bestEl.textContent = best;
-    const progressRatio = best > 0 ? Math.min(0.7, (score / best) * 0.7) : 0;
-    scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     checkRivalryProgress();
+    renderRivalryMarkers();
     comboEl.textContent = "COMBO ×" + combo;
     const highComboActive = combo >= 3;
     if (highComboActive) {
@@ -1919,46 +1923,33 @@
     layer.addEventListener("click", (e) => {
       if (e.target !== layer) return;
       if (layer === overlay) closeGameOver();
-      else if (layer !== continueOverlay) layer.classList.remove("open");
+      else if (layer !== continueOverlay) {
+        layer.classList.remove("open");
+        if (layer === rankingOverlay) stopRankingEmbers();
+      }
     });
     const close = layer.querySelector(".modal-close");
     if (close)
       close.addEventListener("click", () => {
         if (layer === overlay) closeGameOver();
-        else layer.classList.remove("open");
+        else {
+          layer.classList.remove("open");
+          if (layer === rankingOverlay) stopRankingEmbers();
+        }
       });
   });
-  let devShortcutCount = 0,
-    devShortcutHover = false;
-  const newGameButton = document.getElementById("new");
-  newGameButton.addEventListener("pointerenter", () => {
-    devShortcutHover = true;
-    devShortcutCount = 0;
-  });
-  newGameButton.addEventListener("pointerleave", () => {
-    devShortcutHover = false;
-    devShortcutCount = 0;
-  });
-  document.addEventListener("keydown", (e) => {
-    if (
-      !devShortcutHover ||
-      !newGameButton.matches(":hover") ||
-      e.target.closest?.('input,textarea,select,[contenteditable="true"]')
-    ) {
-      devShortcutCount = 0;
-      return;
-    }
-    if (e.key.toLocaleLowerCase() === "ç") {
-      e.preventDefault();
-      devShortcutCount++;
-      if (devShortcutCount >= 5) {
-        devShortcutCount = 0;
-        score = 1;
-        combo = 0;
-        updateUI(true);
-        startGameOver();
-      }
-    } else devShortcutCount = 0;
+  let devCodeBuffer = "";
+  const DEV_THREAT_CODE = "KALI2048";
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
+    if (event.key.length !== 1) return;
+    devCodeBuffer = (devCodeBuffer + event.key.toUpperCase()).slice(-DEV_THREAT_CODE.length);
+    if (devCodeBuffer !== DEV_THREAT_CODE) return;
+    devCodeBuffer = "";
+    const nextThreat = rivalryTargets.find((target) => !rivalryFired.has(target.id) && target.trigger > score);
+    if (!nextThreat) { statusEl.textContent = "NENHUMA AMEAÇA PENDENTE"; return; }
+    score = nextThreat.trigger; updateUI(true);
+    statusEl.textContent = "PROTOCOLO DEV · AMEAÇA " + nextThreat.trigger.toLocaleString("pt-BR");
   });
   document.getElementById("playAgain").addEventListener("click", init);
   document
@@ -2028,6 +2019,7 @@
   document.getElementById("ranking").addEventListener("click", () => {
     loadRanking();
     rankingOverlay.classList.add("open");
+    spawnRankingEmbers();
   });
   document
     .getElementById("refreshRanking")
