@@ -8,9 +8,8 @@
     ctx = canvas.getContext("2d");
   const spaceCanvas = document.getElementById("spaceFX"),
     spaceCtx = spaceCanvas.getContext("2d");
-  const mobilePerformance = matchMedia(
-    "(max-width: 700px), (pointer: coarse)",
-  ).matches;
+  // Esta branch é dedicada a celulares: não carrega perfis de desktop/tablet.
+  const mobilePerformance = true;
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
   const renderScale = mobilePerformance
@@ -25,7 +24,6 @@
   const particleSpriteCache = new Map();
   const particleLimit = mobilePerformance ? 144 : 280;
   const shardLimit = mobilePerformance ? 72 : 144;
-  let surgeUntil = 0, surgeLevel = 0, glitchUntil = 0;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
@@ -92,7 +90,6 @@
     turn = 0;
     history = [];
     shards = [];
-
     particles = [];
     floats = [];
     busy = false;
@@ -340,8 +337,8 @@
       label: critical ? "CRIT!" : "",
       tier: mergeTier(value || 2),
       critical: !!critical,
-      life: 48,
-      max: 48,
+      life: 42,
+      max: 42,
     });
     ensureFXAnimation();
   }
@@ -377,6 +374,7 @@
     const w = stage.clientWidth,
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
+
     for (let i = shards.length - 1; i >= 0; i--) {
       const p = shards[i];
       p.x += p.vx * frameScale;
@@ -420,18 +418,17 @@
         ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
       }
     }
-    for (let i = floats.length - 1; i >= 0; i--) {
+    let write = 0;
+    for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
       f.y -= 0.58 * frameScale;
       f.life -= frameScale;
-      if (f.life <= 0) {
-        floats.splice(i, 1);
-        continue;
-      }
+      if (f.life <= 0) continue;
+      floats[write++] = f;
       const progress = 1 - f.life / f.max;
       const palette = ["#f4ffff", "#b9faff", "#ffb9e8", "#ffe9a1"];
       const color = f.critical ? "#ffe27a" : palette[f.tier - 1];
-      const size = 18 + f.tier * 3 + (f.critical ? 4 : 0);
+      const size = 20 + f.tier * 3 + (f.critical ? 3 : 0);
       const pop = progress < 0.18
         ? 0.78 + (progress / 0.18) * 0.42
         : 1.2 - ((progress - 0.18) / 0.82) * 0.2;
@@ -458,6 +455,7 @@
       }
       ctx.restore();
     }
+    floats.length = write;
     ctx.globalAlpha = 1;
     if (shards.length || particles.length || floats.length) ensureFXAnimation();
   }
@@ -521,6 +519,7 @@
   function showCombo() {
     banner.classList.remove("show");
     void banner.offsetWidth;
+    banner.firstElementChild.textContent = "COMBO ×" + combo;
     comboLabel.textContent =
       combo >= 8 ? "UNSTOPPABLE" : combo >= 5 ? "OVERDRIVE" : "CHAIN REACTION";
     banner.classList.add("show");
@@ -531,20 +530,7 @@
     updateUI();
     const rect = stage.getBoundingClientRect();
     floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
-    triggerCyberSurge(Math.max(2, combo));
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
-  }
-  function triggerCyberSurge(level) {
-    surgeLevel = level;
-    surgeUntil = performance.now() + 2400 + Math.min(level, 8) * 380;
-    glitchUntil = performance.now() + 520;
-    document.body.classList.remove("cyber-surge");
-    void document.body.offsetWidth;
-    document.body.classList.add("cyber-surge");
-    setTimeout(
-      () => document.body.classList.remove("cyber-surge"),
-      Math.max(2600, 2800 + Math.min(level, 8) * 380),
-    );
   }
   function shake(hard) {
     stage.classList.remove("shake", "hard");
@@ -844,7 +830,6 @@
         showCombo();
         cyberBonus(gained);
       }
-      if (combo >= 3) triggerCyberSurge(combo);
     } else if (moved) shake(false);
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
@@ -1392,18 +1377,7 @@
   // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
   // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
-  let activeTracePointer = null;
   const SWIPE_THRESHOLD = 12;
-  const tracedCells = new WeakSet();
-  function traceTouchCell(e) {
-    const target = document.elementFromPoint(e.clientX, e.clientY);
-    const cell = target && target.closest ? target.closest(".cell") : null;
-    if (!cell || !boardEl.contains(cell) || tracedCells.has(cell)) return;
-    tracedCells.add(cell);
-    cell.classList.remove("touch-trace");
-    void cell.offsetWidth;
-    cell.classList.add("touch-trace");
-  }
   function finishSwipe(e) {
     if (!start || e.pointerId !== start.pointerId) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -1420,23 +1394,18 @@
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (start) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
-    activeTracePointer = e.pointerId;
-    traceTouchCell(e);
     try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
   }, { passive: true });
   boardEl.addEventListener("pointermove", (e) => {
-    if (activeTracePointer === e.pointerId) traceTouchCell(e);
     if (!start || e.pointerId !== start.pointerId) return;
     finishSwipe(e);
   }, { passive: true });
   boardEl.addEventListener("pointerup", (e) => {
     finishSwipe(e);
     if (start && e.pointerId === start.pointerId) start = null;
-    if (activeTracePointer === e.pointerId) activeTracePointer = null;
   }, { passive: true });
   boardEl.addEventListener("pointercancel", (e) => {
     if (start && e.pointerId === start.pointerId) start = null;
-    if (activeTracePointer === e.pointerId) activeTracePointer = null;
   });
   window.addEventListener("blur", () => { start = null; });
   const stageResizeObserver = new ResizeObserver(() => {

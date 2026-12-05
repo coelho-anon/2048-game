@@ -371,22 +371,6 @@ header {
   box-shadow: inset 0 2px 5px #0004;
   position: relative;
 }
-.cell.touch-trace {
-  animation: touchTracePulse 0.3s ease-out both;
-}
-@keyframes touchTracePulse {
-  0% {
-    background: #f5ffff;
-    box-shadow: inset 0 0 0 2px #ffffff, 0 0 18px #ffffffd9, 0 0 30px #8cefff99;
-  }
-  100% {
-    background: #252d42;
-    box-shadow: inset 0 2px 5px #0004;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cell.touch-trace { animation-duration: 0.12s; }
-}
 .tile {
   position: absolute;
   inset: 0;
@@ -609,29 +593,29 @@ header {
 .combo-banner {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(0.7);
+  top: 17%;
+  transform: translate(-50%, -50%) scale(0.82);
+  width: max-content;
+  max-width: 88%;
   opacity: 0;
   pointer-events: none;
   z-index: 8;
   text-align: center;
-  text-shadow:
-    0 4px 0 #000,
-    0 0 28px #ff5c91;
+  text-shadow: 0 2px 0 #000, 0 0 16px #ff5c91;
 }
 .combo-banner.show {
-  animation: comboIn 0.75s cubic-bezier(0.12, 1.5, 0.35, 1) both;
+  animation: comboIn 0.68s cubic-bezier(0.16, 1.2, 0.3, 1) both;
 }
 .combo-banner b {
   display: block;
-  font: 900 clamp(55px, 16vw, 112px)/0.8 "Barlow Condensed";
+  font: 900 clamp(62px, 17vw, 88px)/0.82 "Barlow Condensed";
   font-style: italic;
   letter-spacing: -0.04em;
   color: #fff;
 }
 .combo-banner span {
-  font-size: 11px;
-  letter-spacing: 0.3em;
+  font-size: 10px;
+  letter-spacing: 0.22em;
   color: var(--accent);
 }
 @keyframes comboIn {
@@ -643,13 +627,13 @@ header {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.12) rotate(2deg);
   }
-  70% {
+  62% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.12);
+    transform: translate(-50%, -50%) scale(1.06);
   }
 }
 .stage.frenzy {
@@ -721,9 +705,15 @@ header {
   font-size: 10px;
 }
 .combo-readout {
-  color: var(--accent);
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  color: #bffff7;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  padding: 5px 9px;
+  border: 1px solid #7cf7dc55;
+  border-radius: 7px;
+  background: #10252bd9;
+  box-shadow: inset 0 0 10px #7cf7dc12, 0 2px 8px #0004;
 }
 .help {
   margin: 12px 2px 0;
@@ -2823,7 +2813,7 @@ header {
     0 0 9px #ff5c9166 !important;
 }
 .combo-banner.show {
-  animation: comboInCompact 0.48s cubic-bezier(0.2, 0.8, 0.25, 1) both !important;
+  animation: comboInCompact 0.72s cubic-bezier(0.2, 0.8, 0.25, 1) both !important;
 }
 .combo-banner b {
   font-size: clamp(27px, 8vw, 44px) !important;
@@ -2849,5 +2839,32 @@ header {
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+
+/* MOBILE-ONLY BUILD
+   A interface usa dimensões de telefone em qualquer viewport.
+   Não há layout separado para tablet ou desktop nesta branch. */
+:root {
+  --cell: clamp(52px, 19vw, 82px);
+  --gap: clamp(7px, 2vw, 12px);
+}
+.app {
+  width: min(calc(100% - 24px), 430px);
+  max-width: 430px;
+  margin-inline: auto;
+}
+.stats-wrap {
+  min-width: 0;
+}
+button, input, textarea, select, a {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 561px) {
+  html, body {
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
   }
 }
