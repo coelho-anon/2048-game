@@ -84,7 +84,7 @@
     rivalryOverlay.setAttribute("role", "status");
     rivalryOverlay.setAttribute("aria-live", "polite");
     rivalryOverlay.setAttribute("aria-atomic", "true");
-    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="skull-glow" d="M50 8C26 8 12 25 12 47c0 15 8 25 19 31v12h12V79h14v11h12V78c11-7 19-17 19-31C88 25 74 8 50 8ZM31 46c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Zm26 0c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Z"/><path class="skull-core" d="M50 8C26 8 12 25 12 47c0 15 8 25 19 31v12h12V79h14v11h12V78c11-7 19-17 19-31C88 25 74 8 50 8ZM31 46c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Zm26 0c0-8 5-13 12-13s11 5 11 13-5 13-11 13-12-5-12-13Z"/><path class="skull-eye" d="M38 46h1m22 0h1M43 68l7 4 7-4M39 81v8m10-8v8m10-8v8"/></svg></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
+    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><svg class="skull-art skull-group" viewBox="0 0 180 112"><defs><linearGradient id="robotMetal" x2="0" y2="1"><stop stop-color="#d9fbff"/><stop offset=".48" stop-color="#5c91a5"/><stop offset="1" stop-color="#152c3b"/></linearGradient></defs><g fill="url(#robotMetal)" stroke="#8ff7ff" stroke-width="2"><path d="M28 29 42 12 61 23 90 13 119 23 138 12 152 29 146 78 126 94 54 94 34 78Z"/><path d="M39 45 65 35 82 47 98 47 115 35 141 45 132 69 111 81 69 81 48 69Z" fill="#102d3c"/></g><g fill="#5ff4ff" stroke="#d9ffff" stroke-width="2"><path d="m49 47 26-7 10 13-10 11-26-4Z"/><path d="m131 47-26-7-10 13 10 11 26-4Z"/></g><path d="m82 68 8-8 8 8-8 12Z" fill="#d7faff"/><path d="M68 88v12m13-12v13m18-13v13m13-13v12" stroke="#8ff7ff" stroke-width="4"/><path d="m20 42-10 8 10 7m140-15 10 8-10 7" fill="none" stroke="#39dfff" stroke-width="3"/></svg><svg class="skull-art skull-top10" viewBox="0 0 160 160"><defs><linearGradient id="cyberBone" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#8dfaff"/><stop offset="1" stop-color="#26738c"/></linearGradient></defs><path d="M80 10 99 18 119 16 126 37 145 51 137 75 140 96 119 111 111 137 91 139 80 154 68 139 47 138 40 114 19 99 25 76 14 55 34 39 38 19 61 20Z" fill="#071b29" stroke="#55edff" stroke-width="4"/><path d="M80 22 98 29 114 27 117 46 132 57 126 77 130 94 110 105 103 125 86 126 80 139 72 126 55 126 49 106 31 94 36 76 27 58 44 46 47 30 64 31Z" fill="url(#cyberBone)" stroke="#d8ffff" stroke-width="2"/><path d="m42 65 30-12 8 20-13 16-27-4Zm76 0L88 53l-8 20 13 16 27-4Z" fill="#03121d" stroke="#48eaff" stroke-width="3"/><path d="m80 77-12 25 12 9 12-9Z" fill="#092333" stroke="#8ffaff" stroke-width="2"/><path d="M58 119h44l-7 15H65Z" fill="#0b2635" stroke="#73f5ff" stroke-width="3"/><path d="m30 35-15-9m115 9 15-9M22 83 7 89m131-6 15 6" stroke="#ff477c" stroke-width="4"/><path d="M80 7v20m-8-12h16" stroke="#fff" stroke-width="3"/></svg><svg class="skull-art skull-top3" viewBox="0 0 160 160"><defs><linearGradient id="goldBone" x2=".8" y2="1"><stop stop-color="#fff5bd"/><stop offset=".45" stop-color="#e6b64c"/><stop offset="1" stop-color="#87501d"/></linearGradient></defs><path d="m80 9 13 17 21-5 3 22 20 10-8 20 12 19-20 13-5 22-24-2-12 18-14-18-23 2-6-22-20-13 12-19-8-20 20-10 3-22 21 5Z" fill="url(#goldBone)" stroke="#fff0a2" stroke-width="4"/><path d="M45 64 66 53l14 12 14-12 21 11-6 28-20 17H71L51 92Z" fill="#28190b" stroke="#ffe59a" stroke-width="3"/><path d="m53 67 21-7 5 17-13 11-14-5Zm54 0-21-7-5 17 13 11 14-5Z" fill="#100d0a" stroke="#fff0a2" stroke-width="3"/><path d="m80 82-10 20 10 8 10-8Z" fill="#d79b37"/><path d="M61 116h38l-7 13H68Z" fill="#6f4219" stroke="#ffe59a" stroke-width="2"/><path d="m80 5 7 11 13 2-9 9 2 13-13-6-13 6 2-13-9-9 13-2Z" fill="#fff1a8" stroke="#d99a32" stroke-width="2"/></svg></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
     document.body.appendChild(rivalryOverlay);
     return rivalryOverlay;
   }
@@ -242,6 +242,13 @@
     boardEl.dataset.blockedDirection = direction;
     void boardEl.offsetWidth;
     boardEl.classList.add("blocked-move-glitch", "blocked-" + direction);
+    const cameraRig = document.getElementById("cameraRig");
+    if (cameraRig) {
+      cameraRig.classList.remove("blocked-screen-shake");
+      void cameraRig.offsetWidth;
+      cameraRig.classList.add("blocked-screen-shake");
+      window.setTimeout(() => cameraRig.classList.remove("blocked-screen-shake"), 240);
+    }
     if (blockedMoveTimer) clearTimeout(blockedMoveTimer);
     blockedMoveTimer = window.setTimeout(() => {
       boardEl.classList.remove("blocked-move-glitch", "blocked-left", "blocked-right", "blocked-up", "blocked-down");
@@ -262,14 +269,14 @@
       toast.textContent = "palavrão não, danadinho!";
       document.body.appendChild(toast);
     }
-    toast.classList.remove("is-rising");
+    toast.classList.remove("is-visible");
     void toast.offsetWidth;
-    toast.classList.add("is-rising");
+    toast.classList.add("is-visible");
     if (profanityToastTimer) clearTimeout(profanityToastTimer);
     profanityToastTimer = window.setTimeout(() => {
-      toast.classList.remove("is-rising");
+      toast.classList.remove("is-visible");
       profanityToastTimer = 0;
-    }, 1450);
+    }, 3450);
   }
   function playStartGlitch() {
     if (startGlitchTimer) clearTimeout(startGlitchTimer);
