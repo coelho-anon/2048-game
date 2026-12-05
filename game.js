@@ -8,9 +8,8 @@
     ctx = canvas.getContext("2d");
   const spaceCanvas = document.getElementById("spaceFX"),
     spaceCtx = spaceCanvas.getContext("2d");
-  const mobilePerformance = matchMedia(
-    "(max-width: 700px), (pointer: coarse)",
-  ).matches;
+  // Esta branch é dedicada a celulares: não carrega perfis de desktop/tablet.
+  const mobilePerformance = true;
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
   const renderScale = mobilePerformance
@@ -1392,18 +1391,7 @@
   // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
   // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
-  let activeTracePointer = null;
   const SWIPE_THRESHOLD = 12;
-  const tracedCells = new WeakSet();
-  function traceTouchCell(e) {
-    const target = document.elementFromPoint(e.clientX, e.clientY);
-    const cell = target && target.closest ? target.closest(".cell") : null;
-    if (!cell || !boardEl.contains(cell) || tracedCells.has(cell)) return;
-    tracedCells.add(cell);
-    cell.classList.remove("touch-trace");
-    void cell.offsetWidth;
-    cell.classList.add("touch-trace");
-  }
   function finishSwipe(e) {
     if (!start || e.pointerId !== start.pointerId) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -1420,23 +1408,18 @@
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (start) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
-    activeTracePointer = e.pointerId;
-    traceTouchCell(e);
     try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
   }, { passive: true });
   boardEl.addEventListener("pointermove", (e) => {
-    if (activeTracePointer === e.pointerId) traceTouchCell(e);
     if (!start || e.pointerId !== start.pointerId) return;
     finishSwipe(e);
   }, { passive: true });
   boardEl.addEventListener("pointerup", (e) => {
     finishSwipe(e);
     if (start && e.pointerId === start.pointerId) start = null;
-    if (activeTracePointer === e.pointerId) activeTracePointer = null;
   }, { passive: true });
   boardEl.addEventListener("pointercancel", (e) => {
     if (start && e.pointerId === start.pointerId) start = null;
-    if (activeTracePointer === e.pointerId) activeTracePointer = null;
   });
   window.addEventListener("blur", () => { start = null; });
   const stageResizeObserver = new ResizeObserver(() => {
