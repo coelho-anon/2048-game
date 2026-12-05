@@ -3440,3 +3440,150 @@ body.gameover-yellow .continue-overlay.open {
 @media (prefers-reduced-motion: reduce) {
   .dragon-mark, .camera-rig, .score-progress-fill:after { animation: none !important; }
 }
+
+
+/* Refinamento de interação: tipografia legível e seleção de teclado consistente. */
+.tool {
+  font: 700 14px/1.05 "Barlow Condensed", sans-serif;
+  letter-spacing: .075em;
+  padding: 11px 13px;
+  text-shadow: 0 1px 0 #0003;
+}
+.tool.primary { font-weight: 800; }
+.toolbar .tool { font-size: 13px; }
+.modal .tool { font-size: 15px; padding: 12px 14px; }
+@media (max-width: 430px) {
+  .toolbar { gap: 6px; }
+  .toolbar .tool { font-size: 12px; padding: 10px 8px; letter-spacing: .035em; }
+}
+
+/* Campo de apelido com contador em tempo real. */
+.nickname-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  margin-top: 6px;
+}
+.nickname-meta .nickname-warning { flex: 1; margin: 0; }
+.nickname-counter {
+  flex: 0 0 auto;
+  color: #91a4bf;
+  font: 600 10px/1.2 "DM Mono", monospace;
+  letter-spacing: .015em;
+  white-space: nowrap;
+}
+.nickname-counter.near-limit { color: #ffd27a; }
+
+/* Confirmação serena: sem neon ou eletricidade, com foco de teclado discreto. */
+.confirm-menu {
+  width: min(calc(100vw - 32px), 390px);
+  padding: 23px 21px 20px;
+  border: 1px solid #627b78;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #1b2b2b, #111c22 72%);
+  box-shadow: 0 20px 70px #000c, inset 0 1px #d5fff01a;
+  color: #eaf6f0;
+}
+.confirm-kicker {
+  margin-bottom: 11px;
+  color: #9bbdb0;
+  font: 700 9px/1 "DM Mono", monospace;
+  letter-spacing: .2em;
+}
+.confirm-menu p {
+  margin: 0 0 20px;
+  color: #eff8f2;
+  font: 600 16px/1.45 "Barlow Condensed", sans-serif;
+  letter-spacing: .015em;
+}
+.confirm-actions { gap: 10px; }
+.confirm-actions .tool {
+  min-height: 42px;
+  border-color: #526963;
+  background: #243432;
+  color: #d8e8df;
+  font-size: 15px;
+}
+.confirm-actions .tool.primary {
+  border-color: #9bc8b5;
+  background: linear-gradient(135deg, #b8d9c9, #82b9a4);
+  color: #10251d;
+}
+.confirm-actions .tool.crosshair-selected {
+  outline: 2px solid #c3e4d2;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px #c3e4d255, 0 0 13px #a6d7bd33;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.confirm-actions .tool.crosshair-selected:after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #b8d8c866;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.confirm-actions .tool { position: relative; }
+
+/* Crosshair elétrico também pode ser usado nos controles do menu de continuar. */
+.continue-modal .tool.crosshair-selected {
+  outline-offset: 4px;
+}
+
+/* O combo perde energia em camadas, como um resfriamento gradual. */
+.stage.combo-cooling {
+  transition: border-color 1.15s ease, box-shadow 1.15s ease;
+}
+.stage.combo-cooling:before {
+  animation: none !important;
+  opacity: .18;
+  transition: opacity 1.15s ease;
+}
+.stage.combo-cooling .camera-lens {
+  transition: opacity 1.15s ease, filter 1.15s ease, background 1.15s ease;
+}
+.stage.combo-cooling .combo-electric-border {
+  animation: none !important;
+  opacity: 0;
+  filter: brightness(1);
+  box-shadow: none;
+  transition: opacity 1.15s ease, box-shadow 1.15s ease, filter 1.15s ease;
+}
+
+/* Clique fora da última chance: um rasgo visual curto antes de reiniciar. */
+.continue-overlay.outside-glitch {
+  animation: outsideOverlayGlitch .48s steps(2,end) both;
+}
+.continue-overlay.outside-glitch .continue-modal {
+  animation: outsideModalGlitch .48s steps(2,end) both;
+}
+.stage.outside-glitch {
+  animation: outsideStageGlitch .48s steps(2,end) both;
+}
+@keyframes outsideOverlayGlitch {
+  0% { filter: none; opacity: 1; }
+  18% { filter: hue-rotate(85deg) contrast(1.8); opacity: .82; }
+  34% { filter: hue-rotate(-70deg) contrast(1.4); transform: translateX(5px); }
+  52% { filter: invert(.16) contrast(1.7); opacity: .95; }
+  70% { filter: hue-rotate(120deg); transform: translateX(-4px); }
+  100% { filter: none; opacity: 0; }
+}
+@keyframes outsideModalGlitch {
+  0%,100% { transform: translate(0,0) skew(0); opacity: 1; }
+  20% { transform: translate(-7px,2px) skewX(-2deg); clip-path: inset(12% 0 64% 0); }
+  42% { transform: translate(5px,-2px) skewX(2deg); clip-path: inset(55% 0 18% 0); }
+  65% { transform: translate(-3px,1px); clip-path: inset(0); }
+}
+@keyframes outsideStageGlitch {
+  0%,100% { filter: none; transform: translate(0,0); }
+  20% { filter: saturate(2) hue-rotate(75deg); transform: translate(-4px,1px); }
+  38% { filter: contrast(1.8); transform: translate(4px,-2px); }
+  60% { filter: hue-rotate(-60deg); transform: translate(-2px,1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .continue-overlay.outside-glitch, .continue-overlay.outside-glitch .continue-modal,
+  .stage.outside-glitch { animation: none !important; }
+}
