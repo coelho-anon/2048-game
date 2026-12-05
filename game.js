@@ -2402,5 +2402,38 @@
       beginGameAfterDisplayChoice();
     }
   });
+
+  // Ponteiro de brasa com rastro limitado: só é criado em dispositivos com mouse.
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const emberCursor = document.createElement("i");
+    emberCursor.className = "ember-cursor";
+    emberCursor.setAttribute("aria-hidden", "true");
+    document.body.appendChild(emberCursor);
+    let lastTrailAt = 0;
+    let trailCount = 0;
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      emberCursor.classList.add("visible");
+      emberCursor.style.transform = "translate3d(" + (event.clientX - 4) + "px," + (event.clientY - 4) + "px,0)";
+      const now = performance.now();
+      if (now - lastTrailAt < 34 || trailCount >= 9) return;
+      lastTrailAt = now;
+      const spark = document.createElement("i");
+      spark.className = "ember-cursor-trail";
+      spark.setAttribute("aria-hidden", "true");
+      spark.style.setProperty("--x", (event.clientX - 2) + "px");
+      spark.style.setProperty("--y", (event.clientY - 2) + "px");
+      spark.style.transform = "translate3d(" + (event.clientX - 2) + "px," + (event.clientY - 2) + "px,0)";
+      document.body.appendChild(spark);
+      trailCount++;
+      spark.addEventListener("animationend", () => {
+        spark.remove();
+        trailCount = Math.max(0, trailCount - 1);
+      }, { once: true });
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => emberCursor.classList.remove("visible"));
+    document.addEventListener("pointerenter", () => emberCursor.classList.add("visible"));
+  }
+
   bootGame();
 })();
