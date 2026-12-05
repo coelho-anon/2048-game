@@ -84,6 +84,43 @@
     document.body.appendChild(rivalryOverlay);
     return rivalryOverlay;
   }
+  function playHackerRain() {
+    let rain = document.getElementById("hackerThreatRain");
+    if (!rain) { rain = document.createElement("div"); rain.id = "hackerThreatRain"; rain.className = "hacker-threat-rain"; rain.setAttribute("aria-hidden", "true"); document.body.appendChild(rain); }
+    rain.replaceChildren();
+    const glyphs = "01アイウエオ<>[]{}#$%";
+    for (let i = 0; i < 14; i++) {
+      const column = document.createElement("span");
+      let stream = "";
+      for (let j = 0; j < 7; j++) stream += glyphs[(i * 7 + j * 11) % glyphs.length] + "\n";
+      column.textContent = stream; column.style.left = (3 + i * 7.1) + "%";
+      column.style.animationDelay = ((i % 5) * -0.13) + "s"; column.style.animationDuration = (1.7 + (i % 4) * .16) + "s";
+      rain.appendChild(column);
+    }
+    rain.classList.remove("is-active"); void rain.offsetWidth; rain.classList.add("is-active");
+    if (hackerRainTimer) clearTimeout(hackerRainTimer);
+    hackerRainTimer = window.setTimeout(() => { rain.classList.remove("is-active"); rain.replaceChildren(); hackerRainTimer = 0; }, 2500);
+  }
+  function spawnRankingEmbers() {
+    stopRankingEmbers(); if (!rankingOverlay.classList.contains("open")) return;
+    const modal = rankingOverlay.querySelector(".rank-modal"); if (!modal) return;
+    const layer = document.createElement("div"); layer.className = "ranking-embers"; layer.setAttribute("aria-hidden", "true"); modal.appendChild(layer);
+    for (let i = 0; i < 7; i++) {
+      const ember = document.createElement("i"); ember.style.left = (7 + i * 14) + "%"; ember.style.bottom = (8 + (i % 3) * 5) + "%"; layer.appendChild(ember);
+      const drift = (i % 2 ? 1 : -1) * (18 + i * 4);
+      ember.animate([{ transform: "translate3d(0,0,0) scale(.45) rotate(-12deg)", opacity: 0 }, { transform: "translate3d(" + drift * .3 + "px,-35px,0) scale(1.1)", opacity: .9, offset: .28 }, { transform: "translate3d(" + drift + "px,-170px,0) scale(.2) rotate(24deg)", opacity: 0 }], { duration: 1850 + (i % 3) * 180, delay: i * 75, easing: "ease-out", fill: "forwards" });
+    }
+    rankingEmberTimer = window.setTimeout(() => { layer.remove(); rankingEmberTimer = 0; }, 2700);
+  }
+  function stopRankingEmbers() { if (rankingEmberTimer) clearTimeout(rankingEmberTimer); rankingEmberTimer = 0; rankingOverlay.querySelector(".ranking-embers")?.remove(); }
+  function renderRivalryMarkers() {
+    const track = document.getElementById("rivalryMarkers"); if (!track) return; track.replaceChildren();
+    const upcoming = rivalryTargets.filter((target) => !rivalryFired.has(target.id) && target.trigger > score).slice(0, 6);
+    const next = upcoming[0]; const scaleMax = Math.max(best || 0, next ? next.trigger * 1.12 : 1, score || 1);
+    scoreProgressFill.style.transform = "scaleX(" + Math.min(1, score / scaleMax) + ")";
+    const record = document.querySelector(".record-marker"); if (record) record.style.left = Math.min(100, (best / scaleMax) * 100) + "%";
+    upcoming.forEach((target) => { const marker = document.createElement("i"); marker.className = "rivalry-progress-marker marker-" + target.type; marker.style.left = Math.min(99, (target.trigger / scaleMax) * 100) + "%"; marker.title = target.title + " · " + target.trigger.toLocaleString("pt-BR") + " pontos"; marker.dataset.score = target.trigger.toLocaleString("pt-BR"); track.appendChild(marker); });
+  }
   function prepareRivalryTargets(rows) {
     const sorted = rows.map((row) => ({ nickname: row.nickname || "PLAYER", score: Number(row.score) || 0 }))
       .filter((row) => row.score > 1000).sort((a, b) => b.score - a.score);
