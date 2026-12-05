@@ -165,3 +165,20 @@ Alterações enviadas ao GitHub só aparecem no site depois que o deploy da Netl
 ## 📄 Licença
 
 Nenhuma licença específica foi declarada neste repositório. Consulte o proprietário antes de reutilizar ou redistribuir o projeto.
+
+
+## Rewarded ad integration
+
+The game exposes a small adapter contract for the game-over continue offer:
+
+```js
+window.ImpactAds = {
+  async showRewarded({ placement }) {
+    // Call your ad network's rewarded-video SDK here.
+    // Resolve only after the SDK confirms the completed reward.
+    return { rewarded: true };
+  }
+};
+```
+
+The game calls `showRewarded({ placement: "continue" })`. Return `{ rewarded: true }` only from the ad network's verified reward callback. Return `{ rewarded: false }` when the player skips, closes early, or the ad fails. Without this adapter, the continue button stays visible but does not grant the extra life. No ad network or publisher IDs are configured in this repository yet.
