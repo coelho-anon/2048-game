@@ -91,6 +91,10 @@
     document.getElementById("sharePrint").textContent = tr("↗ COMPARTILHAR", "↗ SHARE");
     document.getElementById("continueWithAd").textContent = tr("▶ ASSISTIR ANÚNCIO · CONTINUAR", "▶ WATCH AD · CONTINUE");
     document.getElementById("giveUp").textContent = tr("✕ DESISTIR", "✕ GIVE UP");
+    document.querySelector(".continue-modal .over-kicker").textContent = tr("PARTIDA INTERROMPIDA · ÚLTIMA CHANCE", "RUN INTERRUPTED · LAST CHANCE");
+    document.querySelector(".continue-modal p").textContent = tr("Assista a um anúncio recompensado para desfazer sua última jogada e continuar.", "Watch a rewarded ad to undo your last move and keep this run alive.");
+    document.querySelector(".break-prompt-card small").textContent = tr("TOQUE EM UMA PEÇA PARA DESTRUÍ-LA", "TAP A TILE TO DESTROY IT");
+    document.querySelector(".break-prompt-card em").textContent = tr("OU DESLIZE PARA GUARDAR A CARGA", "OR SWIPE TO BANK THE CHARGE");
   }
   document.getElementById("languageToggle").addEventListener("click", () => {
     currentLanguage = currentLanguage === "en" ? "pt" : "en";
@@ -642,6 +646,7 @@
     updateUI();
     statusEl.textContent = tr("BLOCO DESTRUÍDO · GRADE REINICIADA", "TILE DESTROYED · GRID CLEARED");
     nuclearBlast(center.x, center.y, value);
+    if (!canMove() && breakCharges <= 0) setTimeout(startGameOver, 980);
     return true;
   }
   function handleBoardTapAt(x, y) {
@@ -1002,7 +1007,9 @@
       if (combo >= 3 && combo % 3 === 0) triggerBreakMode();
     } else if (moved) shake(false);
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
-    if (!canMove()) setTimeout(startGameOver, 350);
+    if (!canMove() && breakCharges <= 0) setTimeout(() => {
+      if (!canMove() && breakCharges <= 0) startGameOver();
+    }, 350);
   }
   // Captura e armazenamento local do resultado da partida.
   function makeRunPrint() {
