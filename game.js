@@ -739,7 +739,8 @@
   // Background estático: desenhado uma vez; sem loop de animação ou chuva digital.
   function drawSpace() {
     if (document.hidden) return;
-    const w = innerWidth, h = innerHeight, dpr = renderScale;
+    // A grade de fundo é estática; no mobile pode ser rasterizada abaixo da resolução CSS.
+    const w = innerWidth, h = innerHeight, dpr = mobilePerformance ? 0.72 : renderScale;
     if (spaceCanvas.width !== Math.round(w * dpr) || spaceCanvas.height !== Math.round(h * dpr)) {
       spaceCanvas.width = Math.round(w * dpr);
       spaceCanvas.height = Math.round(h * dpr);
@@ -1522,7 +1523,12 @@
       }),
     );
     try {
-      await Promise.all([document.fonts.ready, imagesReady]);
+      // Fontes remotas não podem bloquear indefinidamente o primeiro movimento.
+      const fontsReady = Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, 900)),
+      ]);
+      await Promise.all([fontsReady, imagesReady]);
       resizeCanvas();
       drawSpace();
       init();
