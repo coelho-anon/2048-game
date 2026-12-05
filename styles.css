@@ -2993,3 +2993,77 @@ button, input, textarea, select, a {
   .camera-lens.impact-active { animation: none !important; }
   .board { transition: none !important; }
 }
+
+
+/* Nova borda eletrizada: começa em x3 e ganha energia a cada elo. */
+.stage {
+  --lens-color: #ff263f;
+  --electric-intensity: 0;
+}
+.camera-lens {
+  z-index: 12;
+  background:
+    radial-gradient(ellipse at center, transparent 43%, color-mix(in srgb, var(--lens-color) 22%, transparent) 68%, color-mix(in srgb, var(--lens-color) 56%, transparent) 100%),
+    radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.52) 100%);
+  -webkit-backdrop-filter: blur(4px) saturate(1.3);
+  backdrop-filter: blur(4px) saturate(1.3);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 37%, rgba(0,0,0,.32) 58%, #000 100%);
+  mask-image: radial-gradient(ellipse at center, transparent 37%, rgba(0,0,0,.32) 58%, #000 100%);
+}
+.combo-electric-border {
+  position: absolute;
+  z-index: 11;
+  inset: 2px;
+  border-radius: 15px;
+  pointer-events: none;
+  opacity: 0;
+  border: 2px solid #ff302d;
+  box-shadow: 0 0 8px #ff302dcc, inset 0 0 10px #ff302d55;
+  transition: opacity 180ms ease, filter 180ms ease;
+}
+.stage.combo-electric .combo-electric-border {
+  opacity: calc(.48 + var(--electric-intensity) * .52);
+  border-color: color-mix(in srgb, #ff302d calc(100% - var(--electric-intensity) * 100%), #fff);
+  box-shadow:
+    0 0 calc(9px + var(--electric-intensity) * 20px) color-mix(in srgb, #ff302d 65%, #fff),
+    0 0 calc(20px + var(--electric-intensity) * 36px) color-mix(in srgb, #ff302d 70%, #fff),
+    inset 0 0 14px rgba(255,255,255, calc(var(--electric-intensity) * .55));
+  filter: brightness(calc(1 + var(--electric-intensity) * .8));
+  animation: borderElectricFlicker .18s steps(2,end) infinite;
+}
+@keyframes borderElectricFlicker {
+  0%,100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+.dragon-mark {
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 0 8px #00bfff) drop-shadow(0 0 18px #0077ff);
+  mix-blend-mode: screen;
+}
+.rank-place-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+}
+.rank-country-flag {
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+}
+.nickname-warning {
+  margin: 7px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid #e5b84b;
+  border-radius: 8px;
+  color: #4c3500;
+  background: #ffe28a;
+  box-shadow: 0 4px 16px #0005;
+  font: 700 11px/1.3 "DM Mono", monospace;
+}
+.nickname-warning[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage.combo-electric .combo-electric-border { animation: none; }
+}
