@@ -66,6 +66,103 @@
   let comboCoolingTimer = 0;
   let initialBootComplete = false;
   let startGlitchTimer = 0;
+  let rivalryTargets = [];
+  let rivalryFired = new Set();
+  let rivalryOverlay = null;
+  let rivalryHideTimer = 0;
+  let rivalryLastScore = 0;
+  function ensureRivalryOverlay() {
+    if (rivalryOverlay) return rivalryOverlay;
+    rivalryOverlay = document.createElement("div");
+    rivalryOverlay.className = "rivalry-alert";
+    rivalryOverlay.setAttribute("role", "status");
+    rivalryOverlay.setAttribute("aria-live", "polite");
+    rivalryOverlay.setAttribute("aria-atomic", "true");
+    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span>';
+    document.body.appendChild(rivalryOverlay);
+    return rivalryOverlay;
+  }
+  function prepareRivalryTargets(rows) {
+    const sorted = rows.map((row) => ({ nickname: row.nickname || "PLAYER", score: Number(row.score) || 0 }))
+      .filter((row) => row.score > 1000).sort((a, b) => b.score - a.score);
+    const targets = [];
+    // Agrupa adversários próximos em blocos de pontuação, evitando alertas individuais.
+    let group = [];
+    const flushGroup = () => {
+      if (group.length >= 2) {
+        const floor = group[group.length - 1].score;
+        targets.push({
+          id: "group-" + floor,
+          trigger: Math.max(1001, Math.round(floor - Math.max(180, floor * .045))),
+          title: "AMEAÇA ENCONTRADA",
+          subtitle: group.length + " JOGADORES NO SEU ALCANCE",
+          type: "group",
+        });
+      }
+      group = [];
+    };
+    sorted.slice(10).forEach((row) => {
+      if (group.length && group[group.length - 1].score - row.score > Math.max(260, group[0].score * .12)) flushGroup();
+      group.push(row);
+    });
+    flushGroup();
+    const special = [
+      { index: 9, id: "top10", title: "TOP 10 NO RADAR", subtitle: "VOCÊ ESTÁ PRESTES A INVADIR O TOP 10", type: "top10" },
+      { index: 2, id: "top3", title: "O PÓDIO ESTÁ AO ALCANCE", subtitle: "MAIS UM AVANÇO E VOCÊ DISPUTA O TOP 3", type: "top3" },
+      { index: 0, id: "top1", title: "O TRONO ESTÁ EM RISCO", subtitle: "O PRIMEIRO LUGAR SENTIU SUA PRESENÇA", type: "top1" },
+    ];
+    special.forEach((item) => {
+      const row = sorted[item.index];
+      if (!row) return;
+      const windowSize = Math.max(220, row.score * .035);
+      targets.push({
+        id: item.id,
+        trigger: Math.max(1001, Math.round(row.score - windowSize)),
+        title: item.title,
+        subtitle: item.subtitle,
+        type: item.type,
+      });
+    });
+    rivalryTargets = targets.sort((a, b) => a.trigger - b.trigger);
+    const info = document.getElementById("bootRivalryInfo");
+    if (info) {
+      const top10 = sorted[9];
+      info.textContent = sorted.length
+        ? (targets.filter((item) => item.type === "group").length + " GRUPOS RIVAIS MAPEADOS" +
+          (top10 ? " · TOP 10: " + top10.score.toLocaleString("pt-BR") + " PTS" : ""))
+        : "ANÁLISE DE RIVAIS AGUARDANDO DADOS";
+    }
+  }
+  function playRivalryAlert(target) {
+    const el = ensureRivalryOverlay();
+    if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
+    el.className = "rivalry-alert rivalry-" + target.type;
+    el.querySelector(".rivalry-title").textContent = target.title;
+    el.querySelector(".rivalry-subtitle").textContent = target.subtitle;
+    void el.offsetWidth;
+    el.classList.add("is-visible");
+    rivalryHideTimer = window.setTimeout(() => {
+      el.classList.remove("is-visible");
+    }, 1800);
+  }
+  function checkRivalryProgress() {
+    if (score <= 1000 || !rivalryTargets.length) {
+      rivalryLastScore = score;
+      return;
+    }
+    const crossed = rivalryTargets.filter((target) =>
+      !rivalryFired.has(target.id) &&
+      rivalryLastScore < target.trigger && score >= target.trigger
+    );
+    if (crossed.length) {
+      // Se um movimento ultrapassar vários marcos, exibe apenas o mais importante.
+      const priority = { group: 0, top10: 1, top3: 2, top1: 3 };
+      const target = crossed.sort((a, b) => priority[b.type] - priority[a.type])[0];
+      crossed.forEach((item) => rivalryFired.add(item.id));
+      playRivalryAlert(target);
+    }
+    rivalryLastScore = score;
+  }
   function playStartGlitch() {
     if (startGlitchTimer) clearTimeout(startGlitchTimer);
     document.body.classList.remove("start-glitch");
@@ -109,6 +206,10 @@
     grid = empty();
     score = 0;
     displayedScore = 0;
+    rivalryFired.clear();
+    rivalryLastScore = 0;
+    if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
+    if (rivalryOverlay) rivalryOverlay.classList.remove("is-visible");
     activeScoreFeeds = 0;
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
@@ -178,6 +279,7 @@
     bestEl.textContent = best;
     const progressRatio = best > 0 ? Math.min(0.7, (score / best) * 0.7) : 0;
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
+    checkRivalryProgress();
     comboEl.textContent = "COMBO ×" + combo;
     const highComboActive = combo >= 3;
     if (highComboActive) {
@@ -1185,6 +1287,13 @@
     const host = document.getElementById("bootRankList");
     if (!host) return;
     host.replaceChildren();
+    let info = document.getElementById("bootRivalryInfo");
+    if (!info) {
+      info = document.createElement("div");
+      info.id = "bootRivalryInfo";
+      info.className = "boot-rivalry-info";
+      host.parentElement.appendChild(info);
+    }
     rows.slice(0, 3).forEach((row, index) => {
       const item = document.createElement("div");
       item.className = "boot-rank-row rank-top-" + (index + 1);
@@ -1210,6 +1319,7 @@
       if (!response.ok) throw new Error("Ranking HTTP " + response.status);
       rankingRowsCache = await response.json();
       rankingLoaded = true;
+      prepareRivalryTargets(rankingRowsCache);
       await preloadRankingFlags(rankingRowsCache);
       renderBootRanking(rankingRowsCache);
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
@@ -1571,6 +1681,7 @@
         if (!response.ok) throw new Error("Ranking HTTP " + response.status);
         rankingRowsCache = await response.json();
         rankingLoaded = true;
+        prepareRivalryTargets(rankingRowsCache);
         await preloadRankingFlags(rankingRowsCache);
         renderBootRanking(rankingRowsCache);
         if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
