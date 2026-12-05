@@ -1251,11 +1251,27 @@
           score,
           best,
           combo,
+          player_id: getPlayerId(),
+          country_code: getCountryCode() || null,
         }),
       });
       if (!response.ok) {
         const detail = await response.text();
-        throw new Error(detail || "HTTP " + response.status);
+        if (/player_id|country_code|column/i.test(detail)) {
+          const fallback = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: "Bearer " + SUPABASE_KEY,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify({ nickname, score, best, combo }),
+          });
+          if (!fallback.ok) throw new Error(await fallback.text() || "HTTP " + fallback.status);
+        } else {
+          throw new Error(detail || "HTTP " + response.status);
+        }
       }
       localStorage.setItem("impact2048-nickname", nickname);
       scoreSubmitted = true;
@@ -1279,13 +1295,21 @@
     try {
       const response = await fetch(
         SUPABASE_URL +
-          "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at&order=score.desc,created_at.asc&limit=50",
+          "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at,player_id,country_code&order=score.desc,created_at.asc&limit=50",
         {
           headers,
         },
       );
-      if (!response.ok) throw new Error("Ranking HTTP " + response.status);
-      rankingRowsCache = await response.json();
+      if (!response.ok) {
+        const fallback = await fetch(
+          SUPABASE_URL + "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at&order=score.desc,created_at.asc&limit=50",
+          { headers }
+        );
+        if (!fallback.ok) throw new Error("Ranking HTTP " + response.status);
+        rankingRowsCache = (await fallback.json()).map((row) => ({ ...row, player_id: null, country_code: null }));
+      } else {
+        rankingRowsCache = await response.json();
+      }
       renderGameOverRanking();
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
     } catch (error) {
