@@ -90,6 +90,10 @@
     activeScoreFeeds = 0;
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
+    if (stageShakeAnimation) {
+      stageShakeAnimation.cancel();
+      stageShakeAnimation = null;
+    }
     combo = 0;
     turn = 0;
     history = [];
@@ -108,6 +112,7 @@
   }
   function animateScore(target, immediate = false) {
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+    scoreAnimFrame = 0;
     if (scorePulseAnimation) {
       scorePulseAnimation.cancel();
       scorePulseAnimation = null;
@@ -121,7 +126,6 @@
     }
     const duration = Math.min(900, 260 + Math.sqrt(Math.abs(delta)) * 24),
       started = performance.now();
-    if (scorePulseAnimation) scorePulseAnimation.cancel();
     scorePulseAnimation = scoreEl.animate(
       [
         { transform: "scale(1)", color: "#f3f6ff", textShadow: "none" },
