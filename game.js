@@ -72,7 +72,6 @@
   let rivalryHideTimer = 0;
   let rivalryLastScore = 0;
   let hackerRainTimer = 0;
-  let rankingEmberTimer = 0;
   let blockedMoveTimer = 0;
   let profanityToastTimer = 0;
   let lastProfanityToastAt = 0;
@@ -113,18 +112,22 @@
     const layer = document.createElement("div");
     layer.className = "ranking-embers";
     layer.setAttribute("aria-hidden", "true");
-    modal.appendChild(layer);
-    for (let i = 0; i < 6; i++) {
+    const emberCount = 18;
+    for (let i = 0; i < emberCount; i++) {
       const ember = document.createElement("i");
-      ember.style.left = (9 + i * 15) + "%";
-      ember.style.bottom = (7 + (i % 3) * 6) + "%";
-      ember.style.animationDelay = (-i * .43) + "s";
+      const lane = i % 6;
+      ember.style.left = (4 + lane * 18 + (Math.floor(i / 6) % 2) * 7) + "%";
+      ember.style.bottom = (3 + (i % 4) * 5) + "%";
+      ember.style.animationDelay = (-((i * 0.61) % 4.8)) + "s";
+      ember.style.animationDuration = (3.2 + (i % 5) * 0.47) + "s";
+      ember.style.setProperty("--ember-size", (3 + (i % 4)) + "px");
+      ember.style.setProperty("--ember-rise", (105 + (i % 5) * 27) + "px");
+      ember.style.setProperty("--ember-drift", ((i % 2 ? 1 : -1) * (8 + (i % 4) * 5)) + "px");
       layer.appendChild(ember);
     }
+    modal.appendChild(layer);
   }
   function stopRankingEmbers() {
-    if (rankingEmberTimer) clearTimeout(rankingEmberTimer);
-    rankingEmberTimer = 0;
     rankingOverlay.querySelector(".ranking-embers")?.remove();
   }
   function renderRivalryMarkers() {
@@ -1267,14 +1270,14 @@
     g.fillText("FINAL SCORE", 80, 315);
     g.fillStyle = "#ffffff";
     g.font = "900 116px Arial";
-    g.fillText(String(score), 76, 435);
+    g.fillText(String(score), 76, 435, 920);
     g.fillStyle = "#9ba9c5";
     g.font = "600 24px monospace";
-    g.fillText("BEST  " + best + "     ·     COMBO  ×" + combo, 82, 490);
+    g.fillText("BEST  " + best + "     ·     COMBO  ×" + combo, 82, 490, 920);
     const size = 176,
       gap = 14,
-      left = 74,
-      top = 545;
+      left = (1080 - (size * 4 + gap * 3)) / 2,
+      top = 520;
     g.fillStyle = "rgba(255,255,255,.07)";
     g.beginPath();
     g.roundRect(
@@ -1309,20 +1312,26 @@
         g.fill();
         if (v) {
           g.fillStyle = v >= 32 ? "#fff" : "#101522";
-          g.font = "900 " + (v >= 1024 ? 55 : v >= 128 ? 65 : 82) + "px Arial";
+          let fontSize = v >= 1024 ? 55 : v >= 128 ? 65 : 82;
+          const tileLabel = String(v);
+          while (fontSize > 34) {
+            g.font = "900 " + fontSize + "px Arial";
+            if (g.measureText(tileLabel).width <= size - 24) break;
+            fontSize -= 4;
+          }
           g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText(String(v), x + size / 2, y + size / 2);
+          g.fillText(tileLabel, x + size / 2, y + size / 2, size - 18);
           g.textAlign = "left";
           g.textBaseline = "alphabetic";
         }
       }
     g.fillStyle = "#7cf7dc";
     g.font = "600 22px monospace";
-    g.fillText("HOW FAR CAN YOU GET?", 80, 1395 - 70);
+    g.fillText("HOW FAR CAN YOU GET?", 80, 1302);
     g.fillStyle = "#7c879e";
     g.font = "18px monospace";
-    g.fillText("2048 IMPACT EDITION  ·  KEEP PUSHING", 80, 1395 - 35);
+    g.fillText("2048 IMPACT EDITION  ·  KEEP PUSHING", 80, 1328);
     return c.toDataURL("image/jpeg", 0.88);
   }
   function saveRunPrint() {
@@ -1886,26 +1895,28 @@
   }
   async function sharePrint() {
     if (!lastPrint) return;
-    try {
-      const blob = await (await fetch(lastPrint.data)).blob(),
-        file = new File([blob], "2048-game-over.jpg", {
-          type: "image/jpeg",
-        });
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({
-          files: [file],
-        })
-      )
-        await navigator.share({
-          files: [file],
-          title: "Minha partida no 2048",
-          text: "Olha até onde cheguei no 2048!",
-        });
-      else downloadPrint();
-    } catch (e) {
+    if (!navigator.share || !navigator.canShare) {
       downloadPrint();
+      return;
+    }
+    try {
+      const response = await fetch(lastPrint.data);
+      const blob = await response.blob();
+      const file = new File([blob], "2048-game-over.jpg", {
+        type: "image/jpeg",
+      });
+      if (!navigator.canShare({ files: [file] })) {
+        downloadPrint();
+        return;
+      }
+      await navigator.share({
+        files: [file],
+        title: "Minha partida no 2048",
+        text: "Olha até onde cheguei no 2048!",
+      });
+    } catch (error) {
+      // Cancelar a folha de compartilhamento não deve disparar um download surpresa.
+      if (error?.name !== "AbortError") downloadPrint();
     }
   }
   function renderGallery() {
@@ -2325,20 +2336,30 @@
     } finally {
       loader.classList.add("is-leaving");
       window.setTimeout(() => {
-        loader.remove();
         initialBootComplete = true;
         playStartGlitch();
         document.getElementById("fullscreenPrompt")?.classList.add("open");
-      }, 420);
+      }, 620);
     }
   }
   const fullscreenPrompt = document.getElementById("fullscreenPrompt");
   function beginGameAfterDisplayChoice() {
     if (gameStarted) return;
     gameStarted = true;
+    const loader = document.getElementById("bootLoader");
     fullscreenPrompt.classList.remove("open");
-    init();
-    statusEl.textContent = "DESLIZE PARA COMEÇAR";
+    loader.querySelector(".boot-kicker").textContent = "NEURAL GRID / LAUNCH SEQUENCE";
+    loader.querySelector(".boot-content p").textContent = "INICIALIZANDO SUA PARTIDA";
+    loader.classList.remove("is-leaving");
+    loader.classList.add("is-launching");
+    window.setTimeout(() => {
+      init();
+      statusEl.textContent = "DESLIZE PARA COMEÇAR";
+      window.setTimeout(() => {
+        loader.classList.add("is-leaving");
+        loader.classList.remove("is-launching");
+      }, 320);
+    }, 680);
   }
   document.getElementById("skipFullscreen").addEventListener("click", beginGameAfterDisplayChoice);
   document.getElementById("enableFullscreen").addEventListener("click", async () => {
