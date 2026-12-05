@@ -154,7 +154,7 @@
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
     stage.classList.toggle("combo-state", combo >= 2);
-    const zoom = Math.min(1.075, 1 + Math.max(0, combo - 1) * 0.014);
+    const zoom = Math.min(1.075, 1 + Math.max(0, combo) * 0.014);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
     stage.style.setProperty("--lens-red", Math.min(0.72, Math.max(0, combo - 1) * 0.105).toFixed(2));
     stage.style.setProperty("--lens-strength", (0.12 + Math.min(0.3, Math.max(0, combo - 1) * 0.045)).toFixed(2));
