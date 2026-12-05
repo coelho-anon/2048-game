@@ -456,6 +456,27 @@
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
+    // Brasas ambientais: poucas partículas, geradas apenas durante a Fúria.
+    if (stage.classList.contains("frenzy")) {
+      const emberCap = mobilePerformance ? 4 : 7;
+      const emberCount = particles.reduce((n, p) => n + (p.ember ? 1 : 0), 0);
+      if (emberCount < emberCap && Math.random() < (mobilePerformance ? 0.16 : 0.24)) {
+        particles.push({
+          x: 8 + Math.random() * Math.max(1, w - 16),
+          y: h + 3,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: -(0.48 + Math.random() * 0.62),
+          life: 95 + Math.random() * 65,
+          max: 160,
+          size: 1.1 + Math.random() * 1.5,
+          color: Math.random() < 0.55 ? "#ff9b45" : "#ffd078",
+          gravity: -0.001,
+          drag: 0.997,
+          ember: true,
+        });
+      }
+    }
+
     let shardWrite = 0;
     for (let i = 0; i < shards.length; i++) {
       const p = shards[i];
@@ -482,7 +503,17 @@
       if (p.life <= 0) continue;
       particles[particleWrite++] = p;
       ctx.globalAlpha = Math.max(0, p.life / p.max);
-      if (p.glyph) {
+      if (p.ember) {
+        // Núcleo pequeno e quente, sem filtros caros ou sombras por frame.
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha *= 0.32;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.glyph) {
         ctx.fillStyle = p.color;
         ctx.font = "700 " + p.size + "px DM Mono, monospace";
         ctx.textAlign = "center";
@@ -533,7 +564,7 @@
     }
     floats.length = write;
     ctx.globalAlpha = 1;
-    if (shards.length || particles.length || floats.length) ensureFXAnimation();
+    if (shards.length || particles.length || floats.length || stage.classList.contains("frenzy")) ensureFXAnimation();
   }
   // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
   function getParticleSprite(color, size) {
@@ -683,8 +714,8 @@
           },
         ],
         {
-          duration: 260,
-          easing: "cubic-bezier(.2,.85,.3,1)",
+          duration: 310,
+          easing: "cubic-bezier(.22,.78,.24,1)",
           fill: "none",
         },
       );
