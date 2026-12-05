@@ -3945,3 +3945,96 @@ body.start-glitch:after {
 @media (prefers-reduced-motion: reduce) {
   .board.camera-return-glitch { animation: none !important; }
 }
+
+
+/* Alertas de rivalidade: marcos agrupados e anúncios de elite com identidades distintas. */
+.rivalry-alert {
+  position: fixed;
+  z-index: 10020;
+  left: 50%;
+  top: 46%;
+  width: min(94vw, 760px);
+  padding: 22px 18px 24px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -44%) scale(.86);
+  background: linear-gradient(110deg, #07111beF, #101c2df2 48%, #07111bef);
+  border: 1px solid #55dfffa8;
+  box-shadow: 0 0 0 1px #5be8ff22, 0 0 38px #21c9ff55, 0 22px 80px #000c;
+  clip-path: polygon(3% 0,97% 0,100% 16%,100% 84%,97% 100%,3% 100%,0 84%,0 16%);
+}
+.rivalry-alert.is-visible {
+  visibility: visible;
+  animation: rivalryAlertIn 1.8s cubic-bezier(.18,.78,.22,1) both;
+}
+.rivalry-kicker {
+  color: #80dff3;
+  font: 800 10px/1 "DM Mono", monospace;
+  letter-spacing: .28em;
+}
+.rivalry-title {
+  max-width: 100%;
+  color: #f2fbff;
+  font: 900 clamp(28px, 7.5vw, 66px)/.95 "Barlow Condensed", sans-serif;
+  letter-spacing: .015em;
+  text-wrap: balance;
+  text-shadow: 0 0 12px #4deaff99, 0 0 34px #17cfff88;
+}
+.rivalry-subtitle {
+  color: #b9d5e7;
+  font: 700 clamp(9px, 2.2vw, 13px)/1.3 "DM Mono", monospace;
+  letter-spacing: .12em;
+}
+@keyframes rivalryAlertIn {
+  0% { opacity: 0; transform: translate(-50%,-40%) scale(.82); filter: blur(9px); }
+  18% { opacity: 1; transform: translate(-50%,-50%) scale(1.035); filter: blur(0); }
+  27%,72% { opacity: 1; transform: translate(-50%,-50%) scale(1); filter: none; }
+  100% { opacity: 0; transform: translate(-50%,-58%) scale(1.04); filter: blur(5px); }
+}
+.rivalry-top10 {
+  border-color: #56e8ef;
+  background: linear-gradient(110deg,#071a25f2,#102f3af5,#071a25f2);
+  box-shadow: 0 0 0 1px #56e8ef33,0 0 48px #26d9e888,0 22px 80px #000c;
+}
+.rivalry-top10 .rivalry-title { color: #a8faff; text-shadow: 0 0 14px #3ceaff,0 0 42px #00cfff; }
+.rivalry-top3 {
+  border: 2px solid #e7bd68;
+  background: linear-gradient(110deg,#281b0cf5,#49351bf5,#21170cf5);
+  box-shadow: 0 0 0 2px #e7bd6822,0 0 56px #ffcb5c99,0 22px 80px #000d;
+}
+.rivalry-top3 .rivalry-kicker { color: #ffe3a0; }
+.rivalry-top3 .rivalry-title { color: #fff0bc; text-shadow: 0 0 16px #ffce67,0 0 46px #ff9e24; }
+.rivalry-top1 {
+  border: 2px solid #fff0a0;
+  background: linear-gradient(110deg,#160d26f7,#35204cf7,#140c25f7);
+  box-shadow: 0 0 0 3px #c79aff33,0 0 65px #b66affbb,0 0 110px #ffd66b55,0 22px 90px #000e;
+}
+.rivalry-top1 .rivalry-kicker { color: #e4c4ff; }
+.rivalry-top1 .rivalry-title {
+  color: #fff6d4;
+  text-shadow: 0 0 14px #fff0a0,0 0 36px #d28aff,0 0 62px #a85cff;
+  animation: rivalryCrownPulse .42s ease-in-out 2 alternate;
+}
+@keyframes rivalryCrownPulse {
+  from { transform: scale(.98); filter: brightness(1); }
+  to { transform: scale(1.045); filter: brightness(1.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rivalry-alert.is-visible, .rivalry-top1 .rivalry-title { animation: none !important; }
+}
+@media (max-width: 560px) {
+  .rivalry-alert { top: 44%; padding: 19px 12px 21px; width: 94vw; }
+  .rivalry-title { font-size: clamp(27px, 8vw, 43px); }
+}
+.boot-rivalry-info {
+  margin-top: 8px;
+  color: #70c9df;
+  font: 700 8px/1.35 "DM Mono",monospace;
+  letter-spacing: .08em;
+  text-align: center;
+}
