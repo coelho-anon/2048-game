@@ -33,6 +33,13 @@
     banner = document.getElementById("comboBanner"),
     comboLabel = document.getElementById("comboLabel"),
     overlay = document.getElementById("overlay");
+  const breakPrompt = document.getElementById("breakPrompt"),
+    breakChargeIndicator = document.getElementById("breakChargeIndicator"),
+    breakChargeCount = document.getElementById("breakChargeCount"),
+    nuclearFlash = document.getElementById("nuclearFlash"),
+    continueOverlay = document.getElementById("continueOverlay"),
+    continueAdStatus = document.getElementById("continueAdStatus"),
+    continueWithAdButton = document.getElementById("continueWithAd");
   const galleryOverlay = document.getElementById("galleryOverlay"),
     galleryEl = document.getElementById("printGallery"),
     runPreview = document.getElementById("runPreview");
@@ -57,6 +64,40 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
+  let breakCharges = 0,
+    breakPromptActive = false,
+    breakPromptReadyAt = 0,
+    breakPromptToken = 0,
+    continueUsed = false,
+    currentLanguage = (navigator.language || "pt-BR").toLowerCase().startsWith("en") ? "en" : "pt";
+  const tr = (pt, en) => currentLanguage === "en" ? en : pt;
+  function applyLanguage() {
+    document.documentElement.lang = currentLanguage === "en" ? "en" : "pt-BR";
+    document.getElementById("languageToggle").textContent = currentLanguage === "en" ? "PT" : "EN";
+    document.getElementById("prints").textContent = "▧ " + tr("PRINTS", "PRINTS");
+    document.getElementById("ranking").textContent = "🏆 " + tr("RANKING", "LEADERBOARD");
+    document.getElementById("new").textContent = "NEW GAME ↗";
+    document.getElementById("status").textContent = tr("DESLIZE PARA COMEÇAR", "SWIPE TO START");
+    document.getElementById("comboReadout").textContent = "COMBO ×" + combo;
+    const help = document.querySelector(".help");
+    if (help) help.innerHTML = currentLanguage === "en"
+      ? '<span>CONTROLS<br><span class="keys">← ↑ → ↓</span> or <span class="keys">W A S D</span></span><span style="text-align:right">MOBILE<br><span class="keys">SWIPE TO MOVE</span></span>'
+      : '<span>CONTROLES<br><span class="keys">← ↑ → ↓</span> ou <span class="keys">W A S D</span></span><span style="text-align:right">MOBILE<br><span class="keys">DESLIZE NA DIREÇÃO</span></span>';
+    document.querySelector(".gameover-ranking-title").textContent = tr("RANKING GLOBAL", "GLOBAL LEADERBOARD");
+    document.querySelector('label[for="playerNickname"]').textContent = tr("SEU APELIDO NO RANKING", "YOUR LEADERBOARD NAME");
+    document.getElementById("submitScore").textContent = tr("ENVIAR PONTUAÇÃO AO RANKING ↗", "SUBMIT SCORE ↗");
+    document.getElementById("playAgain").textContent = tr("JOGAR NOVAMENTE ↗", "PLAY AGAIN ↗");
+    document.getElementById("savePrint").textContent = tr("↓ SALVAR PRINT", "↓ SAVE SNAPSHOT");
+    document.getElementById("sharePrint").textContent = tr("↗ COMPARTILHAR", "↗ SHARE");
+    document.getElementById("continueWithAd").textContent = tr("▶ ASSISTIR ANÚNCIO · CONTINUAR", "▶ WATCH AD · CONTINUE");
+    document.getElementById("giveUp").textContent = tr("✕ DESISTIR", "✕ GIVE UP");
+  }
+  document.getElementById("languageToggle").addEventListener("click", () => {
+    currentLanguage = currentLanguage === "en" ? "pt" : "en";
+    applyLanguage();
+    updateUI(true);
+  });
+  applyLanguage();
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -89,6 +130,14 @@
     combo = 0;
     turn = 0;
     history = [];
+    breakCharges = 0;
+    breakPromptActive = false;
+    breakPromptToken++;
+    continueUsed = false;
+    breakPrompt.classList.remove("show");
+    stage.classList.remove("break-mode-active", "nuclear-blast");
+    continueOverlay.classList.remove("open");
+    breakChargeIndicator.hidden = true;
     shards = [];
     particles = [];
     floats = [];
@@ -98,7 +147,7 @@
     addTile();
     render();
     updateUI();
-    statusEl.textContent = "DESLIZE PARA COMEÇAR";
+    statusEl.textContent = tr("DESLIZE PARA COMEÇAR", "SWIPE TO START");
     stage.classList.remove("frenzy");
   }
   function restartCssAnimation(el, ...classNames) {
@@ -142,6 +191,8 @@
     const progressRatio = best > 0 ? Math.min(0.7, (score / best) * 0.7) : 0;
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
+    breakChargeCount.textContent = String(breakCharges);
+    breakChargeIndicator.hidden = breakCharges <= 0;
     stage.classList.toggle("frenzy", combo >= 3);
   }
   function matchingCellKeys(board) {
@@ -531,6 +582,87 @@
     return sprite;
   }
   // Feedback visual e bônus das sequências de combinações.
+  function storeBreakPrompt() {
+    if (!breakPromptActive) return;
+    breakPromptActive = false;
+    breakPrompt.classList.remove("show");
+    stage.classList.remove("break-mode-active");
+    breakChargeIndicator.hidden = breakCharges <= 0;
+  }
+  function triggerBreakMode() {
+    breakCharges++;
+    breakPromptActive = true;
+    breakPromptReadyAt = performance.now() + 760;
+    const token = ++breakPromptToken;
+    breakChargeCount.textContent = String(breakCharges);
+    breakChargeIndicator.hidden = true;
+    breakPrompt.classList.add("show");
+    stage.classList.add("break-mode-active");
+    statusEl.textContent = tr("BREAK MODE · TOQUE EM UMA PEÇA OU DESLIZE PARA GUARDAR", "BREAK MODE · TAP A TILE OR SWIPE TO BANK");
+    window.setTimeout(() => {
+      if (breakPromptActive && token === breakPromptToken) storeBreakPrompt();
+      updateUI(true);
+    }, 2300);
+  }
+  function nuclearBlast(x, y, value) {
+    stage.classList.remove("nuclear-blast");
+    document.body.classList.remove("nuclear-flash");
+    stage.classList.add("nuclear-blast");
+    document.body.classList.add("nuclear-flash");
+    const cells = [...boardEl.children];
+    cells.forEach((cell) => {
+      const angle = Math.random() * Math.PI * 2;
+      cell.style.setProperty("--kick-x", (Math.cos(angle) * (3 + Math.random() * 6)).toFixed(1) + "px");
+      cell.style.setProperty("--kick-y", (Math.sin(angle) * (3 + Math.random() * 6)).toFixed(1) + "px");
+      cell.classList.remove("nuke-hit");
+      cell.classList.add("nuke-hit");
+    });
+    explodeBlock(x, y, Math.max(16, value));
+    burst(x, y, "#ffffff", mobilePerformance ? 18 : 36, 10);
+    if (typeof navigator.vibrate === "function") {
+      try { navigator.vibrate([42, 36, 68, 30, 95]); } catch (_) {}
+    }
+    window.setTimeout(() => {
+      stage.classList.remove("nuclear-blast");
+      document.body.classList.remove("nuclear-flash");
+      cells.forEach((cell) => {
+        cell.classList.remove("nuke-hit");
+        cell.style.removeProperty("--kick-x");
+        cell.style.removeProperty("--kick-y");
+      });
+    }, 920);
+  }
+  function breakTileAt(r, c) {
+    if (!grid[r] || !grid[r][c] || breakCharges <= 0) return false;
+    const value = grid[r][c], center = cellCenter(r, c);
+    snapshot();
+    grid[r][c] = 0;
+    breakCharges--;
+    render();
+    updateUI();
+    statusEl.textContent = tr("BLOCO DESTRUÍDO · GRADE REINICIADA", "TILE DESTROYED · GRID CLEARED");
+    nuclearBlast(center.x, center.y, value);
+    return true;
+  }
+  function handleBoardTapAt(x, y) {
+    const now = performance.now();
+    if (breakPromptActive && now < breakPromptReadyAt) return true;
+    const target = document.elementFromPoint(x, y);
+    const cell = target && target.closest ? target.closest(".cell") : null;
+    if (cell && boardEl.contains(cell)) {
+      const r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+      if (breakPromptActive) storeBreakPrompt();
+      if (breakCharges > 0 && grid[r] && grid[r][c]) {
+        breakTileAt(r, c);
+        return true;
+      }
+    } else if (breakPromptActive) {
+      storeBreakPrompt();
+      updateUI(true);
+      return true;
+    }
+    return false;
+  }
   function showCombo() {
     banner.classList.remove("show");
     for (const animation of banner.getAnimations()) animation.cancel();
@@ -545,7 +677,7 @@
     updateUI();
     const rect = stage.getBoundingClientRect();
     floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
-    statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
+    statusEl.textContent = tr("DATA UPLINK: BÔNUS +", "DATA UPLINK: BONUS +") + bonus;
   }
   function shake(hard) {
     stage.classList.remove("shake", "hard");
@@ -734,12 +866,18 @@
       score,
       combo,
       turn,
+      breakCharges,
     });
     if (history.length > 30) history.shift();
   }
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
-    if (busy || overlay.classList.contains("open")) return;
+    if (breakPromptActive) {
+      if (performance.now() < breakPromptReadyAt) return;
+      storeBreakPrompt();
+      updateUI(true);
+    }
+    if (busy || overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
     const next = empty(),
       merged = [],
       events = [],
@@ -818,7 +956,7 @@
       });
     });
     if (!moved) {
-      statusEl.textContent = "SEM MOVIMENTO";
+      statusEl.textContent = tr("SEM MOVIMENTO", "NO MOVEMENT");
       return;
     }
     const previousMatchCells = matchingCellKeys(grid);
@@ -853,14 +991,15 @@
     animatePathAndImpact(tileMoves, dir);
     updateUI();
     statusEl.textContent = hadMerge
-      ? "FUSÃO DETECTADA"
-      : "MOVIMENTO REGISTRADO";
+      ? tr("FUSÃO DETECTADA", "MERGE DETECTED")
+      : tr("MOVIMENTO REGISTRADO", "MOVE REGISTERED");
     if (hadMerge) {
       shake(events.length > 1 || events.some((e) => e.value >= 64));
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
       }
+      if (combo >= 3 && combo % 3 === 0) triggerBreakMode();
     } else if (moved) shake(false);
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
@@ -1002,15 +1141,70 @@
       "ENVIAR PONTUAÇÃO AO RANKING ↗";
     document.getElementById("endTitle").textContent = "GAME OVER";
     document.getElementById("endText").textContent =
-      "Você chegou a " +
-      score.toLocaleString("pt-BR") +
-      " pontos. Veja sua posição no ranking e envie seu resultado.";
+      currentLanguage === "en"
+        ? "You scored " + score.toLocaleString("en-US") + " points. Check your leaderboard position and submit your result."
+        : "Você chegou a " + score.toLocaleString("pt-BR") + " pontos. Veja sua posição no ranking e envie seu resultado.";
     document.getElementById("gameOverRankPosition").textContent =
       "Calculando sua posição...";
     saveRunPrint();
+    if (continueUsed) showFinalGameOver();
+    else {
+      continueAdStatus.textContent = "";
+      continueOverlay.classList.add("open");
+    }
+  }
+  function showFinalGameOver() {
+    continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
   }
+  async function continueAfterReward() {
+    if (continueUsed || !history.length) {
+      continueAdStatus.textContent = tr("Não há jogada anterior disponível.", "No previous move is available.");
+      return;
+    }
+    const provider = window.ImpactAds;
+    if (!provider || typeof provider.showRewarded !== "function") {
+      continueAdStatus.textContent = tr("Anúncios recompensados ainda não foram configurados.", "Rewarded ads are not configured yet.");
+      return;
+    }
+    continueWithAdButton.disabled = true;
+    continueAdStatus.textContent = tr("Carregando anúncio...", "Loading rewarded ad...");
+    try {
+      const result = await provider.showRewarded({ placement: "continue" });
+      const rewarded = result === true || (result && result.rewarded === true);
+      if (!rewarded) {
+        continueAdStatus.textContent = tr("Anúncio não concluído. Sua partida continua pausada.", "Ad not completed. Your run remains paused.");
+        return;
+      }
+      const previous = history.pop();
+      grid = clone(previous.grid);
+      score = previous.score;
+      combo = previous.combo;
+      turn = previous.turn;
+      breakCharges = previous.breakCharges || 0;
+      continueUsed = true;
+      breakPromptActive = false;
+      breakPrompt.classList.remove("show");
+      stage.classList.remove("break-mode-active", "nuclear-blast");
+      shards = [];
+      particles = [];
+      floats = [];
+      busy = false;
+      continueOverlay.classList.remove("open");
+      overlay.classList.remove("open");
+      render();
+      updateUI(true);
+      statusEl.textContent = tr("ÚLTIMA JOGADA DESFEITA · CONTINUE!", "LAST MOVE UNDONE · KEEP GOING!");
+    } catch (error) {
+      console.error("Rewarded ad failed:", error);
+      continueAdStatus.textContent = tr("Não foi possível carregar o anúncio. Tente novamente.", "Could not load the ad. Please try again.");
+    } finally {
+      continueWithAdButton.disabled = false;
+    }
+  }
+  document.getElementById("giveUp").addEventListener("click", showFinalGameOver);
+  continueWithAdButton.addEventListener("click", continueAfterReward);
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
     container.innerHTML = "";
@@ -1422,7 +1616,6 @@
     return true;
   }
   boardEl.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (start) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
     try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1432,7 +1625,9 @@
     finishSwipe(e);
   }, { passive: true });
   boardEl.addEventListener("pointerup", (e) => {
-    finishSwipe(e);
+    const wasTap = !!start && e.pointerId === start.pointerId;
+    const moved = finishSwipe(e);
+    if (wasTap && !moved) handleBoardTapAt(e.clientX, e.clientY);
     if (start && e.pointerId === start.pointerId) start = null;
   }, { passive: true });
   boardEl.addEventListener("pointercancel", (e) => {
