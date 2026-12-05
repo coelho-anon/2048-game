@@ -12,6 +12,7 @@
     />
     <title>2048 — Impact Edition</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="controls.css" />
   </head>
   <body>
     <!-- Abertura de inicialização: mantém o jogo bloqueado até a preparação visual terminar. -->
@@ -92,6 +93,12 @@
           <b>COMBO!</b><span id="comboLabel">CHAIN REACTION</span>
         </div>
       </section>
+      <nav class="direction-pad" aria-label="Controles direcionais">
+        <button class="direction-button direction-up" type="button" data-direction="up" aria-label="Mover para cima">↑</button>
+        <button class="direction-button direction-left" type="button" data-direction="left" aria-label="Mover para a esquerda">←</button>
+        <button class="direction-button direction-down" type="button" data-direction="down" aria-label="Mover para baixo">↓</button>
+        <button class="direction-button direction-right" type="button" data-direction="right" aria-label="Mover para a direita">→</button>
+      </nav>
       <div class="below">
         <span id="status">DESLIZE PARA COMEÇAR</span
         ><span class="combo-readout" id="comboReadout">COMBO ×0</span>
