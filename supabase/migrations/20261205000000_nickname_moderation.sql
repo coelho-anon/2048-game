@@ -1,0 +1,71 @@
+-- Execute no Supabase SQL Editor para aplicar a validação no banco.
+-- O trigger protege INSERT/UPDATE mesmo quando alguém ignora o formulário do jogo.
+-- Não altera políticas RLS nem permissões da tabela.
+
+create or replace function public.reject_offensive_leaderboard_nickname()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_text text;
+  v_token text;
+  v_compact text;
+  v_blocked text[] := array[
+    'arrombado','arrombada','arrombados','arrombadas',
+    'buceta','bucetao','bucetinha','bucetuda',
+    'caralho','carai','krl','krlh','cacete',
+    'corno','cornos','cornuda','cornudo',
+    'desgraca','desgracado','desgracada',
+    'fdp','filhadaputa','foda','fodase','foder','fode','fodendo',
+    'fodido','fodida','fudido','fudida',
+    'merda','merdas','piranha','porra',
+    'puta','puto','putas','putos','putaria','putasso','putassa','putinha','putona',
+    'retardado','retardada','retardados','retardadas',
+    'bundao','bunduda','bundudo','viado','viada','viadinho',
+    'vagabundo','vagabunda','bosta','bostao','bostinha','cuzao','cuzinho',
+    'pqp','vsf','tnc','bct',
+    'bitch','fuck','fucker','fucking','motherfucker','shit','bullshit',
+    'asshole','bastard','slut','whore','nigger','nigga'
+  ];
+begin
+  v_text := lower(coalesce(new.nickname, ''));
+  -- Diacríticos latinos, homoglyphs cirílicos/greco e leetspeak comuns.
+  v_text := translate(
+    v_text,
+    'áàãâäéèêëíìîïóòõôöúùûüç012345789@$!|аеорсхуіјктмвнαβεικορτυχ',
+    'aaaaaeeeeiiiiooooouuuuc oieasxyijk tmbhabeikoptyx'
+  );
+  v_text := replace(v_text, chr(8203), '');
+  v_text := replace(v_text, chr(8204), '');
+  v_text := replace(v_text, chr(8205), '');
+  v_text := replace(v_text, chr(65279), '');
+  v_text := regexp_replace(v_text, '[^a-z0-9]+', ' ', 'g');
+  v_text := regexp_replace(v_text, '([a-z0-9])\1{2,}', '\1\1', 'g');
+  v_text := btrim(regexp_replace(v_text, '\s+', ' ', 'g'));
+
+  foreach v_token in array regexp_split_to_array(v_text, ' ') loop
+    if v_token = any(v_blocked) then
+      raise exception 'Este apelido não pode ser registrado. Escolha outro, sem palavras ofensivas.'
+        using errcode = 'check_violation';
+    end if;
+  end loop;
+
+  -- Se o apelido inteiro foi digitado letra a letra, a forma compacta
+  -- também é comparada por igualdade, nunca por substring.
+  v_compact := replace(v_text, ' ', '');
+  if v_compact = any(v_blocked) then
+    raise exception 'Este apelido não pode ser registrado. Escolha outro, sem palavras ofensivas.'
+      using errcode = 'check_violation';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists leaderboard_nickname_moderation on public.leaderboard;
+create trigger leaderboard_nickname_moderation
+before insert or update of nickname on public.leaderboard
+for each row
+execute function public.reject_offensive_leaderboard_nickname();
