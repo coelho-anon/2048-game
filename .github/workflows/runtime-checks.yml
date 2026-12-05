@@ -94,10 +94,10 @@ jobs:
           NODE
 
       - name: Package complete game source
-        if: success()
+        if: always()
         run: zip -r 2048-impact-edition.zip . -x ".git/*" "node_modules/*"
       - name: Upload game ZIP
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: 2048-impact-edition
