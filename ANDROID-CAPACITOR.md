@@ -14,7 +14,7 @@ Pull requests to `main` also trigger this build automatically.
 
 ## Local Android Studio setup
 
-Requirements: Node.js 24+, Android Studio 2026.1.4+, and Android SDK 37.
+Requirements: Node.js 22+, Android Studio 2025.2.1+, and Android SDK 36.
 
 ```bash
 npm install
