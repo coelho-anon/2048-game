@@ -172,12 +172,13 @@
       stage.classList.add("frenzy", "combo-electric");
     } else if (stage.classList.contains("frenzy") || stage.classList.contains("combo-electric")) {
       stage.classList.add("combo-cooling");
-      if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
-      comboCoolingTimer = window.setTimeout(() => {
-        if (combo < 3) stage.classList.remove("frenzy", "combo-electric", "combo-cooling");
-        if (combo < 2) stage.classList.remove("combo-state");
-        comboCoolingTimer = 0;
-      }, 1180);
+      if (!comboCoolingTimer) {
+        comboCoolingTimer = window.setTimeout(() => {
+          if (combo < 3) stage.classList.remove("frenzy", "combo-electric", "combo-cooling");
+          if (combo < 2) stage.classList.remove("combo-state");
+          comboCoolingTimer = 0;
+        }, 1180);
+      }
     }
     if (combo >= 2) stage.classList.add("combo-state");
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
@@ -1192,6 +1193,7 @@
     continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
+    document.getElementById("submitScore").classList.add("crosshair-selected");
     window.setTimeout(() => {
       const nicknameInput = document.getElementById("playerNickname");
       if (nicknameInput && !nicknameInput.disabled) {
@@ -1654,6 +1656,30 @@
     updateNicknameCounter();
     showNicknameWarning(nicknameIsOffensive(event.target.value));
     renderGameOverRanking();
+    if (!document.getElementById("submitScore").disabled) {
+      document.getElementById("submitScore").classList.add("crosshair-selected");
+    }
+  });
+  const gameOverActionButtons = [
+    document.getElementById("submitScore"),
+    document.getElementById("playAgain"),
+    document.getElementById("savePrint"),
+    document.getElementById("sharePrint"),
+  ];
+  function selectGameOverAction(index) {
+    const available = gameOverActionButtons
+      .map((button, i) => ({ button, i }))
+      .filter((item) => !item.button.disabled);
+    if (!available.length) return;
+    const current = available.findIndex((item) => item.i === index);
+    const chosen = available[(current < 0 ? 0 : current) % available.length];
+    gameOverActionButtons.forEach((button) => button.classList.remove("crosshair-selected"));
+    chosen.button.classList.add("crosshair-selected");
+  }
+  overlay.addEventListener("click", (event) => {
+    const button = event.target.closest(".tool");
+    const index = gameOverActionButtons.indexOf(button);
+    if (index >= 0 && !button.disabled) selectGameOverAction(index);
   });
   rankList.addEventListener("click", (event) => {
     const flag = event.target.closest(".rank-country-flag[data-country]");
@@ -1705,6 +1731,23 @@
       if (e.key === "Escape") {
         e.preventDefault();
         hideConfirm();
+        return;
+      }
+      return;
+    }
+    if (overlay.classList.contains("open") &&
+        !e.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
+      if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        const selected = gameOverActionButtons.findIndex((button) => button.classList.contains("crosshair-selected"));
+        const direction = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1;
+        selectGameOverAction(selected + direction);
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const selected = gameOverActionButtons.find((button) => button.classList.contains("crosshair-selected") && !button.disabled);
+        selected?.click();
         return;
       }
       return;
