@@ -3022,17 +3022,17 @@ button, input, textarea, select, a {
   100% { translate: 1.7px -1.2px; rotate: .32deg; }
 }
 /* A lente de dano fica na periferia, deixando os blocos e números nítidos. */
-.board { transform: scale(1) !important; }
+.board { transform: none; }
 .camera-lens {
   z-index: 9;
   opacity: var(--lens-strength);
   background:
-    radial-gradient(ellipse at center, transparent 0 57%, color-mix(in srgb, var(--lens-color) 24%, transparent) 72%, color-mix(in srgb, var(--lens-color) 42%, transparent) 100%),
-    radial-gradient(ellipse at center, transparent 0 61%, rgba(0,0,0,.48) 100%);
+    radial-gradient(ellipse at center, transparent 0 88%, color-mix(in srgb, var(--lens-color) 24%, transparent) 94%, color-mix(in srgb, var(--lens-color) 42%, transparent) 100%),
+    radial-gradient(ellipse at center, transparent 0 89%, rgba(0,0,0,.48) 100%);
   -webkit-backdrop-filter: blur(4px) saturate(1.2);
   backdrop-filter: blur(4px) saturate(1.2);
-  -webkit-mask-image: radial-gradient(ellipse at center, transparent 0 57%, rgba(0,0,0,.45) 75%, #000 100%);
-  mask-image: radial-gradient(ellipse at center, transparent 0 57%, rgba(0,0,0,.45) 75%, #000 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 92% at center, transparent 98%, rgba(0,0,0,.65) 100%);
+  mask-image: radial-gradient(ellipse 92% 92% at center, transparent 98%, rgba(0,0,0,.65) 100%);
 }
 .stage.combo-state .camera-lens { opacity: min(.82, calc(var(--lens-strength) + .12)); }
 @media (prefers-reduced-motion: reduce) { .stage { animation: none !important; } }
