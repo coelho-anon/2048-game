@@ -3202,10 +3202,8 @@ button, input, textarea, select, a {
   }
   85% { opacity: .58; }
 }
-@media (hover: hover) and (pointer: fine) {
-  body { cursor: none; }
-  input, textarea, button, select, a, [contenteditable="true"] { cursor: auto; }
-}
+/* Ponteiro nativo do sistema: visível em todas as áreas do jogo. */
+html, body, .app, .camera-rig, .stage, .board { cursor: auto !important; }
 @media (max-width: 560px) { .camera-rig { animation-duration: 10s; } }
 @media (prefers-reduced-motion: reduce) {
   .camera-rig, .dragon-mark { animation: none !important; }
@@ -3335,4 +3333,110 @@ body.gameover-yellow .continue-overlay.open {
 @media (prefers-reduced-motion: reduce) {
   .gameover-splash, .continue-modal .tool.crosshair-selected,
   .continue-modal:before { animation: none !important; }
+}
+
+
+/* Atualização visual: dragão mais vivo, câmera com maior amplitude e HUD refinado. */
+@keyframes idleCameraDrift {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); }
+  18% { transform: translate3d(-4.8px,2.2px,0) rotate(-.34deg); }
+  42% { transform: translate3d(3.5px,-2.8px,0) rotate(.3deg); }
+  68% { transform: translate3d(4.4px,2.5px,0) rotate(.38deg); }
+  86% { transform: translate3d(-3.2px,-2px,0) rotate(-.24deg); }
+}
+.dragon-mark {
+  animation: dragonIdlePulse 6.4s ease-in-out infinite, dragonIdleGlitch 7.8s steps(1,end) infinite;
+  will-change: filter, opacity, transform;
+}
+@keyframes dragonIdlePulse {
+  0%, 58%, 100% {
+    opacity: .66;
+    filter: brightness(.9) saturate(1.2) drop-shadow(0 0 6px #00bfff) drop-shadow(0 0 15px #007dff);
+  }
+  63% {
+    opacity: 1;
+    filter: brightness(1.95) saturate(1.9) drop-shadow(0 0 13px #55edff) drop-shadow(0 0 34px #008cff) drop-shadow(0 0 56px #005dff);
+  }
+  67% {
+    opacity: .76;
+    filter: brightness(1.2) saturate(1.45) drop-shadow(0 0 9px #00cfff) drop-shadow(0 0 22px #0077ff);
+  }
+  72% {
+    opacity: .98;
+    filter: brightness(1.75) saturate(1.7) drop-shadow(0 0 12px #7af2ff) drop-shadow(0 0 40px #008cff);
+  }
+  77% {
+    opacity: .68;
+    filter: brightness(.95) saturate(1.2) drop-shadow(0 0 6px #00aaff) drop-shadow(0 0 15px #006dff);
+  }
+  92% {
+    opacity: .72;
+    filter: brightness(1) saturate(1.25) drop-shadow(0 0 7px #00bfff) drop-shadow(0 0 18px #0077ff);
+  }
+  95% {
+    opacity: 1;
+    filter: brightness(1.8) saturate(1.8) drop-shadow(0 0 12px #52eaff) drop-shadow(0 0 36px #007dff);
+  }
+}
+@keyframes dragonIdleGlitch {
+  0%, 31%, 32%, 74%, 75%, 100% { transform: translate(-50%,-50%); clip-path: inset(0); }
+  31.15% { transform: translate(calc(-50% - 3px),-50%) skewX(-1.2deg); clip-path: inset(18% 0 69% 0); }
+  31.4% { transform: translate(calc(-50% + 4px),-50%) skewX(1deg); clip-path: inset(54% 0 32% 0); }
+  31.7% { transform: translate(-50%,-50%); clip-path: inset(0); }
+  74.15% { transform: translate(calc(-50% + 3px),-50%); clip-path: inset(38% 0 48% 0); }
+  74.4% { transform: translate(calc(-50% - 2px),-50%) skewX(-.8deg); clip-path: inset(72% 0 15% 0); }
+  74.7% { transform: translate(-50%,-50%); clip-path: inset(0); }
+}
+.score-progress {
+  height: 12px;
+  margin: 2px 7px 3px 5px;
+  border: 1px solid #52627e;
+  border-radius: 999px;
+  overflow: visible;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9%, #8ba4c51c 9.2% 9.7%),
+    linear-gradient(180deg, #080f1c, #1c2940);
+  box-shadow: inset 0 2px 5px #000b, 0 0 0 1px #07101d, 0 3px 8px #0006;
+}
+.score-progress:before {
+  content: "SCORE SYNC";
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  color: #7188a9;
+  font: 700 7px/1 "DM Mono", monospace;
+  letter-spacing: .15em;
+}
+.score-progress-fill {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #007dba 0%, #00d8e8 48%, #9affed 100%);
+  box-shadow: 0 0 8px #00dfffaa, 0 0 18px #00bfff55, inset 0 1px #ffffff8c;
+}
+.score-progress-fill:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, #ffffff9c 48%, transparent 72%);
+  transform: translateX(-100%);
+  animation: scoreProgressSweep 2.8s ease-in-out infinite;
+}
+@keyframes scoreProgressSweep {
+  0%, 55% { transform: translateX(-110%); }
+  85%, 100% { transform: translateX(110%); }
+}
+.record-marker {
+  width: 24px;
+  height: 24px;
+  top: 50%;
+  border: 1px solid #fff0a0;
+  background: radial-gradient(circle at 35% 25%, #5a6175, #1a2438 72%);
+  color: #ffe58a;
+  box-shadow: 0 0 0 3px #121c2b, 0 0 12px #ffdf6b, 0 0 22px #ffb52e88;
+}
+.record-marker svg { width: 15px; height: 15px; display: block; filter: drop-shadow(0 0 3px #ffd95b); }
+.record-marker:after { height: 8px; border-left: 1px solid #ffe27a; }
+@media (prefers-reduced-motion: reduce) {
+  .dragon-mark, .camera-rig, .score-progress-fill:after { animation: none !important; }
 }
