@@ -264,11 +264,13 @@ header {
 }
 .score-progress-fill {
   height: 100%;
-  width: 0;
+  width: 70%;
   border-radius: 10px;
   background: linear-gradient(90deg, #00c9d9, #7cf7dc);
   box-shadow: 0 0 10px #00eaff88;
-  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .record-marker {
   position: absolute;
@@ -2849,5 +2851,115 @@ header {
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+
+/* Mobile rendering budget:
+   preserva o pulso/glitch, mas evita animar sombras, filtros e gradientes
+   complexos em vários elementos simultaneamente. */
+@media (max-width: 700px), (pointer: coarse) {
+  .tile-motion.sliding {
+    filter: none !important;
+  }
+  .tile-motion.sliding:after {
+    filter: none !important;
+    opacity: .38;
+  }
+  .dragon-glow,
+  .dragon-eye {
+    filter: none !important;
+  }
+  .merge-level-aura,
+  .merge-level-aura:after {
+    filter: none !important;
+    mix-blend-mode: normal !important;
+  }
+
+  /* O arco continua pulsando, mas deixa de animar gradiente e box-shadow. */
+  .tile.neighbor-electric:after {
+    background: none !important;
+    background-image: none !important;
+    box-shadow: 0 0 6px #ffffff88, inset 0 0 5px #ffffff44 !important;
+    animation: mobileNeighborArc 1.72s ease-in-out infinite !important;
+  }
+  @keyframes mobileNeighborArc {
+    0%, 100% { opacity: .38; }
+    7%, 42%, 76% { opacity: 1; }
+    13%, 47%, 82% { opacity: .58; }
+  }
+
+  /* Mantém o glitch do número, removendo as duas camadas clip-path/RGB. */
+  .tile.neighbor-electric .tile-label {
+    animation: mobileTileGlitch 1.72s steps(1, end) infinite !important;
+    filter: none !important;
+  }
+  .tile.neighbor-electric .tile-label:before,
+  .tile.neighbor-electric .tile-label:after {
+    display: none !important;
+    animation: none !important;
+  }
+  @keyframes mobileTileGlitch {
+    0%, 8%, 100% { transform: translateX(0); }
+    9% { transform: translateX(-1px); }
+    11% { transform: translateX(1px); }
+    13%, 38%, 45%, 71%, 76% { transform: translateX(0); }
+    39% { transform: skewX(-4deg); }
+    41% { transform: skewX(4deg); }
+    72% { transform: translateX(1px); }
+  }
+
+  /* A célula fica energizada; o brilho externo pulsa por opacidade/escala. */
+  .cell.match-active {
+    animation: none !important;
+    box-shadow:
+      0 0 0 1px #00eaffaa,
+      0 0 8px #00eaff88,
+      inset 0 0 8px #00eaff44 !important;
+  }
+  .cell.match-active:before {
+    box-shadow: 0 0 6px #00eaffaa, inset 0 0 5px #00eaff66 !important;
+    animation: mobileCellRimPulse 1.72s ease-in-out infinite !important;
+  }
+  @keyframes mobileCellRimPulse {
+    0%, 100% { opacity: .42; transform: scale(1); }
+    7%, 42%, 76% { opacity: .95; transform: scale(1.025); }
+    13%, 48%, 82% { opacity: .58; transform: scale(1.005); }
+  }
+
+  /* Impactos curtos usam transform, sem recalcular sombras em cada frame. */
+  .tile.merge-impact {
+    animation: mobileMergeImpact .52s cubic-bezier(.2,.85,.25,1) both !important;
+  }
+  .tile.neighbor-electric.merge-impact {
+    animation:
+      mobileMergeImpact .52s cubic-bezier(.2,.85,.25,1) both,
+      neighborJolt 1.72s steps(1, end) infinite !important;
+  }
+  @keyframes mobileMergeImpact {
+    0% { transform: translateY(3px) scale(.92); }
+    30% { transform: translateY(-2px) scale(1.1); }
+    58% { transform: translateY(1px) scale(.985); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .tile.gravity-neighbor {
+    animation: mobileGravityKick .52s cubic-bezier(.12,.82,.18,1) both !important;
+  }
+  @keyframes mobileGravityKick {
+    0% { transform: translateY(0) scale(1); }
+    18% { transform: translateY(-4px) scale(1.025); }
+    42% { transform: translateY(2px) scale(.99); }
+    68% { transform: translateY(-1px); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* O vermelho do merge fica na borda animada, sem piscar o fundo da célula. */
+  .cell.merge-heat {
+    animation: none !important;
+    background: #63201d !important;
+  }
+  .cell.merge-heat:before {
+    box-shadow: 0 0 6px #ff321b, 0 0 14px #ff321b99, inset 0 0 6px #ff321b88 !important;
+    animation: mergeCellHeatRim .72s ease-out both !important;
   }
 }
