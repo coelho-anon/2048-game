@@ -1445,6 +1445,12 @@
       move(map[e.key]);
     }
   });
+  // Botões direcionais: alternativa direta ao gesto de swipe.
+  document.querySelectorAll(".direction-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      move(button.dataset.direction);
+    });
+  });
   // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
   // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
