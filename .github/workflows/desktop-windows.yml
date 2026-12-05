@@ -1,0 +1,44 @@
+name: Build Windows desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - desktop/electron-windows-2026-12-05
+    paths:
+      - "electron/**"
+      - "package.json"
+      - "index.html"
+      - "styles.css"
+      - "game.js"
+      - "nickname-filter.js"
+      - ".github/workflows/desktop-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        with:
+          node-version: 22
+        uses: actions/setup-node@v4
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Package installer and portable executable
+        run: npm run dist:win
+
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2048-impact-edition-windows
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
