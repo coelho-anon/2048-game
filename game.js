@@ -86,6 +86,10 @@
     grid[p[0]][p[1]] = Math.random() < 0.9 ? 2 : 4;
   }
   function init() {
+    document.body.classList.remove("start-glitch");
+    void document.body.offsetWidth;
+    document.body.classList.add("start-glitch");
+    window.setTimeout(() => document.body.classList.remove("start-glitch"), 360);
     overlay.classList.remove("open");
     continueOverlay.classList.remove("open");
     continueUsed = false;
@@ -1091,9 +1095,74 @@
     return /^[A-Z]{2}$/.test(region) ? region : "BR";
   })();
   const countryNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
+  const legacyCountryCodes = {
+    "BRASIL": "BR", "BRAZIL": "BR", "ESTADOS UNIDOS": "US", "UNITED STATES": "US",
+    "EUA": "US", "US": "US", "PORTUGAL": "PT", "REINO UNIDO": "GB",
+    "UNITED KINGDOM": "GB", "CANADA": "CA", "CANADÁ": "CA", "ARGENTINA": "AR",
+    "CHILE": "CL", "MEXICO": "MX", "MÉXICO": "MX", "ESPANHA": "ES",
+    "SPAIN": "ES", "FRANÇA": "FR", "FRANCE": "FR", "ALEMANHA": "DE",
+    "GERMANY": "DE", "ITALIA": "IT", "ITÁLIA": "IT", "JAPAO": "JP", "JAPÃO": "JP"
+  };
   function normalizedCountry(code) {
-    const value = String(code || "").toUpperCase();
-    return /^[A-Z]{2}$/.test(value) ? value : "";
+    const raw = String(code || "").trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(raw)) return raw;
+    return legacyCountryCodes[raw] || "";
+  }
+  function rowCountry(row) {
+    return normalizedCountry(row.country_code || row.country || row.country_name || row.countryName);
+  }
+  const preloadedFlagCodes = new Set();
+  function preloadRankingFlags(rows) {
+    [...new Set(rows.map(rowCountry).filter(Boolean))].forEach((code) => {
+      if (preloadedFlagCodes.has(code)) return;
+      preloadedFlagCodes.add(code);
+      const flag = new Image();
+      flag.decoding = "async";
+      flag.src = "https://flagcdn.com/w80/" + code.toLowerCase() + ".png";
+    });
+  }
+  let rankingLoaded = false;
+  let rankingPreloadPromise = null;
+  function renderBootRanking(rows) {
+    const host = document.getElementById("bootRankList");
+    if (!host) return;
+    host.replaceChildren();
+    rows.slice(0, 3).forEach((row, index) => {
+      const item = document.createElement("div");
+      item.className = "boot-rank-row rank-top-" + (index + 1);
+      const flag = document.createElement("span");
+      flag.className = "boot-rank-flag";
+      flag.innerHTML = flagMarkup(rowCountry(row));
+      const name = document.createElement("strong");
+      name.textContent = row.nickname || "PLAYER";
+      const points = document.createElement("small");
+      points.textContent = Number(row.score || 0).toLocaleString("pt-BR");
+      item.append(flag, name, points);
+      host.append(item);
+    });
+    if (!rows.length) host.innerHTML = '<span class="boot-rank-empty">Aguardando primeiros registros</span>';
+  }
+  async function preloadLeaderboardOnce() {
+    if (rankingPreloadPromise) return rankingPreloadPromise;
+    rankingPreloadPromise = (async () => {
+      const response = await fetch(
+        SUPABASE_URL + "/rest/v1/leaderboard?select=*&order=score.desc,created_at.asc&limit=50",
+        { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } },
+      );
+      if (!response.ok) throw new Error("Ranking HTTP " + response.status);
+      rankingRowsCache = await response.json();
+      rankingLoaded = true;
+      preloadRankingFlags(rankingRowsCache);
+      renderBootRanking(rankingRowsCache);
+      if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
+      return rankingRowsCache;
+    })().catch((error) => {
+      console.warn("Pré-carregamento do ranking indisponível:", error);
+      renderBootRanking([]);
+      rankingPreloadPromise = null;
+      return [];
+    });
+    return rankingPreloadPromise;
   }
   function countryName(code) {
     const value = normalizedCountry(code);
@@ -1109,13 +1178,29 @@
     const savedName = localStorage.getItem("impact2048-nickname");
     return row.player_code || (row._pending || (savedName && row.nickname === savedName) ? PLAYER_CODE : "");
   }
-  const blockedWords = ["arrombado","arrombada","buceta","caralho","cacete","corno","desgraca","foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado","viado","vagabundo","bitch","fuck","shit","asshole","motherfucker","nigger","nigga"];
+  const blockedWords = [
+    "arrombado","arrombada","buceta","caralho","cacete","corno","desgraca",
+    "foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado",
+    "viado","vagabundo","bosta","cuzao","pqp","vsf","tnc","krl","bct",
+    "bitch","fuck","shit","asshole","motherfucker","nigger","nigga"
+  ];
   function normalizeNickname(value) {
-    return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    return value.toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[0134578]/g, (char) => ({ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b" })[char])
+      .replace(/[^a-z0-9]/g, "");
   }
   function nicknameIsOffensive(value) {
     const normalized = normalizeNickname(value);
-    return blockedWords.some((word) => normalized.includes(normalizeNickname(word)));
+    if (!normalized) return false;
+    const tokens = String(value).toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[0134578]/g, (char) => ({ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b" })[char])
+      .split(/[^a-z0-9]+/).filter(Boolean);
+    return tokens.some((token) =>
+      blockedWords.some((word) => token === word || token.startsWith(word) ||
+        (word.length >= 6 && token.includes(word)))
+    );
   }
   function updateNicknameCounter() {
     const input = document.getElementById("playerNickname");
@@ -1123,7 +1208,7 @@
     if (!input || !counter) return;
     const total = input.value.length;
     const max = Number(input.maxLength) || 16;
-    counter.textContent = total + "/" + max + " · restam " + Math.max(0, max - total);
+    counter.textContent = total + "/" + max;
     counter.classList.toggle("near-limit", max - total <= 3);
   }
   function showNicknameWarning(show) {
@@ -1296,11 +1381,12 @@
     }
     list.slice(0, 50).forEach((row, index) => {
       const item = document.createElement("div");
-      item.className = "rank-row" + (row._pending ? " rank-row-pending" : "");
+      item.className = "rank-row" + (row._pending ? " rank-row-pending" : "") +
+        (index < 3 ? " rank-top-" + (index + 1) : "");
       const posWrap = document.createElement("span");
       posWrap.className = "rank-place-wrap";
       const flagHolder = document.createElement("span");
-      flagHolder.innerHTML = flagMarkup(row.country_code || row.country || (row._pending ? PLAYER_COUNTRY : ""));
+      flagHolder.innerHTML = flagMarkup(rowCountry(row) || (row._pending ? PLAYER_COUNTRY : ""));
       const pos = document.createElement("span");
       pos.className = "rank-position";
       pos.textContent =
@@ -1379,6 +1465,7 @@
       const payload = {
         nickname, score, best, combo,
         country_code: PLAYER_COUNTRY,
+        country: PLAYER_COUNTRY,
         player_code: PLAYER_CODE,
       };
       const postHeaders = {
@@ -1390,18 +1477,17 @@
       let response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
         method: "POST", headers: postHeaders, body: JSON.stringify(payload),
       });
-      if (!response.ok) {
+      for (let attempt = 0; !response.ok && attempt < 3; attempt++) {
         const detail = await response.text();
-        // Compatibilidade com tabelas antigas que ainda não têm as duas colunas novas.
-        if (/country_code|player_code|column/i.test(detail)) {
-          delete payload.country_code;
-          delete payload.player_code;
-          response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
-            method: "POST", headers: postHeaders, body: JSON.stringify(payload),
-          });
-        }
-        if (!response.ok) throw new Error(detail || "HTTP " + response.status);
+        const missing = ["country_code", "country", "player_code"]
+          .find((field) => new RegExp(field, "i").test(detail));
+        if (!missing || !(missing in payload)) throw new Error(detail || "HTTP " + response.status);
+        delete payload[missing];
+        response = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+          method: "POST", headers: postHeaders, body: JSON.stringify(payload),
+        });
       }
+      if (!response.ok) throw new Error("HTTP " + response.status);
       localStorage.setItem("impact2048-nickname", nickname);
       showNicknameWarning(false);
       scoreSubmitted = true;
@@ -1414,34 +1500,30 @@
       button.textContent = "TENTAR NOVAMENTE ↗";
     }
   }
-  async function loadRanking() {
+  async function loadRanking(forceRefresh = false) {
     const list = document.getElementById("gameOverRankList");
-    list.innerHTML =
-      '<p class="empty-gallery">Carregando ranking global...</p>';
-    const headers = {
-      apikey: SUPABASE_KEY,
-      Authorization: "Bearer " + SUPABASE_KEY,
-    };
-    try {
-      const response = await fetch(
-        SUPABASE_URL +
-          "/rest/v1/leaderboard?select=*&order=score.desc,created_at.asc&limit=50",
-        {
-          headers,
-        },
-      );
-      if (!response.ok) throw new Error("Ranking HTTP " + response.status);
-      rankingRowsCache = await response.json();
-      renderGameOverRanking();
-      if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
-    } catch (error) {
-      console.error("Falha ao carregar ranking:", error);
-      list.innerHTML =
-        '<p class="empty-gallery">Não foi possível carregar o ranking. Tente novamente.</p>';
-      document.getElementById("gameOverRankPosition").textContent =
-        "Ranking indisponível no momento.";
-      return;
+    if (!rankingLoaded || forceRefresh) {
+      list.innerHTML = '<p class="empty-gallery">Carregando ranking global...</p>';
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/leaderboard?select=*&order=score.desc,created_at.asc&limit=50",
+          { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } },
+        );
+        if (!response.ok) throw new Error("Ranking HTTP " + response.status);
+        rankingRowsCache = await response.json();
+        rankingLoaded = true;
+        preloadRankingFlags(rankingRowsCache);
+        renderBootRanking(rankingRowsCache);
+        if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
+      } catch (error) {
+        console.error("Falha ao carregar ranking:", error);
+        list.innerHTML = '<p class="empty-gallery">Não foi possível carregar o ranking. Tente novamente.</p>';
+        document.getElementById("gameOverRankPosition").textContent = "Ranking indisponível no momento.";
+        return;
+      }
     }
+    renderGameOverRanking();
+    if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
     // A contagem da posição é independente: se falhar, a lista continua visível.
     try {
       const countResponse = await fetch(
@@ -1690,16 +1772,18 @@
     const index = gameOverActionButtons.indexOf(button);
     if (index >= 0 && !button.disabled) selectGameOverAction(index);
   });
-  rankList.addEventListener("click", (event) => {
-    const flag = event.target.closest(".rank-country-flag[data-country]");
-    rankList.querySelectorAll(".rank-country-flag[aria-expanded='true']").forEach((item) => {
-      if (item !== flag) { item.setAttribute("aria-expanded", "false"); item.classList.remove("tooltip-open"); }
+  [rankList, document.getElementById("gameOverRankList")].forEach((host) => {
+    host.addEventListener("click", (event) => {
+      const flag = event.target.closest(".rank-country-flag[data-country]");
+      host.querySelectorAll(".rank-country-flag[aria-expanded='true']").forEach((item) => {
+        if (item !== flag) { item.setAttribute("aria-expanded", "false"); item.classList.remove("tooltip-open"); }
+      });
+      if (flag) {
+        const open = flag.getAttribute("aria-expanded") === "true";
+        flag.setAttribute("aria-expanded", String(!open));
+        flag.classList.toggle("tooltip-open", !open);
+      }
     });
-    if (flag) {
-      const open = flag.getAttribute("aria-expanded") === "true";
-      flag.setAttribute("aria-expanded", String(!open));
-      flag.classList.toggle("tooltip-open", !open);
-    }
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".rank-country-flag")) {
@@ -1715,7 +1799,7 @@
   });
   document
     .getElementById("refreshRanking")
-    .addEventListener("click", loadRanking);
+    .addEventListener("click", () => loadRanking(true));
   document
     .getElementById("savePrint")
     .addEventListener("click", () => downloadPrint());
@@ -1876,7 +1960,12 @@
       }),
     );
     try {
-      await Promise.all([document.fonts.ready, imagesReady]);
+      const rankingReady = preloadLeaderboardOnce();
+      await Promise.all([
+        document.fonts.ready,
+        imagesReady,
+        Promise.race([rankingReady, new Promise((resolve) => setTimeout(resolve, 1250))]),
+      ]);
       resizeCanvas();
       drawSpace();
       init();
