@@ -32,7 +32,10 @@
     statusEl = document.getElementById("status"),
     banner = document.getElementById("comboBanner"),
     comboLabel = document.getElementById("comboLabel"),
-    overlay = document.getElementById("overlay");
+    overlay = document.getElementById("overlay"),
+    continueOverlay = document.getElementById("continueOverlay"),
+    continueButton = document.getElementById("continueWithAd"),
+    continueStatus = document.getElementById("continueAdStatus");
   const galleryOverlay = document.getElementById("galleryOverlay"),
     galleryEl = document.getElementById("printGallery"),
     runPreview = document.getElementById("runPreview");
@@ -57,6 +60,9 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
+  let boardImpactAnimation = null;
+  let comboGraceAvailable = false;
+  let continueUsed = false;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -79,6 +85,9 @@
   }
   function init() {
     overlay.classList.remove("open");
+    continueOverlay.classList.remove("open");
+    continueUsed = false;
+    continueStatus.textContent = "";
     galleryOverlay.classList.remove("open");
     grid = empty();
     score = 0;
@@ -87,6 +96,7 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
+    comboGraceAvailable = false;
     turn = 0;
     history = [];
     shards = [];
@@ -99,7 +109,10 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy");
+    stage.classList.remove("frenzy", "combo-state", "merge-flash", "camera-paused", "shake", "hard");
+    stage.style.setProperty("--camera-zoom", "1");
+    stage.style.setProperty("--lens-red", "0");
+    stage.style.setProperty("--lens-strength", "0.12");
   }
   function restartCssAnimation(el, ...classNames) {
     el.classList.remove(...classNames);
@@ -143,6 +156,13 @@
     scoreProgressFill.style.transform = "scaleX(" + progressRatio + ")";
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
+    stage.classList.toggle("combo-state", combo >= 2);
+    // O primeiro merge já produz uma aproximação perceptível; combos ampliam o efeito.
+    const zoom = combo > 0 ? Math.min(1.46, 1 + Math.min(12, combo) * 0.038) : 1;
+    stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
+    const comboColors = ["#ff3030", "#ff7417", "#ffd21c", "#b9ed32", "#32e66f", "#20e4c8", "#24b8ff", "#536dff", "#a45cff", "#ed55cf", "#f5a6ff", "#ffffff"];
+    stage.style.setProperty("--lens-color", comboColors[Math.max(0, Math.min(11, combo - 1))]);
+    stage.style.setProperty("--lens-strength", (combo > 0 ? Math.min(0.78, 0.42 + combo * 0.025) : 0.28).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -548,11 +568,21 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
+    stage.classList.add("camera-paused");
+    if (boardImpactAnimation) boardImpactAnimation.cancel();
+    boardImpactAnimation = boardEl.animate([
+      { transform: "scale(1)" },
+      { transform: "scale(" + (hard ? 1.075 : 1.045) + ")", offset: .22 },
+      { transform: "scale(1.018)", offset: .68 },
+      { transform: "scale(1)" }
+    ], { duration: hard ? 600 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
     stage.classList.remove("shake", "hard");
-    for (const animation of stage.getAnimations()) animation.cancel();
     stage.classList.add("shake");
     if (hard) stage.classList.add("hard");
-    setTimeout(() => stage.classList.remove("shake", "hard"), 420);
+    const lens = stage.querySelector(".camera-lens");
+    if (lens) { lens.classList.remove("impact-active"); void lens.offsetWidth; lens.classList.add("impact-active"); }
+    clearTimeout(stage._cameraResumeTimer);
+    stage._cameraResumeTimer = setTimeout(() => stage.classList.remove("camera-paused", "shake", "hard"), hard ? 620 : 500);
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
@@ -733,6 +763,7 @@
       grid: clone(grid),
       score,
       combo,
+      comboGraceAvailable,
       turn,
     });
     if (history.length > 30) history.shift();
@@ -831,7 +862,17 @@
     if (hadMerge && typeof navigator.vibrate === "function") {
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
-    combo = hadMerge ? combo + 1 : 0;
+    let comboPreservedThisMove = false;
+    if (hadMerge) {
+      combo += 1;
+      if (combo === 3) comboGraceAvailable = true;
+    } else if (combo >= 3 && comboGraceAvailable) {
+      comboGraceAvailable = false;
+      comboPreservedThisMove = true;
+    } else {
+      combo = 0;
+      comboGraceAvailable = false;
+    }
     // Agrupa leituras geométricas: vários merges no mesmo turno não
     // devem provocar leituras repetidas de layout no caminho crítico do toque.
     const mergeLayout = events.length ? {
@@ -854,14 +895,18 @@
     updateUI();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
-      : "MOVIMENTO REGISTRADO";
+      : comboPreservedThisMove
+        ? "COMBO ×" + combo + " PRESERVADO · MAIS UMA CHANCE!"
+        : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
+      stage.classList.remove("merge-flash");
+      requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(events.length > 1 || events.some((e) => e.value >= 64));
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
       }
-    } else if (moved) shake(false);
+    }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
   }
@@ -987,10 +1032,50 @@
       } catch (e) {}
     }
   }
+  const PLAYER_ID_KEY = "impact2048-player-id";
+  function getPlayerId() {
+    let id = localStorage.getItem(PLAYER_ID_KEY);
+    if (!/^\d{5}$/.test(id || "")) {
+      id = String(10000 + Math.floor(Math.random() * 90000));
+      localStorage.setItem(PLAYER_ID_KEY, id);
+    }
+    return id;
+  }
+  function getCountryCode() {
+    const match = (navigator.language || "").match(/-([A-Za-z]{2})(?:-|$)/);
+    return match ? match[1].toUpperCase() : "";
+  }
+  function countryFlag(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌐";
+    return String.fromCodePoint(...code.split("").map((letter) => 127397 + letter.charCodeAt(0)));
+  }
+  function normalizeNickname(value) {
+    return value.toLocaleLowerCase("pt-BR").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/0/g, "o").replace(/1/g, "i")
+      .replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s")
+      .replace(/7/g, "t").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  }
+  const blockedNicknameTerms = [
+    "merda", "porra", "caralho", "puta", "puto", "putaria", "fodase", "foda se", "foda",
+    "buceta", "cuzao", "viado", "retardado", "arrombado", "cacete", "bosta",
+    "piranha", "vagabunda", "desgraca", "filhadaputa", "filha da puta", "filho da puta", "vai tomar no cu", "corno", "krl", "pqp"
+  ].map(normalizeNickname);
+  function nicknameIsOffensive(value) {
+    const normalized = normalizeNickname(value);
+    return blockedNicknameTerms.some((term) => term && (" " + normalized + " ").includes(" " + term + " "));
+  }
+  const nicknameWarning = document.getElementById("nicknameWarning");
+  const nicknameInput = document.getElementById("playerNickname");
+  function validateNicknameTone() {
+    const blocked = nicknameIsOffensive(nicknameInput.value);
+    nicknameWarning.hidden = !blocked;
+    return !blocked;
+  }
+  nicknameInput.addEventListener("input", validateNicknameTone);
   let rankingRowsCache = [];
   let playerRankPosition = null;
   function startGameOver() {
-    if (overlay.classList.contains("open")) return;
+    if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
     scoreSubmitted = false;
     playerRankPosition = null;
     document.getElementById("rankSubmitStatus").textContent = "";
@@ -1008,9 +1093,56 @@
     document.getElementById("gameOverRankPosition").textContent =
       "Calculando sua posição...";
     saveRunPrint();
+    if (continueUsed) showFinalGameOver();
+    else continueOverlay.classList.add("open");
+  }
+  function showFinalGameOver() {
+    continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
   }
+  async function continueAfterReward() {
+    if (continueUsed || !history.length) {
+      continueStatus.textContent = "Não há jogada anterior disponível.";
+      return;
+    }
+    const provider = window.ImpactAds;
+    if (!provider || typeof provider.showRewarded !== "function") {
+      continueStatus.textContent = "Anúncios recompensados ainda não estão conectados.";
+      return;
+    }
+    continueButton.disabled = true;
+    continueStatus.textContent = "Carregando anúncio...";
+    try {
+      const result = await provider.showRewarded({ placement: "continue" });
+      if (!(result === true || (result && result.rewarded === true))) {
+        continueStatus.textContent = "Anúncio não concluído. Sua partida continua pausada.";
+        return;
+      }
+      const previous = history.pop();
+      grid = clone(previous.grid);
+      score = previous.score;
+      combo = previous.combo;
+      comboGraceAvailable = previous.comboGraceAvailable ?? false;
+      turn = previous.turn;
+      continueUsed = true;
+      busy = false;
+      shards = [];
+      particles = [];
+      floats = [];
+      continueOverlay.classList.remove("open");
+      render();
+      updateUI(true);
+      statusEl.textContent = "ÚLTIMA JOGADA DESFEITA · CONTINUE!";
+    } catch (error) {
+      console.error("Rewarded ad failed:", error);
+      continueStatus.textContent = "Não foi possível carregar o anúncio. Tente novamente.";
+    } finally {
+      continueButton.disabled = false;
+    }
+  }
+  document.getElementById("giveUp").addEventListener("click", showFinalGameOver);
+  continueButton.addEventListener("click", continueAfterReward);
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
     container.innerHTML = "";
@@ -1038,22 +1170,25 @@
       item.className = "rank-row" + (row._pending ? " rank-row-pending" : "");
       const pos = document.createElement("span");
       pos.className = "rank-position";
-      pos.textContent =
-        "#" +
-        (row._pending && playerRankPosition ? playerRankPosition : index + 1);
+      pos.textContent = "#" + (row._pending && playerRankPosition ? playerRankPosition : index + 1);
+      const flag = document.createElement("span");
+      flag.className = "rank-country-flag";
+      flag.textContent = countryFlag(row.country_code || (row._pending ? getCountryCode() : ""));
+      flag.title = row.country_code || (row._pending ? getCountryCode() : "País não informado");
+      pos.append(" ", flag);
       const player = document.createElement("div");
       player.className = "rank-player";
       const name = document.createElement("strong");
       name.textContent = row.nickname;
       const detail = document.createElement("small");
       detail.textContent = row._pending
-        ? "SUA PONTUAÇÃO · " +
-          Number(row.score).toLocaleString("pt-BR") +
-          " PONTOS"
+        ? "SUA PONTUAÇÃO · " + Number(row.score).toLocaleString("pt-BR") +
+          " · COMBO ×" + Number(row.combo || 0) + " · ID " + getPlayerId()
         : "RECORDE " +
           Number(row.best || 0).toLocaleString("pt-BR") +
           " · COMBO ×" +
-          Number(row.combo || 0);
+          Number(row.combo || 0) +
+          (row.player_id || (row._pending ? getPlayerId() : "") ? " · ID " + (row.player_id || getPlayerId()) : "");
       player.append(name, detail);
       const points = document.createElement("strong");
       points.className = "rank-points";
@@ -1064,17 +1199,26 @@
     if (includePending && playerRankPosition > 50) {
       const item = document.createElement("div");
       item.className = "rank-row rank-row-pending";
-      item.innerHTML =
-        '<span class="rank-position">#' +
-        playerRankPosition +
-        '</span><div class="rank-player"><strong></strong><small>SUA PONTUAÇÃO</small></div><strong class="rank-points">' +
-        Number(score).toLocaleString("pt-BR") +
-        "</strong>";
-      item.querySelector(".rank-player strong").textContent =
-        document.getElementById("playerNickname").value.trim() || "VOCÊ";
+      const pos = document.createElement("span");
+      pos.className = "rank-position";
+      pos.textContent = "#" + playerRankPosition;
+      const flag = document.createElement("span");
+      flag.className = "rank-country-flag";
+      flag.textContent = countryFlag(getCountryCode());
+      pos.append(" ", flag);
+      const player = document.createElement("div");
+      player.className = "rank-player";
+      const name = document.createElement("strong");
+      name.textContent = document.getElementById("playerNickname").value.trim() || "VOCÊ";
+      const detail = document.createElement("small");
+      detail.textContent = "SUA PONTUAÇÃO · " + Number(score).toLocaleString("pt-BR") + " · ID " + getPlayerId();
+      player.append(name, detail);
+      const points = document.createElement("strong");
+      points.className = "rank-points";
+      points.textContent = Number(score).toLocaleString("pt-BR");
+      item.append(pos, player, points);
       container.append(item);
-    }
-  }
+    }  }
   function renderGameOverRanking() {
     renderRankingRows(
       document.getElementById("gameOverRankList"),
@@ -1088,6 +1232,10 @@
       nickname = input.value.trim(),
       button = document.getElementById("submitScore"),
       status = document.getElementById("rankSubmitStatus");
+    if (!validateNicknameTone()) {
+      status.textContent = "Palavrão não, danadinho!";
+      return;
+    }
     if (
       nickname.length < 2 ||
       nickname.length > 16 ||
@@ -1114,11 +1262,27 @@
           score,
           best,
           combo,
+          player_id: getPlayerId(),
+          country_code: getCountryCode() || null,
         }),
       });
       if (!response.ok) {
         const detail = await response.text();
-        throw new Error(detail || "HTTP " + response.status);
+        if (/player_id|country_code|column/i.test(detail)) {
+          const fallback = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: "Bearer " + SUPABASE_KEY,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify({ nickname, score, best, combo }),
+          });
+          if (!fallback.ok) throw new Error(await fallback.text() || "HTTP " + fallback.status);
+        } else {
+          throw new Error(detail || "HTTP " + response.status);
+        }
       }
       localStorage.setItem("impact2048-nickname", nickname);
       scoreSubmitted = true;
@@ -1142,13 +1306,21 @@
     try {
       const response = await fetch(
         SUPABASE_URL +
-          "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at&order=score.desc,created_at.asc&limit=50",
+          "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at,player_id,country_code&order=score.desc,created_at.asc&limit=50",
         {
           headers,
         },
       );
-      if (!response.ok) throw new Error("Ranking HTTP " + response.status);
-      rankingRowsCache = await response.json();
+      if (!response.ok) {
+        const fallback = await fetch(
+          SUPABASE_URL + "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at&order=score.desc,created_at.asc&limit=50",
+          { headers }
+        );
+        if (!fallback.ok) throw new Error("Ranking HTTP " + response.status);
+        rankingRowsCache = (await fallback.json()).map((row) => ({ ...row, player_id: null, country_code: null }));
+      } else {
+        rankingRowsCache = await response.json();
+      }
       renderGameOverRanking();
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
     } catch (error) {

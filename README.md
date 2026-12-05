@@ -165,3 +165,16 @@ Alterações enviadas ao GitHub só aparecem no site depois que o deploy da Netl
 ## 📄 Licença
 
 Nenhuma licença específica foi declarada neste repositório. Consulte o proprietário antes de reutilizar ou redistribuir o projeto.
+
+
+## Continue with rewarded ad
+At game over, the player can request one revive per run. The game rewinds the final move only after `window.ImpactAds.showRewarded({ placement: "continue" })` confirms a completed reward with `{ rewarded: true }`. A real ad SDK and publisher account still need to be connected; no fake reward is granted when the adapter is absent.
+
+
+### Identidade no ranking (opcional)
+
+A versão atual pode registrar um identificador de cinco dígitos por navegador e o código regional inferido de `navigator.language`. O identificador permanece no mesmo navegador/dispositivo; não é uma conta autenticada e pode colidir com outro jogador. A bandeira é aproximada pelo idioma/região configurado no navegador, não por geolocalização.
+
+Para habilitar a gravação e leitura desses dois campos no ranking Supabase, execute o SQL de `supabase/migrations/20261205_leaderboard_player_identity.sql` no SQL Editor do projeto. Até essa migração ser aplicada, o jogo mantém compatibilidade com o esquema antigo e mostra uma bandeira genérica/sem ID para registros antigos.
+
+A filtragem de apelidos ofensivos é uma barreira básica no cliente, não uma moderação infalível nem substitui validação no servidor.

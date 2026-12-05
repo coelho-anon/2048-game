@@ -89,6 +89,7 @@
         </svg>
         <div class="board" id="board" aria-label="Tabuleiro 2048"></div>
         <canvas id="fx"></canvas>
+        <div class="camera-lens" aria-hidden="true"></div>
         <div class="combo-banner" id="comboBanner">
           <b>COMBO!</b><span id="comboLabel">CHAIN REACTION</span>
         </div>
@@ -106,6 +107,17 @@
         >
       </div>
     </main>
+    <!-- Oferta de reviver com anúncio recompensado. -->
+    <div class="overlay continue-overlay" id="continueOverlay" role="dialog" aria-modal="true" aria-labelledby="continueTitle">
+      <div class="modal continue-modal">
+        <div class="over-kicker">ÚLTIMA CHANCE · NEURAL GRID</div>
+        <h2 id="continueTitle">CONTINUAR?</h2>
+        <p>Assista a um anúncio para desfazer sua última jogada e salvar esta partida.</p>
+        <button class="tool primary" id="continueWithAd">▶ ASSISTIR ANÚNCIO · REVIVER</button>
+        <div class="rank-status" id="continueAdStatus" aria-live="polite"></div>
+        <button class="tool" id="giveUp">ENCERRAR PARTIDA</button>
+      </div>
+    </div>
     <!-- Tela de fim de jogo e envio de pontuação. -->
     <div class="overlay" id="overlay">
       <div class="modal gameover-modal">
@@ -138,8 +150,8 @@
                 maxlength="16"
                 minlength="2"
                 autocomplete="nickname"
-                placeholder="Digite seu apelido"
-              /><button class="tool primary" id="submitScore">
+                placeholder="Apelido (máx. 16 caracteres)"
+              /><div class="nickname-warning" id="nicknameWarning" role="status" hidden>⚠️ Palavrão não, danadinho!</div><button class="tool primary" id="submitScore">
                 ENVIAR PONTUAÇÃO AO RANKING ↗
               </button>
               <div
