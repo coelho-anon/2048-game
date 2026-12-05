@@ -276,7 +276,7 @@
     profanityToastTimer = window.setTimeout(() => {
       toast.classList.remove("is-visible");
       profanityToastTimer = 0;
-    }, 3450);
+    }, 3750);
   }
   function playStartGlitch() {
     if (startGlitchTimer) clearTimeout(startGlitchTimer);
