@@ -1464,6 +1464,7 @@
   const blockedWords = [
     "arrombado","arrombada","buceta","caralho","cacete","corno","desgraca",
     "foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado",
+    "bundao",
     "viado","vagabundo","bosta","cuzao","pqp","vsf","tnc","krl","bct",
     "bitch","fuck","shit","asshole","motherfucker","nigger","nigga"
   ];
@@ -1480,10 +1481,19 @@
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[0134578]/g, (char) => ({ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b" })[char])
       .split(/[^a-z0-9]+/).filter(Boolean);
+    // Compara tokens normalizados e também palavras compostas sem pontuação.
+    // Isso captura acentos ("bundão" -> "bundao"), hífens e tentativas simples de contorno.
+    const compact = normalizeNickname(value);
     return tokens.some((token) =>
-      blockedWords.some((word) => token === word || token.startsWith(word) ||
-        (word.length >= 6 && token.includes(word)))
-    );
+      blockedWords.some((word) => {
+        const normalizedWord = normalizeNickname(word);
+        return token === normalizedWord || token.startsWith(normalizedWord) ||
+          (normalizedWord.length >= 4 && token.includes(normalizedWord));
+      })
+    ) || blockedWords.some((word) => {
+      const normalizedWord = normalizeNickname(word);
+      return normalizedWord.length >= 4 && compact.includes(normalizedWord);
+    });
   }
   function updateNicknameCounter() {
     const input = document.getElementById("playerNickname");
@@ -1499,6 +1509,11 @@
     if (warning) warning.hidden = !show;
     const button = document.getElementById("submitScore");
     if (button) button.disabled = show;
+    const input = document.getElementById("playerNickname");
+    if (input) {
+      input.classList.toggle("nickname-offensive", show);
+      input.setAttribute("aria-invalid", String(show));
+    }
   }
   function startGameOver() {
     if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
@@ -1508,8 +1523,8 @@
     document.getElementById("playerNickname").value =
       localStorage.getItem("impact2048-nickname") || "";
     updateNicknameCounter();
+    showNicknameWarning(nicknameIsOffensive(document.getElementById("playerNickname").value));
     document.getElementById("playerNickname").disabled = false;
-    document.getElementById("submitScore").disabled = false;
     document.getElementById("submitScore").textContent =
       "ENVIAR PONTUAÇÃO AO RANKING ↗";
     document.getElementById("endTitle").textContent = "GAME OVER";
@@ -1729,6 +1744,13 @@
       nickname = input.value.trim(),
       button = document.getElementById("submitScore"),
       status = document.getElementById("rankSubmitStatus");
+    if (nicknameIsOffensive(nickname)) {
+      showNicknameWarning(true);
+      showProfanityToast();
+      status.textContent = "Este apelido não pode ser registrado. Escolha outro, sem palavrões.";
+      input.focus();
+      return;
+    }
     if (
       nickname.length < 2 ||
       nickname.length > 16 ||
@@ -1989,9 +2011,43 @@
   });
   let devCodeBuffer = "";
   const DEV_THREAT_CODE = "KALI2048";
+  let cedillaCodeCount = 0;
+  let cedillaCodeTimer = 0;
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
+    if (event.key === "ç" || event.key === "Ç") {
+      cedillaCodeCount += 1;
+      if (cedillaCodeTimer) clearTimeout(cedillaCodeTimer);
+      cedillaCodeTimer = window.setTimeout(() => { cedillaCodeCount = 0; cedillaCodeTimer = 0; }, 1800);
+      if (cedillaCodeCount >= 5) {
+        cedillaCodeCount = 0;
+        if (cedillaCodeTimer) clearTimeout(cedillaCodeTimer);
+        cedillaCodeTimer = 0;
+        const newGameButton = document.getElementById("new");
+        const pointerOnNewGame = !!newGameButton?.matches(":hover");
+        if (pointerOnNewGame) {
+          score = 1;
+          busy = false;
+          startGameOver();
+          statusEl.textContent = "PROTOCOLO Ç · ENCERRAMENTO RÁPIDO";
+        } else {
+          const nextThreat = rivalryTargets.find((target) => !rivalryFired.has(target.id) && target.trigger > score);
+          if (nextThreat) {
+            score = nextThreat.trigger;
+            updateUI(true);
+            statusEl.textContent = "PROTOCOLO Ç · AMEAÇA " + nextThreat.trigger.toLocaleString("pt-BR");
+          } else {
+            showProfanityToast();
+            statusEl.textContent = "NENHUMA AMEAÇA PENDENTE";
+          }
+        }
+      }
+      return;
+    }
     if (event.key.length !== 1) return;
+    cedillaCodeCount = 0;
+    if (cedillaCodeTimer) clearTimeout(cedillaCodeTimer);
+    cedillaCodeTimer = 0;
     devCodeBuffer = (devCodeBuffer + event.key.toUpperCase()).slice(-DEV_THREAT_CODE.length);
     if (devCodeBuffer !== DEV_THREAT_CODE) return;
     devCodeBuffer = "";
@@ -2011,7 +2067,15 @@
     updateNicknameCounter();
     const offensive = nicknameIsOffensive(event.target.value);
     showNicknameWarning(offensive);
-    if (offensive) showProfanityToast();
+    if (offensive) {
+      showProfanityToast();
+      const field = event.target;
+      field.classList.remove("nickname-shake");
+      void field.offsetWidth;
+      field.classList.add("nickname-shake");
+    } else {
+      event.target.classList.remove("nickname-shake");
+    }
     renderGameOverRanking();
     if (!document.getElementById("submitScore").disabled) {
       document.getElementById("submitScore").classList.add("crosshair-selected");
@@ -2273,17 +2337,32 @@
   document.getElementById("enableFullscreen").addEventListener("click", async () => {
     const status = document.getElementById("fullscreenStatus");
     try {
+      fullscreenPrompt.querySelector(".fullscreen-modal")?.classList.add("is-launching");
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
       beginGameAfterDisplayChoice();
     } catch (error) {
       status.textContent = "TELA CHEIA NÃO DISPONÍVEL NESTE NAVEGADOR. PRESSIONE ENTER PARA TENTAR NOVAMENTE OU CONTINUE EM JANELA.";
     }
   });
+  const fullscreenChoices = [document.getElementById("enableFullscreen"), document.getElementById("skipFullscreen")];
+  let selectedFullscreenChoice = 0;
+  function selectFullscreenChoice(index) {
+    selectedFullscreenChoice = (index + fullscreenChoices.length) % fullscreenChoices.length;
+    fullscreenChoices.forEach((button, i) => {
+      button.classList.toggle("crosshair-selected", i === selectedFullscreenChoice);
+      button.setAttribute("aria-pressed", String(i === selectedFullscreenChoice));
+    });
+  }
+  fullscreenChoices.forEach((button, i) => button.addEventListener("pointerenter", () => selectFullscreenChoice(i)));
+  selectFullscreenChoice(0);
   document.addEventListener("keydown", (event) => {
     if (!fullscreenPrompt.classList.contains("open")) return;
-    if (event.key === "Enter") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      document.getElementById("enableFullscreen").click();
+      selectFullscreenChoice(selectedFullscreenChoice + (event.key === "ArrowDown" ? 1 : -1));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      fullscreenChoices[selectedFullscreenChoice].click();
     } else if (event.key === "Escape") {
       event.preventDefault();
       beginGameAfterDisplayChoice();
