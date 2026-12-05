@@ -15,13 +15,13 @@ declare
   v_blocked text[] := array[
     'arrombado','arrombada','arrombados','arrombadas',
     'buceta','bucetao','bucetinha','bucetuda',
-    'caralho','carai','krl','krlh','cacete',
+    'caralho','carai','krl','krlh','cacete','arombado',
     'corno','cornos','cornuda','cornudo',
     'desgraca','desgracado','desgracada',
     'fdp','filhadaputa','foda','fodase','foder','fode','fodendo',
     'fodido','fodida','fudido','fudida',
     'merda','merdas','piranha','porra',
-    'puta','puto','putas','putos','putaria','putasso','putassa','putinha','putona',
+    'puta','puto','putas','putos','putaria','putaso','pora','ashole','bulshit','niger','niga','putasso','putassa','putinha','putona',
     'retardado','retardada','retardados','retardadas',
     'bundao','bunduda','bundudo','viado','viada','viadinho',
     'vagabundo','vagabunda','bosta','bostao','bostinha','cuzao','cuzinho',
@@ -32,17 +32,15 @@ declare
 begin
   v_text := lower(coalesce(new.nickname, ''));
   -- Diacríticos latinos, homoglyphs cirílicos/greco e leetspeak comuns.
-  v_text := translate(
-    v_text,
-    'áàãâäéèêëíìîïóòõôöúùûüç012345789@$!|аеорсхуіјктмвнαβεικορτυχ',
-    'aaaaaeeeeiiiiooooouuuuc oieasxyijk tmbhabeikoptyx'
-  );
+  v_text := translate(v_text, 'áàãâäéèêëíìîïóòõôöúùûüç', 'aaaaaeeeeiiiiooooouuuuc');
+  v_text := translate(v_text, '01345789@$!|', 'oieastbgasii');
+  v_text := translate(v_text, 'аеорсхуіјктмвнαβεικορτυχ', 'aeopcxyijktmbhabeikoptyx');
   v_text := replace(v_text, chr(8203), '');
   v_text := replace(v_text, chr(8204), '');
   v_text := replace(v_text, chr(8205), '');
   v_text := replace(v_text, chr(65279), '');
   v_text := regexp_replace(v_text, '[^a-z0-9]+', ' ', 'g');
-  v_text := regexp_replace(v_text, '([a-z0-9])\1{2,}', '\1\1', 'g');
+  v_text := regexp_replace(v_text, '([a-z0-9])\1+', '\1', 'g');
   v_text := btrim(regexp_replace(v_text, '\s+', ' ', 'g'));
 
   foreach v_token in array regexp_split_to_array(v_text, ' ') loop
