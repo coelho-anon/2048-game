@@ -1389,7 +1389,20 @@
   function normalizedCountry(code) {
     const raw = String(code || "").trim().toUpperCase();
     if (/^[A-Z]{2}$/.test(raw)) return raw;
-    return legacyCountryCodes[raw] || "";
+    // Compatibilidade com valores antigos: locale (pt-BR), bandeira emoji
+    // e nomes legados com sufixos/acentos.
+    const locale = raw.match(/^[A-Z]{2}[-_]([A-Z]{2})$/);
+    if (locale) return locale[1];
+    const regional = Array.from(raw).filter((char) => {
+      const cp = char.codePointAt(0);
+      return cp >= 0x1F1E6 && cp <= 0x1F1FF;
+    });
+    if (regional.length === 2) {
+      return regional.map((char) => String.fromCharCode(char.codePointAt(0) - 0x1F1E6 + 65)).join("");
+    }
+    if (legacyCountryCodes[raw]) return legacyCountryCodes[raw];
+    const compact = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^A-Z ]/g, "").trim();
+    return legacyCountryCodes[compact] || "";
   }
   function rowCountry(row) {
     return normalizedCountry(row.country_code || row.country || row.country_name || row.countryName);
