@@ -7,6 +7,9 @@ on:
       - "index.html"
       - "styles.css"
       - "game.js"
+      - "nickname-filter.js"
+      - "nickname-filter.test.js"
+      - "supabase/migrations/**"
       - ".github/workflows/runtime-checks.yml"
 
 permissions:
@@ -21,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test nickname moderation
+        run: node --test nickname-filter.test.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save playwright
