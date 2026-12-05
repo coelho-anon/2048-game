@@ -91,6 +91,12 @@
     document.getElementById("sharePrint").textContent = tr("↗ COMPARTILHAR", "↗ SHARE");
     document.getElementById("continueWithAd").textContent = tr("▶ ASSISTIR ANÚNCIO · CONTINUAR", "▶ WATCH AD · CONTINUE");
     document.getElementById("giveUp").textContent = tr("✕ DESISTIR", "✕ GIVE UP");
+    document.querySelector(".rank-modal h2").textContent = tr("RANKING GLOBAL", "GLOBAL RANKING");
+    document.querySelector(".rank-modal p").textContent = tr("Os melhores resultados registrados no Neural Grid.", "The top scores recorded on Neural Grid.");
+    document.getElementById("refreshRanking").textContent = tr("↻ ATUALIZAR", "↻ REFRESH");
+    document.querySelector(".gallery-modal h2").textContent = tr("SEUS PRINTS", "YOUR SNAPSHOTS");
+    document.querySelector(".gallery-modal p").textContent = tr("Seu histórico de melhores momentos.", "Your collection of best moments.");
+    document.getElementById("playerNickname").placeholder = tr("Digite seu apelido", "Enter your name");
     document.querySelector(".continue-modal .over-kicker").textContent = tr("PARTIDA INTERROMPIDA · ÚLTIMA CHANCE", "RUN INTERRUPTED · LAST CHANCE");
     document.querySelector(".continue-modal p").textContent = tr("Assista a um anúncio recompensado para desfazer sua última jogada e continuar.", "Watch a rewarded ad to undo your last move and keep this run alive.");
     document.querySelector(".break-prompt-card small").textContent = tr("TOQUE EM UMA PEÇA PARA DESTRUÍ-LA", "TAP A TILE TO DESTROY IT");
@@ -1510,6 +1516,7 @@
   [...document.querySelectorAll(".overlay")].forEach((layer) => {
     layer.addEventListener("click", (e) => {
       if (e.target !== layer) return;
+      if (layer === continueOverlay) return;
       if (layer === overlay) closeGameOver();
       else layer.classList.remove("open");
     });
