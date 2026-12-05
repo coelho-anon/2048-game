@@ -73,6 +73,10 @@
   let rivalryLastScore = 0;
   let hackerRainTimer = 0;
   let rankingEmberTimer = 0;
+  let blockedMoveTimer = 0;
+  let profanityToastTimer = 0;
+  let lastProfanityToastAt = 0;
+  let gameStarted = false;
   function ensureRivalryOverlay() {
     if (rivalryOverlay) return rivalryOverlay;
     rivalryOverlay = document.createElement("div");
@@ -232,6 +236,40 @@
       playRivalryAlert(target);
     }
     rivalryLastScore = score;
+  }
+  function playBlockedMoveGlitch(direction) {
+    boardEl.classList.remove("blocked-move-glitch", "blocked-left", "blocked-right", "blocked-up", "blocked-down");
+    boardEl.dataset.blockedDirection = direction;
+    void boardEl.offsetWidth;
+    boardEl.classList.add("blocked-move-glitch", "blocked-" + direction);
+    if (blockedMoveTimer) clearTimeout(blockedMoveTimer);
+    blockedMoveTimer = window.setTimeout(() => {
+      boardEl.classList.remove("blocked-move-glitch", "blocked-left", "blocked-right", "blocked-up", "blocked-down");
+      blockedMoveTimer = 0;
+    }, 420);
+  }
+  function showProfanityToast() {
+    const now = performance.now();
+    if (now - lastProfanityToastAt < 850) return;
+    lastProfanityToastAt = now;
+    let toast = document.getElementById("profanityToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "profanityToast";
+      toast.className = "profanity-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      toast.textContent = "palavrão não, danadinho!";
+      document.body.appendChild(toast);
+    }
+    toast.classList.remove("is-rising");
+    void toast.offsetWidth;
+    toast.classList.add("is-rising");
+    if (profanityToastTimer) clearTimeout(profanityToastTimer);
+    profanityToastTimer = window.setTimeout(() => {
+      toast.classList.remove("is-rising");
+      profanityToastTimer = 0;
+    }, 1450);
   }
   function playStartGlitch() {
     if (startGlitchTimer) clearTimeout(startGlitchTimer);
@@ -1123,6 +1161,7 @@
     });
     if (!moved) {
       statusEl.textContent = "SEM MOVIMENTO";
+      playBlockedMoveGlitch(dir);
       return;
     }
     // O relógio de repouso reinicia a cada movimento realmente aplicado.
@@ -1970,7 +2009,9 @@
   });
   document.getElementById("playerNickname").addEventListener("input", (event) => {
     updateNicknameCounter();
-    showNicknameWarning(nicknameIsOffensive(event.target.value));
+    const offensive = nicknameIsOffensive(event.target.value);
+    showNicknameWarning(offensive);
+    if (offensive) showProfanityToast();
     renderGameOverRanking();
     if (!document.getElementById("submitScore").disabled) {
       document.getElementById("submitScore").classList.add("crosshair-selected");
@@ -2202,7 +2243,6 @@
       ]);
       resizeCanvas();
       drawSpace();
-      init();
       ensureFXAnimation();
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const remaining = minDisplayTime - (performance.now() - startedAt);
@@ -2224,14 +2264,31 @@
     }
   }
   const fullscreenPrompt = document.getElementById("fullscreenPrompt");
-  document.getElementById("skipFullscreen").addEventListener("click", () => fullscreenPrompt.classList.remove("open"));
+  function beginGameAfterDisplayChoice() {
+    if (gameStarted) return;
+    gameStarted = true;
+    fullscreenPrompt.classList.remove("open");
+    init();
+    statusEl.textContent = "DESLIZE PARA COMEÇAR";
+  }
+  document.getElementById("skipFullscreen").addEventListener("click", beginGameAfterDisplayChoice);
   document.getElementById("enableFullscreen").addEventListener("click", async () => {
     const status = document.getElementById("fullscreenStatus");
     try {
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      fullscreenPrompt.classList.remove("open");
+      beginGameAfterDisplayChoice();
     } catch (error) {
-      status.textContent = "TELA CHEIA NÃO DISPONÍVEL NESTE NAVEGADOR. CONTINUE EM JANELA.";
+      status.textContent = "TELA CHEIA NÃO DISPONÍVEL NESTE NAVEGADOR. PRESSIONE ENTER PARA TENTAR NOVAMENTE OU CONTINUE EM JANELA.";
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!fullscreenPrompt.classList.contains("open")) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      document.getElementById("enableFullscreen").click();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      beginGameAfterDisplayChoice();
     }
   });
   bootGame();
