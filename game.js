@@ -1056,9 +1056,9 @@
       .replace(/7/g, "t").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
   }
   const blockedNicknameTerms = [
-    "merda", "porra", "caralho", "puta", "puto", "putaria", "fodase", "foda",
+    "merda", "porra", "caralho", "puta", "puto", "putaria", "fodase", "foda se", "foda",
     "buceta", "cuzao", "viado", "retardado", "arrombado", "cacete", "bosta",
-    "piranha", "vagabunda", "desgraca", "filhadaputa", "filha da puta", "corno", "krl", "pqp"
+    "piranha", "vagabunda", "desgraca", "filhadaputa", "filha da puta", "filho da puta", "vai tomar no cu", "corno", "krl", "pqp"
   ].map(normalizeNickname);
   function nicknameIsOffensive(value) {
     const normalized = normalizeNickname(value);
