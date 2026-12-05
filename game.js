@@ -1637,7 +1637,6 @@
         return;
       }
       if (e.key === "Enter" || e.key === " ") {
-        if (e.target.closest?.("button") && e.target !== document.body) return;
         e.preventDefault();
         const chosen = continueChoices[selectedContinueOption];
         continueOverlay.classList.add("continue-confirming");
