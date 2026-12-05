@@ -4268,12 +4268,12 @@ body.start-glitch:after {
 }
 .profanity-toast.is-visible {
   visibility: visible;
-  animation: profanityToastStay 3.45s ease-out both;
+  animation: profanityToastStay 3.75s ease-out both;
 }
 @keyframes profanityToastStay {
   0% { opacity: 0; transform: translate(-50%, 10px) scale(.96); }
   8% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  86% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  87% { opacity: 1; transform: translate(-50%, 0) scale(1); }
   100% { opacity: 0; transform: translate(-50%, 5px) scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
