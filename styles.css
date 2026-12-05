@@ -4085,3 +4085,19 @@ body.start-glitch:after {
 @media (prefers-reduced-motion: reduce) {
   .rivalry-group .rivalry-skull { animation: none !important; }
 }
+
+/* A sequência de ameaça dura 3,25 s: caveira 2,5 s, faixa 0,5 s e saída. */
+.rivalry-group.is-visible {
+  animation: rivalryGroupSequence 3.25s ease-out both;
+}
+.rivalry-group.is-fading {
+  animation: none;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+@keyframes rivalryGroupSequence {
+  0% { opacity: 0; transform: translate(-50%,-40%) scale(.82); filter: blur(9px); }
+  9% { opacity: 1; transform: translate(-50%,-50%) scale(1.035); filter: none; }
+  16%, 92% { opacity: 1; transform: translate(-50%,-50%) scale(1); filter: none; }
+  100% { opacity: 0; transform: translate(-50%,-58%) scale(1.04); filter: blur(5px); }
+}
