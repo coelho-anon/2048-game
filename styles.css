@@ -4101,3 +4101,99 @@ body.start-glitch:after {
   16%, 92% { opacity: 1; transform: translate(-50%,-50%) scale(1); filter: none; }
   100% { opacity: 0; transform: translate(-50%,-58%) scale(1.04); filter: blur(5px); }
 }
+
+/* Ameaças no score: marcas discretas, sem animação contínua. */
+.score-progress { overflow: visible; }
+.rivalry-progress-markers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.rivalry-progress-marker {
+  position: absolute; top: -3px; width: 2px; height: 13px;
+  border-radius: 2px; background: #55eaff;
+  box-shadow: 0 0 5px #36eaff, 0 0 10px #36eaff88;
+}
+.rivalry-progress-marker:after {
+  content: attr(data-score); position: absolute; left: 50%; bottom: 15px;
+  transform: translateX(-50%); padding: 2px 4px; border-radius: 3px;
+  color: #a9f6ff; background: #081521eF; border: 1px solid #36dfff66;
+  font: 7px "DM Mono", monospace; white-space: nowrap;
+}
+.rivalry-progress-marker.marker-top10 { background: #71faff; }
+.rivalry-progress-marker.marker-top3 { background: #ffd36d; box-shadow: 0 0 7px #ffd36d; }
+.rivalry-progress-marker.marker-top1 { background: #d5a0ff; box-shadow: 0 0 7px #d5a0ff; }
+
+/* Chuva hacker: 14 colunas tipográficas, uma única animação curta por ameaça. */
+.hacker-threat-rain {
+  position: fixed; inset: 0; z-index: 10015; overflow: hidden;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  mask-image: linear-gradient(180deg, #000 0%, #000b 62%, transparent 100%);
+}
+.hacker-threat-rain.is-active { visibility: visible; opacity: 1; }
+.hacker-threat-rain span {
+  position: absolute; top: -65vh; color: #75ffbd;
+  font: 700 clamp(11px, 1.7vw, 17px)/1.42 "DM Mono", monospace;
+  white-space: pre; text-shadow: 0 0 5px #00ff88, 0 0 13px #00d87899;
+  opacity: 0; animation-name: hackerRainFall; animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.hacker-threat-rain.is-active span { animation-iteration-count: 1; }
+@keyframes hackerRainFall {
+  0% { transform: translateY(-8vh); opacity: 0; }
+  12% { opacity: .8; }
+  78% { opacity: .55; }
+  100% { transform: translateY(175vh); opacity: 0; }
+}
+
+/* Caveira desenhada com os mesmos traços ciano, glow e pulsos do dragão. */
+.rivalry-skull { width: clamp(105px, 24vw, 190px); height: clamp(105px, 24vw, 190px); }
+.rivalry-skull svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.skull-glow {
+  fill: none; stroke: #00aaff; stroke-width: 7; stroke-linejoin: round;
+  opacity: .12; filter: drop-shadow(0 0 7px #00aaff) drop-shadow(0 0 15px #0077ff);
+  animation: dragonPulse 7.2s ease-in-out infinite;
+}
+.skull-core {
+  fill: none; stroke: #8beaff; stroke-width: 2.2; stroke-linejoin: round;
+  opacity: .24; animation: dragonPulseCore 7.2s ease-in-out infinite;
+}
+.skull-eye {
+  fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round;
+  opacity: .18; filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #00c8ff);
+  animation: dragonEyePulse 7.2s ease-in-out infinite;
+}
+.rivalry-group.is-visible .rivalry-skull { animation: rivalrySkullLaugh .22s steps(2,end) infinite; }
+
+/* Brasas do ranking: lote único ao abrir, sem RAF, timers recorrentes ou loops. */
+.rank-modal { position: relative; isolation: isolate; }
+.ranking-embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.ranking-embers i {
+  position: absolute; width: 5px; height: 13px; border-radius: 70% 30% 65% 35%;
+  background: radial-gradient(ellipse at 50% 75%, #fff9c9 0 12%, #ffd36a 30%, #ff8738 62%, transparent 100%);
+  filter: drop-shadow(0 0 5px #ff9c43) drop-shadow(0 0 11px #ff642c);
+  will-change: transform, opacity;
+}
+.rank-modal > :not(.ranking-embers) { position: relative; z-index: 1; }
+
+/* Popup de tela cheia: ilustração de computador no mesmo painel dos modais. */
+.fullscreen-modal {
+  width: min(92vw, 540px); padding: clamp(22px, 5vw, 36px);
+  border-color: #42dcf788;
+  background: linear-gradient(150deg, #17283c, #0d1425 68%, #21152d);
+  box-shadow: 0 0 55px #00dfff26, 0 25px 90px #000d;
+}
+.fullscreen-computer { width: min(82%, 330px); margin: 0 auto 23px; }
+.computer-screen {
+  aspect-ratio: 16 / 9; border: 5px solid #71869d; border-bottom-width: 9px;
+  border-radius: 12px; background: radial-gradient(ellipse at 50% 35%, #163c50, #07101c 72%);
+  box-shadow: 0 0 0 2px #263d56, inset 0 0 28px #25dfff22, 0 0 35px #19cfff33;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+.computer-screen span { color: #6ceaff; font: 700 9px "DM Mono", monospace; letter-spacing: .22em; }
+.computer-screen b { color: #f3fcff; font: 900 clamp(48px, 11vw, 76px)/.9 "Barlow Condensed", sans-serif; text-shadow: 0 0 18px #29dfff; }
+.computer-screen i { color: #70ffbd; font: 700 8px "DM Mono", monospace; letter-spacing: .18em; font-style: normal; }
+.computer-stand { width: 28%; height: 16px; margin: 0 auto; border-bottom: 7px solid #62768b; border-left: 8px solid transparent; border-right: 8px solid transparent; }
+.computer-stand:after { content: ""; display: block; width: 145%; height: 5px; margin: 10px 0 0 -22%; border-radius: 8px; background: linear-gradient(#8498ac,#394c63); }
+.fullscreen-modal h2 { color: #f4fbff; text-shadow: 0 0 18px #2bdfff88; font-size: clamp(42px, 10vw, 60px); }
+.fullscreen-modal .tool { width: 100%; max-width: 310px; }
+.fullscreen-status { min-height: 14px; color: #ffb7a8; font: 9px "DM Mono", monospace; }
+@media (prefers-reduced-motion: reduce) {
+  .hacker-threat-rain span, .skull-glow, .skull-core, .skull-eye { animation: none !important; }
+}
