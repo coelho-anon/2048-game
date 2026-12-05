@@ -4576,7 +4576,7 @@ body.display-choice-blackout:after {
 
 /* Ponteiro de brasa: desktop apenas, com rastro curto e barato para a GPU. */
 @media (hover: hover) and (pointer: fine) {
-  html, body, .app, .camera-rig, .stage, .board, button, a, input, textarea, select { cursor: none !important; }
+  html, body, body * { cursor: none !important; }
   .ember-cursor {
     position: fixed; left: 0; top: 0; z-index: 100000;
     width: 9px; height: 9px; border-radius: 50%;
