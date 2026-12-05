@@ -6,9 +6,9 @@
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable",
-    "dist:win:installer": "electron-builder --win nsis",
-    "dist:win:portable": "electron-builder --win portable"
+    "dist:win": "electron-builder --win nsis portable --publish never",
+    "dist:win:installer": "electron-builder --win nsis --publish never",
+    "dist:win:portable": "electron-builder --win portable --publish never"
   },
   "devDependencies": {
     "electron": "^39.2.7",
@@ -31,8 +31,18 @@
     },
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
