@@ -22,8 +22,8 @@
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
-  const particleLimit = mobilePerformance ? 144 : 280;
-  const shardLimit = mobilePerformance ? 72 : 144;
+  const particleLimit = mobilePerformance ? 96 : 280;
+  const shardLimit = mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
@@ -274,8 +274,8 @@
         y,
         vx: Math.cos(a) * s + (Math.random() - 0.5) * 1.5,
         vy: Math.sin(a) * s - Math.random() * 1.2,
-        life: 45 + Math.random() * 30,
-        max: 75,
+        life: mobilePerformance ? 30 + Math.random() * 20 : 45 + Math.random() * 30,
+        max: mobilePerformance ? 50 : 75,
         size: 2 + Math.random() * 4,
         color,
         gravity: 0.045,
@@ -286,8 +286,8 @@
   }
   function explodeBlock(x, y, value) {
     const requestedCount = Math.min(
-        mobilePerformance ? 20 : 34,
-        (mobilePerformance ? 15 : 24) + Math.floor(Math.log2(value / 2)) * 2,
+        mobilePerformance ? 14 : 34,
+        (mobilePerformance ? 11 : 24) + Math.floor(Math.log2(value / 2)) * 2,
       ),
       count = Math.min(requestedCount, Math.max(0, shardLimit - shards.length)),
       base = mergeColor(value);
@@ -300,8 +300,8 @@
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp - 3.2,
         gravity: 0.09 + Math.random() * 0.08,
-        life: 112 + Math.random() * 58,
-        max: 170,
+        life: mobilePerformance ? 65 + Math.random() * 30 : 112 + Math.random() * 58,
+        max: mobilePerformance ? 95 : 170,
         size: 5 + Math.random() * 11,
         rot: Math.random() * 6,
         spin: (Math.random() - 0.5) * 0.3,
@@ -309,14 +309,14 @@
         shape: i % 4 === 0 ? 2 : i % 3,
       });
     }
-    burst(x, y, base, mobilePerformance ? 22 : 36, 8.0);
-    burst(x, y, "#ffffff", mobilePerformance ? 11 : 18, 9.0);
+    burst(x, y, base, mobilePerformance ? 14 : 36, 8.0);
+    burst(x, y, "#ffffff", mobilePerformance ? 7 : 18, 9.0);
     matrixImpact(x, y, value);
   }
   // Pequenos glifos digitais aparecem só no instante do impacto.
   function matrixImpact(x, y, value) {
     const glyphs = "01アイ<>/\\{}";
-    const count = mobilePerformance ? 7 : 12;
+    const count = mobilePerformance ? 5 : 12;
     const color = value >= 256 ? "#ffe27a" : "#7cf7dc";
     const room = Math.max(0, particleLimit - particles.length);
     for (let i = 0; i < Math.min(count, room); i++) {
@@ -325,8 +325,8 @@
         y: y + (Math.random() - 0.5) * 24,
         vx: (Math.random() - 0.5) * 1.3,
         vy: -0.45 - Math.random() * 1.1,
-        life: 24 + Math.random() * 12,
-        max: 36,
+        life: mobilePerformance ? 18 + Math.random() * 9 : 24 + Math.random() * 12,
+        max: mobilePerformance ? 27 : 36,
         size: 9,
         color,
         glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
