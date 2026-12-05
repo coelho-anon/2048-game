@@ -397,6 +397,8 @@ header {
 .tile.sliding {
   z-index: 4;
   will-change: transform;
+  /* Brilho curto durante o movimento: preserva a leitura de velocidade. */
+  filter: drop-shadow(0 0 8px #7cf7dc88);
 }
 .tile.sliding:after {
   content: "";
@@ -406,6 +408,8 @@ header {
   background: linear-gradient(90deg, transparent, #ffffff66, transparent);
   opacity: 0.55;
   pointer-events: none;
+  /* O blur só existe durante o rastro, não fica ativo no repouso. */
+  filter: blur(5px);
   animation: trail 0.42s ease-out both;
 }
 @keyframes trail {
@@ -731,6 +735,9 @@ header {
   position: fixed;
   inset: 0;
   background: #050711c9;
+  /* Desfoque aplicado apenas enquanto o modal está visível. */
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
   z-index: 20;
   display: grid;
   visibility: hidden;
