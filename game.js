@@ -1605,7 +1605,7 @@
     layer.addEventListener("click", (e) => {
       if (e.target !== layer) return;
       if (layer === overlay) closeGameOver();
-      else layer.classList.remove("open");
+      else if (layer !== continueOverlay) layer.classList.remove("open");
     });
     const close = layer.querySelector(".modal-close");
     if (close)
