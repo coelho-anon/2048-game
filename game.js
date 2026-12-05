@@ -62,6 +62,8 @@
     scoreAnimFrame = 0;
   let cameraAnimation = null, boardImpactAnimation = null;
   let continueUsed = false;
+  let comboGraceUsed = false;
+  let cameraHoldTimer = 0;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
   const clone = (o) => o.map((row) => row.slice());
@@ -95,6 +97,10 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
+    comboGraceUsed = false;
+    if (cameraHoldTimer) clearTimeout(cameraHoldTimer);
+    cameraHoldTimer = 0;
+    stage.style.transform = "";
     turn = 0;
     history = [];
     shards = [];
@@ -155,11 +161,14 @@
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
     stage.classList.toggle("combo-state", combo >= 2);
-    // O primeiro merge já produz uma aproximação perceptível; combos ampliam o efeito.
-    const zoom = Math.min(1.085, 1 + Math.max(0, combo) * 0.022);
+    stage.classList.toggle("combo-electric", combo >= 3);
+    const zoom = Math.min(1.66, 1 + Math.max(0, combo) * 0.055);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
-    stage.style.setProperty("--lens-red", Math.min(0.34, Math.max(0, combo) * 0.075).toFixed(2));
-    stage.style.setProperty("--lens-strength", (0.28 + Math.min(0.22, Math.max(0, combo - 1) * 0.055)).toFixed(2));
+    const lensColors = ["#ff263f", "#ff5a25", "#ffb52e", "#54eaff", "#6485ff", "#b66aff", "#ffffff"];
+    const colorIndex = combo < 3 ? 0 : Math.min(6, Math.floor((combo - 3) / 1.5));
+    stage.style.setProperty("--lens-color", lensColors[colorIndex]);
+    stage.style.setProperty("--lens-strength", (0.24 + Math.min(0.46, Math.max(0, combo - 2) * 0.045)).toFixed(2));
+    stage.style.setProperty("--electric-intensity", Math.min(1, Math.max(0, (combo - 2) / 9)).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -872,7 +881,9 @@
     if (hadMerge && typeof navigator.vibrate === "function") {
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
-    combo = hadMerge ? combo + 1 : 0;
+    if (hadMerge) { combo += 1; comboGraceUsed = false; }
+    else if (moved && combo >= 3 && !comboGraceUsed) { comboGraceUsed = true; }
+    else { combo = 0; comboGraceUsed = false; }
     // Agrupa leituras geométricas: vários merges no mesmo turno não
     // devem provocar leituras repetidas de layout no caminho crítico do toque.
     const mergeLayout = events.length ? {
@@ -899,16 +910,13 @@
     if (hadMerge) {
       stage.classList.remove("merge-flash");
       requestAnimationFrame(() => stage.classList.add("merge-flash"));
-      shake(events.length > 1 || events.some((e) => e.value >= 64));
+      shake(combo >= 3 || events.length > 1 || events.some((e) => e.value >= 64), true);
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
       }
     } else if (moved) {
-      shake(false);
-      stage.style.setProperty("--camera-zoom", "1");
-      stage.style.setProperty("--lens-red", "0");
-      stage.style.setProperty("--lens-strength", "0.28");
+      shake(false, false);
     }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
