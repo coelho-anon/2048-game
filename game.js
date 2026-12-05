@@ -106,7 +106,7 @@
     render();
     updateUI();
     statusEl.textContent = "DESLIZE PARA COMEÇAR";
-    stage.classList.remove("frenzy", "combo-state", "merge-flash", "camera-wobble");
+    stage.classList.remove("frenzy", "combo-state", "merge-flash");
     stage.style.setProperty("--camera-zoom", "1");
     stage.style.setProperty("--lens-red", "0");
     stage.style.setProperty("--lens-strength", "0.12");
@@ -553,8 +553,6 @@
     comboLabel.textContent =
       combo >= 8 ? "UNSTOPPABLE" : combo >= 5 ? "OVERDRIVE" : "CHAIN REACTION";
     banner.classList.add("show");
-    stage.classList.remove("merge-flash");
-    requestAnimationFrame(() => stage.classList.add("merge-flash"));
   }
   function cyberBonus(points) {
     const bonus = Math.max(10, Math.round(points * 0.25));
@@ -565,8 +563,16 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
-    stage.classList.remove("camera-wobble");
-    requestAnimationFrame(() => stage.classList.add("camera-wobble"));
+    const zoom = stage.style.getPropertyValue("--camera-zoom") || "1";
+    boardEl.animate(
+      [
+        { transform: `translate3d(0,0,0) scale(${zoom})` },
+        { transform: `translate3d(${hard ? -2.2 : -1.1}px,.7px,0) rotate(${hard ? -.18 : -.08}deg) scale(${zoom})` },
+        { transform: `translate3d(${hard ? 1.8 : .9}px,-.6px,0) rotate(${hard ? .14 : .06}deg) scale(${zoom})` },
+        { transform: `translate3d(0,0,0) scale(${zoom})` }
+      ],
+      { duration: hard ? 420 : 320, easing: "cubic-bezier(.22,.72,.28,1)" }
+    );
     stage.classList.remove("shake", "hard");
     for (const animation of stage.getAnimations()) animation.cancel();
     stage.classList.add("shake");
@@ -875,6 +881,8 @@
       ? "FUSÃO DETECTADA"
       : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
+      stage.classList.remove("merge-flash");
+      requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(events.length > 1 || events.some((e) => e.value >= 64));
       const mergeZoom = Math.min(1.075, 1 + Math.max(0, combo - 1) * 0.014);
       boardEl.animate(
