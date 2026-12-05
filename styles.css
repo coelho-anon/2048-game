@@ -3067,3 +3067,146 @@ button, input, textarea, select, a {
 @media (prefers-reduced-motion: reduce) {
   .stage.combo-electric .combo-electric-border { animation: none; }
 }
+
+
+/* Correções de câmera, ponteiro e bandeiras do ranking. */
+.camera-rig {
+  width: 100%;
+  transform-origin: 50% 50%;
+  animation: idleCameraDrift 8.5s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes idleCameraDrift {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); }
+  18% { transform: translate3d(-1.2px,.6px,0) rotate(-.12deg); }
+  42% { transform: translate3d(.8px,-.7px,0) rotate(.10deg); }
+  68% { transform: translate3d(1.1px,.5px,0) rotate(.13deg); }
+  86% { transform: translate3d(-.7px,-.4px,0) rotate(-.08deg); }
+}
+.stage { overflow: visible; }
+.board {
+  transform: none !important;
+  zoom: var(--camera-zoom, 1);
+  transform-origin: initial;
+  transition: none !important;
+  margin-inline: auto;
+}
+.camera-lens { overflow: hidden; border-radius: inherit; }
+.rank-country-flag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  overflow: visible;
+}
+.rank-country-flag img {
+  display: block;
+  width: 21px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #ffffff50, 0 1px 3px #0008;
+}
+.rank-country-flag:after {
+  content: attr(title);
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px);
+  padding: 6px 9px;
+  border: 1px solid #52627e;
+  border-radius: 6px;
+  background: #101827;
+  color: #fff;
+  font: 600 11px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 5px 18px #0009;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease, visibility .12s;
+}
+.rank-country-flag:hover:after,
+.rank-country-flag:focus-visible:after,
+.rank-country-flag.tooltip-open:after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.rank-country-unknown { font-size: 14px; }
+.game-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999;
+  width: 32px;
+  height: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .1s ease;
+  will-change: transform;
+}
+.game-pointer.visible { opacity: 1; }
+.game-pointer svg {
+  position: absolute;
+  inset: 0;
+  width: 32px;
+  height: 40px;
+  filter: drop-shadow(0 2px 3px #0009) drop-shadow(0 0 3px #43dfff88);
+}
+.pointer-click-ring {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #54e7ff;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(.25);
+}
+.game-pointer.clicking .pointer-click-ring { animation: pointerClickPulse .42s ease-out; }
+@keyframes pointerClickPulse {
+  0% { opacity: .95; transform: scale(.25); }
+  100% { opacity: 0; transform: scale(2.9); }
+}
+.dragon-mark {
+  animation: dragonIdlePulse 6.4s ease-in-out infinite;
+  filter: brightness(.82) saturate(1.15) drop-shadow(0 0 5px #00bfff) drop-shadow(0 0 12px #0077ff);
+  transition: filter .2s ease;
+}
+@keyframes dragonIdlePulse {
+  0%, 68%, 100% {
+    opacity: .58;
+    filter: brightness(.78) saturate(1.05) drop-shadow(0 0 4px #00aaff) drop-shadow(0 0 10px #006dff);
+  }
+  72% {
+    opacity: .95;
+    filter: brightness(1.6) saturate(1.55) drop-shadow(0 0 10px #32dfff) drop-shadow(0 0 26px #008cff) drop-shadow(0 0 42px #005dff);
+  }
+  76% {
+    opacity: .68;
+    filter: brightness(1.05) saturate(1.2) drop-shadow(0 0 7px #00bfff) drop-shadow(0 0 17px #0077ff);
+  }
+  80% {
+    opacity: .9;
+    filter: brightness(1.4) saturate(1.4) drop-shadow(0 0 9px #4ce5ff) drop-shadow(0 0 30px #0077ff);
+  }
+  85% { opacity: .58; }
+}
+@media (hover: hover) and (pointer: fine) {
+  body { cursor: none; }
+  input, textarea, button, select, a, [contenteditable="true"] { cursor: auto; }
+}
+@media (max-width: 560px) { .camera-rig { animation-duration: 10s; } }
+@media (prefers-reduced-motion: reduce) {
+  .camera-rig, .dragon-mark { animation: none !important; }
+}
