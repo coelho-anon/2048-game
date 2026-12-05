@@ -62,6 +62,18 @@
     scoreAnimFrame = 0;
   let cameraAnimation = null, boardImpactAnimation = null;
   let comboCoolingTimer = 0;
+  let initialBootComplete = false;
+  let startGlitchTimer = 0;
+  function playStartGlitch() {
+    if (startGlitchTimer) clearTimeout(startGlitchTimer);
+    document.body.classList.remove("start-glitch");
+    void document.body.offsetWidth;
+    document.body.classList.add("start-glitch");
+    startGlitchTimer = window.setTimeout(() => {
+      document.body.classList.remove("start-glitch");
+      startGlitchTimer = 0;
+    }, 360);
+  }
   let continueUsed = false;
   let comboGraceUsed = false;
   let cameraHoldTimer = 0;
@@ -86,10 +98,7 @@
     grid[p[0]][p[1]] = Math.random() < 0.9 ? 2 : 4;
   }
   function init() {
-    document.body.classList.remove("start-glitch");
-    void document.body.offsetWidth;
-    document.body.classList.add("start-glitch");
-    window.setTimeout(() => document.body.classList.remove("start-glitch"), 360);
+    if (initialBootComplete) playStartGlitch();
     overlay.classList.remove("open");
     continueOverlay.classList.remove("open");
     continueUsed = false;
@@ -1112,14 +1121,22 @@
     return normalizedCountry(row.country_code || row.country || row.country_name || row.countryName);
   }
   const preloadedFlagCodes = new Set();
-  function preloadRankingFlags(rows) {
+  async function preloadRankingFlags(rows) {
+    const pending = [];
     [...new Set(rows.map(rowCountry).filter(Boolean))].forEach((code) => {
       if (preloadedFlagCodes.has(code)) return;
       preloadedFlagCodes.add(code);
       const flag = new Image();
       flag.decoding = "async";
-      flag.src = "https://flagcdn.com/w80/" + code.toLowerCase() + ".png";
+      const ready = new Promise((resolve) => {
+        flag.onload = resolve;
+        flag.onerror = resolve;
+      });
+      flag.src = "https://flagcdn.com/w40/" + code.toLowerCase() + ".png";
+      if (flag.complete) pending.push(Promise.resolve());
+      else pending.push(ready);
     });
+    await Promise.all(pending);
   }
   let rankingLoaded = false;
   let rankingPreloadPromise = null;
@@ -1152,7 +1169,7 @@
       if (!response.ok) throw new Error("Ranking HTTP " + response.status);
       rankingRowsCache = await response.json();
       rankingLoaded = true;
-      preloadRankingFlags(rankingRowsCache);
+      await preloadRankingFlags(rankingRowsCache);
       renderBootRanking(rankingRowsCache);
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       return rankingRowsCache;
@@ -1502,6 +1519,7 @@
   }
   async function loadRanking(forceRefresh = false) {
     const list = document.getElementById("gameOverRankList");
+    const headers = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
     if (!rankingLoaded || forceRefresh) {
       list.innerHTML = '<p class="empty-gallery">Carregando ranking global...</p>';
       try {
@@ -1512,7 +1530,7 @@
         if (!response.ok) throw new Error("Ranking HTTP " + response.status);
         rankingRowsCache = await response.json();
         rankingLoaded = true;
-        preloadRankingFlags(rankingRowsCache);
+        await preloadRankingFlags(rankingRowsCache);
         renderBootRanking(rankingRowsCache);
         if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       } catch (error) {
@@ -1981,7 +1999,11 @@
       drawSpace();
     } finally {
       loader.classList.add("is-leaving");
-      window.setTimeout(() => loader.remove(), 420);
+      window.setTimeout(() => {
+        loader.remove();
+        initialBootComplete = true;
+        playStartGlitch();
+      }, 420);
     }
   }
   bootGame();
