@@ -60,7 +60,8 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
-  let cameraAnimation = null, boardImpactAnimation = null;
+  let boardImpactAnimation = null;
+  let comboGraceAvailable = false;
   let continueUsed = false;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
@@ -95,6 +96,7 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
+    comboGraceAvailable = false;
     turn = 0;
     history = [];
     shards = [];
@@ -156,10 +158,11 @@
     stage.classList.toggle("frenzy", combo >= 3);
     stage.classList.toggle("combo-state", combo >= 2);
     // O primeiro merge já produz uma aproximação perceptível; combos ampliam o efeito.
-    const zoom = Math.min(1.085, 1 + Math.max(0, combo) * 0.022);
+    const zoom = combo > 0 ? Math.min(1.46, 1 + Math.min(12, combo) * 0.038) : 1;
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
-    stage.style.setProperty("--lens-red", Math.min(0.34, Math.max(0, combo) * 0.075).toFixed(2));
-    stage.style.setProperty("--lens-strength", (0.28 + Math.min(0.22, Math.max(0, combo - 1) * 0.055)).toFixed(2));
+    const comboColors = ["#ff3030", "#ff7417", "#ffd21c", "#b9ed32", "#32e66f", "#20e4c8", "#24b8ff", "#536dff", "#a45cff", "#ed55cf", "#f5a6ff", "#ffffff"];
+    stage.style.setProperty("--lens-color", comboColors[Math.max(0, Math.min(11, combo - 1))]);
+    stage.style.setProperty("--lens-strength", (combo > 0 ? Math.min(0.78, 0.42 + combo * 0.025) : 0.28).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -565,35 +568,21 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
-    // A câmera move o conjunto inteiro, não apenas os números dentro do tabuleiro.
-    if (cameraAnimation) cameraAnimation.cancel();
-    const distance = hard ? 8 : 4.5;
-    const angle = hard ? 0.52 : 0.28;
-    cameraAnimation = stage.animate([
-      { transform: "translate3d(0,0,0) rotate(0deg)" },
-      { transform: `translate3d(${-distance}px, ${distance * .22}px, 0) rotate(${-angle}deg)`, offset: .18 },
-      { transform: `translate3d(${distance * .72}px, ${-distance * .16}px, 0) rotate(${angle * .72}deg)`, offset: .42 },
-      { transform: `translate3d(${-distance * .34}px, ${distance * .12}px, 0) rotate(${-angle * .3}deg)`, offset: .68 },
-      { transform: "translate3d(0,0,0) rotate(0deg)" }
-    ], { duration: hard ? 560 : 420, easing: "cubic-bezier(.18,.72,.22,1)" });
-    const zoom = Number(stage.style.getPropertyValue("--camera-zoom") || 1);
+    stage.classList.add("camera-paused");
     if (boardImpactAnimation) boardImpactAnimation.cancel();
     boardImpactAnimation = boardEl.animate([
-      { transform: `scale(${zoom})` },
-      { transform: `scale(${Math.min(1.14, zoom + (hard ? .065 : .038))})`, offset: .24 },
-      { transform: `scale(${Math.max(1, zoom - .012)})`, offset: .72 },
-      { transform: `scale(${zoom})` }
-    ], { duration: hard ? 620 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
+      { transform: "scale(1)" },
+      { transform: "scale(" + (hard ? 1.075 : 1.045) + ")", offset: .22 },
+      { transform: "scale(1.018)", offset: .68 },
+      { transform: "scale(1)" }
+    ], { duration: hard ? 600 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
     stage.classList.remove("shake", "hard");
     stage.classList.add("shake");
     if (hard) stage.classList.add("hard");
     const lens = stage.querySelector(".camera-lens");
-    if (lens) {
-      lens.classList.remove("impact-active");
-      void lens.offsetWidth;
-      lens.classList.add("impact-active");
-    }
-    setTimeout(() => stage.classList.remove("shake", "hard"), hard ? 580 : 440);
+    if (lens) { lens.classList.remove("impact-active"); void lens.offsetWidth; lens.classList.add("impact-active"); }
+    clearTimeout(stage._cameraResumeTimer);
+    stage._cameraResumeTimer = setTimeout(() => stage.classList.remove("camera-paused", "shake", "hard"), hard ? 620 : 500);
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
@@ -774,6 +763,7 @@
       grid: clone(grid),
       score,
       combo,
+      comboGraceAvailable,
       turn,
     });
     if (history.length > 30) history.shift();
@@ -872,7 +862,16 @@
     if (hadMerge && typeof navigator.vibrate === "function") {
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
-    combo = hadMerge ? combo + 1 : 0;
+    if (hadMerge) {
+      combo += 1;
+      if (combo >= 3) comboGraceAvailable = true;
+    } else if (combo >= 3 && comboGraceAvailable) {
+      comboGraceAvailable = false;
+      statusEl.textContent = "COMBO ×" + combo + " PRESERVADO · MAIS UMA CHANCE!";
+    } else {
+      combo = 0;
+      comboGraceAvailable = false;
+    }
     // Agrupa leituras geométricas: vários merges no mesmo turno não
     // devem provocar leituras repetidas de layout no caminho crítico do toque.
     const mergeLayout = events.length ? {
@@ -904,11 +903,6 @@
         showCombo();
         cyberBonus(gained);
       }
-    } else if (moved) {
-      shake(false);
-      stage.style.setProperty("--camera-zoom", "1");
-      stage.style.setProperty("--lens-red", "0");
-      stage.style.setProperty("--lens-strength", "0.28");
     }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
@@ -1086,6 +1080,7 @@
       grid = clone(previous.grid);
       score = previous.score;
       combo = previous.combo;
+      comboGraceAvailable = previous.comboGraceAvailable ?? false;
       turn = previous.turn;
       continueUsed = true;
       busy = false;
