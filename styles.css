@@ -4417,3 +4417,145 @@ body.start-glitch:after {
   .rivalry-top3 .rivalry-skull { animation: none !important; }
   .profanity-toast.is-visible { animation-duration: .01ms; }
 }
+
+
+/* IMPACT 2026: brasas com ponta voltada para a direção do movimento. */
+.ranking-embers i {
+  border-radius: 52% 48% 48% 52% / 72% 72% 28% 28%;
+  background: radial-gradient(ellipse at 50% 25%, #fffde8 0 7%, #ffe18a 19%, #ff9a42 43%, #ff5722 67%, transparent 100%);
+  transform-origin: 50% 18%;
+}
+.ranking-embers i:after {
+  left: 50%;
+  top: 78%;
+  bottom: auto;
+  width: 1px;
+  height: 2.5em;
+  background: linear-gradient(180deg, #ffb65bcc 0%, #ff7a2c66 35%, transparent 100%);
+  transform: translateX(-50%) rotate(-8deg);
+  transform-origin: top center;
+}
+
+/* Brasas exclusivas do impacto de GAME OVER: removidas ao fim da sequência. */
+.gameover-splash { isolation: isolate; overflow: hidden; }
+.gameover-embers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: linear-gradient(0deg, #000 0%, #000b 48%, transparent 100%);
+}
+.gameover-embers i {
+  position: absolute;
+  width: 5px;
+  height: 15px;
+  border-radius: 55% 45% 48% 52% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 22%, #fff 0 7%, #ffe5a0 20%, #ff9b43 48%, #f04420 74%, transparent 100%);
+  box-shadow: 0 0 7px #ffd078, 0 0 18px #ff6b2d, 0 0 30px #e72c1d88;
+  animation: gameOverEmberRise 2.2s ease-out infinite;
+  will-change: transform, opacity;
+}
+.gameover-embers i:after {
+  content: "";
+  position: absolute;
+  top: 75%;
+  left: 50%;
+  width: 1px;
+  height: 3.4em;
+  background: linear-gradient(180deg, #ffb65bcc, transparent);
+  transform: translateX(-50%);
+}
+@keyframes gameOverEmberRise {
+  0% { transform: translate3d(0, 20px, 0) scale(.35) rotate(-8deg); opacity: 0; }
+  18% { opacity: .95; }
+  100% { transform: translate3d(var(--ember-drift, 12px), -65vh, 0) scale(.1) rotate(24deg); opacity: 0; }
+}
+
+/* A caveira deixa de parecer um ícone plano: metal, recortes e brilho em camadas. */
+.rivalry-skull .skull-art {
+  filter: drop-shadow(0 5px 0 #020611) drop-shadow(0 0 8px currentColor) drop-shadow(0 0 24px currentColor);
+  transform-origin: 50% 58%;
+}
+.rivalry-group .rivalry-skull { color: #ff713d; filter: drop-shadow(0 0 14px #ff6a35) drop-shadow(0 0 42px #d52a1d); }
+.rivalry-top10 .rivalry-skull { color: #52edff; filter: drop-shadow(0 0 15px #56efff) drop-shadow(0 0 42px #00cfff); }
+.rivalry-top3 .rivalry-skull,
+.rivalry-top1 .rivalry-skull { color: #ffd66e; filter: drop-shadow(0 0 16px #ffe59a) drop-shadow(0 0 46px #f0a62e); }
+.rivalry-group .skull-group { filter: drop-shadow(0 0 9px #ff6338) drop-shadow(0 0 28px #c52d1d); }
+.rivalry-top10 .skull-top10 { filter: drop-shadow(0 0 10px #67f6ff) drop-shadow(0 0 30px #00aaff); }
+.rivalry-top3 .skull-top3,
+.rivalry-top1 .skull-top3 { filter: drop-shadow(0 0 10px #ffe7a2) drop-shadow(0 0 32px #d78a24); }
+
+/* Abertura mais cinematográfica: carvão, cortes de luz e brasas em CSS.
+   Não há canvas, RAF ou partículas persistentes durante o jogo. */
+.boot-loader {
+  background:
+    radial-gradient(ellipse at 50% 78%, #38150f 0%, #130b10 24%, #07080d 58%, #030407 100%);
+}
+.boot-loader:before,
+.boot-loader:after {
+  width: min(110vw, 900px);
+  aspect-ratio: 1.9;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  background: radial-gradient(ellipse, transparent 52%, #ff6a2518 53%, transparent 68%);
+  animation: bootEmberSweep 7s ease-in-out infinite alternate;
+}
+.boot-loader:after {
+  width: min(90vw, 720px);
+  background: radial-gradient(ellipse, transparent 55%, #ffb04a12 56%, transparent 70%);
+  animation-duration: 9s;
+}
+.boot-content {
+  border: 1px solid #ff8a4533;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #171115eF, #08090df2 72%);
+  box-shadow: 0 22px 80px #000d, inset 0 1px 0 #ffc18b12, 0 0 38px #ff542018;
+  backdrop-filter: blur(7px);
+}
+.boot-kicker,
+.boot-content small { color: #ffad70; }
+.boot-mark { filter: drop-shadow(0 0 14px #ff5b2933); }
+.boot-tile {
+  border-color: #ffc18b88;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #ff9b45, #b43a25 68%, #351521);
+  box-shadow: 0 0 10px #ff6a4a66, 0 0 26px #ff4b2b33, inset 2px 2px 0 #fff2d788, inset -2px -2px 0 #19080baa;
+}
+.boot-tile.tile-b { background: linear-gradient(145deg, #ffcf72, #a84b2e 70%, #32151d); box-shadow: 0 0 12px #ffb75b77, 0 0 28px #ff6a3033, inset 2px 2px 0 #fff2d788, inset -2px -2px 0 #19080baa; }
+.boot-tile.tile-d { background: linear-gradient(145deg, #ff7043, #8f2530 70%, #281326); box-shadow: 0 0 12px #ff754a77, 0 0 28px #ff3c3033, inset 2px 2px 0 #fff2d788, inset -2px -2px 0 #19080baa; }
+.boot-content h2 { text-shadow: 0 0 18px #ff6a3b55; }
+.boot-content h2 span { color: #ff9b57; }
+.boot-content p { color: #d7aaa0; }
+.boot-progress { background: #35242a; box-shadow: 0 0 12px #ff6a3b22; }
+.boot-progress i { background: linear-gradient(90deg, #ffcf72, #ff6738, #a82d28); box-shadow: 0 0 12px #ff6a3b; }
+.boot-loader.is-leaving { transition-duration: .52s; }
+@keyframes bootEmberSweep {
+  from { transform: translate3d(-5%, 5%, 0) rotate(-4deg); opacity: .55; }
+  to { transform: translate3d(5%, -4%, 0) rotate(4deg); opacity: 1; }
+}
+
+/* A transição da escolha de tela cheia cobre a aplicação inteira em preto. */
+body.display-choice-blackout:before,
+body.display-choice-blackout:after { opacity: 0 !important; }
+.fullscreen-overlay {
+  background: #000 !important;
+  opacity: 0;
+  transition: opacity .5s ease, visibility .5s ease !important;
+}
+.fullscreen-overlay.open { opacity: 1; }
+.fullscreen-overlay .fullscreen-modal {
+  opacity: 0;
+  transform: translateY(16px) scale(.985);
+  transition: opacity .55s ease .12s, transform .55s cubic-bezier(.18,.78,.22,1) .12s;
+}
+.fullscreen-overlay.open .fullscreen-modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.fullscreen-overlay .fullscreen-modal.is-launching { opacity: 0; transform: translateY(-8px) scale(.99); }
+@media (prefers-reduced-motion: reduce) {
+  .boot-loader:before, .boot-loader:after, .gameover-embers i { animation: none !important; }
+  .fullscreen-overlay, .fullscreen-overlay .fullscreen-modal { transition-duration: .01ms !important; }
+}
