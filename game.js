@@ -1319,9 +1319,9 @@
       if (!response.ok) throw new Error("Ranking HTTP " + response.status);
       rankingRowsCache = await response.json();
       rankingLoaded = true;
-      prepareRivalryTargets(rankingRowsCache);
       await preloadRankingFlags(rankingRowsCache);
       renderBootRanking(rankingRowsCache);
+      prepareRivalryTargets(rankingRowsCache);
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       return rankingRowsCache;
     })().catch((error) => {
@@ -1681,9 +1681,9 @@
         if (!response.ok) throw new Error("Ranking HTTP " + response.status);
         rankingRowsCache = await response.json();
         rankingLoaded = true;
-        prepareRivalryTargets(rankingRowsCache);
         await preloadRankingFlags(rankingRowsCache);
         renderBootRanking(rankingRowsCache);
+        prepareRivalryTargets(rankingRowsCache);
         if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       } catch (error) {
         console.error("Falha ao carregar ranking:", error);
