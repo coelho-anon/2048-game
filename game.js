@@ -166,6 +166,13 @@
     stage.classList.toggle("combo-electric", combo >= 3);
     const zoom = Math.min(1.35, 1 + Math.max(0, combo) * 0.029);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
+    if (zoom > 1.015 && !continueOverlay.classList.contains("open") && !overlay.classList.contains("open")) {
+      requestAnimationFrame(() => {
+        const boardRect = boardEl.getBoundingClientRect();
+        const delta = boardRect.top + boardRect.height / 2 - window.innerHeight / 2;
+        if (Math.abs(delta) > 12) window.scrollBy({ top: delta, behavior: "smooth" });
+      });
+    }
     const lensColors = ["#ff263f", "#ff5a25", "#ffb52e", "#54eaff", "#6485ff", "#b66aff", "#ffffff"];
     const colorIndex = combo < 3 ? 0 : Math.min(6, Math.floor((combo - 3) / 1.5));
     stage.style.setProperty("--lens-color", lensColors[colorIndex]);
@@ -1117,10 +1124,44 @@
     document.getElementById("gameOverRankPosition").textContent =
       "Calculando sua posição...";
     saveRunPrint();
-    if (continueUsed) showFinalGameOver();
-    else continueOverlay.classList.add("open");
+    playGameOverSequence();
+  }
+  let gameOverSequenceTimers = [];
+  function playGameOverSequence() {
+    gameOverSequenceTimers.forEach(clearTimeout);
+    gameOverSequenceTimers = [];
+    let splash = document.getElementById("gameOverSplash");
+    if (!splash) {
+      splash = document.createElement("div");
+      splash.id = "gameOverSplash";
+      splash.className = "gameover-splash";
+      splash.textContent = "GAME OVER";
+      document.body.appendChild(splash);
+    }
+    splash.classList.remove("show", "impact");
+    document.body.classList.remove("gameover-cinematic", "gameover-yellow");
+    void splash.offsetWidth;
+    document.body.classList.add("gameover-cinematic");
+    splash.classList.add("show");
+    gameOverSequenceTimers.push(setTimeout(() => {
+      splash.classList.add("impact");
+      stage.classList.add("gameover-shock");
+    }, 1000));
+    gameOverSequenceTimers.push(setTimeout(() => {
+      splash.classList.remove("show");
+      document.body.classList.add("gameover-yellow");
+      stage.classList.remove("gameover-shock");
+      if (continueUsed) showFinalGameOver();
+      else {
+        continueOverlay.classList.add("open");
+        selectContinueOption(0);
+        window.setTimeout(() => window.scrollTo({ top: Math.max(0, document.getElementById("board").getBoundingClientRect().top + window.scrollY - (window.innerHeight - document.getElementById("board").offsetHeight) / 2), behavior: "smooth" }), 80);
+      }
+    }, 1550));
   }
   function showFinalGameOver() {
+    document.body.classList.remove("gameover-cinematic", "gameover-yellow");
+    document.getElementById("gameOverSplash")?.classList.remove("show", "impact");
     continueOverlay.classList.remove("open");
     overlay.classList.add("open");
     loadRanking();
@@ -1164,8 +1205,22 @@
       continueButton.disabled = false;
     }
   }
-  document.getElementById("giveUp").addEventListener("click", showFinalGameOver);
+  const giveUpButton = document.getElementById("giveUp");
+  const continueChoices = [continueButton, giveUpButton];
+  let selectedContinueOption = 0;
+  function selectContinueOption(index) {
+    selectedContinueOption = (index + continueChoices.length) % continueChoices.length;
+    continueChoices.forEach((button, i) => {
+      button.classList.toggle("crosshair-selected", i === selectedContinueOption);
+      button.setAttribute("aria-pressed", String(i === selectedContinueOption));
+    });
+  }
+  giveUpButton.addEventListener("click", showFinalGameOver);
   continueButton.addEventListener("click", continueAfterReward);
+  continueOverlay.addEventListener("click", (event) => {
+    const index = continueChoices.indexOf(event.target.closest("button"));
+    if (index >= 0) selectContinueOption(index);
+  });
   // Ranking global: leitura, renderização e envio ao Supabase.
   function renderRankingRows(container, rows, includePending) {
     container.innerHTML = "";
@@ -1575,6 +1630,30 @@
     galleryOverlay.classList.add("open");
   });
   document.addEventListener("keydown", (e) => {
+    if (continueOverlay.classList.contains("open")) {
+      if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        selectContinueOption(selectedContinueOption + (["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1));
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        if (e.target.closest?.("button") && e.target !== document.body) return;
+        e.preventDefault();
+        const chosen = continueChoices[selectedContinueOption];
+        continueOverlay.classList.add("continue-confirming");
+        window.setTimeout(() => {
+          continueOverlay.classList.remove("continue-confirming");
+          chosen.click();
+        }, 260);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        selectContinueOption(1);
+        return;
+      }
+      return;
+    }
     const target = e.target;
     if (
       target &&
@@ -1679,23 +1758,6 @@
     } catch (error) {
       console.error("Falha na preparação inicial:", error);
     
-  const gamePointer = document.createElement("div");
-  gamePointer.className = "game-pointer";
-  gamePointer.setAttribute("aria-hidden", "true");
-  gamePointer.innerHTML = '<svg viewBox="0 0 32 40"><path d="M4 3 L4 31 L11.5 24 L17 36 L22 33.5 L16.5 21.5 L27 21 Z" fill="#f8fcff" stroke="#07111f" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 3 L4 31 L11.5 24 L17 36" fill="none" stroke="#53dcff" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="pointer-click-ring"></span>';
-  document.body.appendChild(gamePointer);
-  document.addEventListener("pointermove", (event) => {
-    gamePointer.style.transform = "translate3d(" + (event.clientX + 2) + "px," + (event.clientY + 1) + "px,0)";
-    gamePointer.classList.toggle("visible", event.pointerType !== "touch");
-  }, { passive: true });
-  document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "touch") return;
-    gamePointer.classList.remove("clicking");
-    void gamePointer.offsetWidth;
-    gamePointer.classList.add("clicking");
-  });
-  document.addEventListener("pointerup", () => gamePointer.classList.remove("clicking"));
-
   init();
       resizeCanvas();
       drawSpace();
