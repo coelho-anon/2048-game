@@ -1057,6 +1057,42 @@
   }
   let rankingRowsCache = [];
   let playerRankPosition = null;
+  const PLAYER_CODE_KEY = "impact2048-player-code";
+  const PLAYER_CODE = (() => {
+    let code = localStorage.getItem(PLAYER_CODE_KEY);
+    if (!/^\d{5}$/.test(code || "")) {
+      code = String(10000 + Math.floor(Math.random() * 90000));
+      localStorage.setItem(PLAYER_CODE_KEY, code);
+    }
+    return code;
+  })();
+  const PLAYER_COUNTRY = (() => {
+    const parts = (navigator.language || "pt-BR").split("-");
+    const region = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : "BR";
+    return /^[A-Z]{2}$/.test(region) ? region : "BR";
+  })();
+  function flagForCountry(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌐";
+    return String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
+  }
+  function localPlayerCode(row) {
+    const savedName = localStorage.getItem("impact2048-nickname");
+    return row._pending || (savedName && row.nickname === savedName) ? PLAYER_CODE : "";
+  }
+  const blockedWords = ["arrombado","arrombada","buceta","caralho","cacete","corno","desgraca","foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado","viado","vagabundo","bitch","fuck","shit","asshole","motherfucker","nigger","nigga"];
+  function normalizeNickname(value) {
+    return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  }
+  function nicknameIsOffensive(value) {
+    const normalized = normalizeNickname(value);
+    return blockedWords.some((word) => normalized.includes(normalizeNickname(word)));
+  }
+  function showNicknameWarning(show) {
+    const warning = document.getElementById("nicknameWarning");
+    if (warning) warning.hidden = !show;
+    const button = document.getElementById("submitScore");
+    if (button) button.disabled = show;
+  }
   function startGameOver() {
     if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
     scoreSubmitted = false;
@@ -1150,6 +1186,11 @@
     list.slice(0, 50).forEach((row, index) => {
       const item = document.createElement("div");
       item.className = "rank-row" + (row._pending ? " rank-row-pending" : "");
+      const posWrap = document.createElement("span");
+      posWrap.className = "rank-place-wrap";
+      const flag = document.createElement("span");
+      flag.className = "rank-country-flag";
+      flag.textContent = flagForCountry(row.country_code || row.country || (row._pending ? PLAYER_COUNTRY : ""));
       const pos = document.createElement("span");
       pos.className = "rank-position";
       pos.textContent =
@@ -1168,11 +1209,14 @@
           Number(row.best || 0).toLocaleString("pt-BR") +
           " · COMBO ×" +
           Number(row.combo || 0);
+      const playerCode = localPlayerCode(row);
+      if (playerCode) detail.textContent += " · ID " + playerCode;
       player.append(name, detail);
+      posWrap.append(flag, pos);
       const points = document.createElement("strong");
       points.className = "rank-points";
       points.textContent = Number(row.score).toLocaleString("pt-BR");
-      item.append(pos, player, points);
+      item.append(posWrap, player, points);
       container.append(item);
     });
     if (includePending && playerRankPosition > 50) {
@@ -1205,10 +1249,13 @@
     if (
       nickname.length < 2 ||
       nickname.length > 16 ||
-      !/^[A-Za-z0-9À-ÿ _-]+$/.test(nickname)
+      !/^[A-Za-z0-9À-ÿ _-]+$/.test(nickname) ||
+      nicknameIsOffensive(nickname)
     ) {
-      status.textContent =
-        "Use 2 a 16 caracteres: letras, números, espaço, _ ou -.";
+      status.textContent = nicknameIsOffensive(nickname)
+        ? "Escolha outro apelido, sem palavras ofensivas."
+        : "Use 2 a 16 caracteres: letras, números, espaço, _ ou -.";
+      showNicknameWarning(nicknameIsOffensive(nickname));
       return;
     }
     button.disabled = true;
@@ -1235,6 +1282,7 @@
         throw new Error(detail || "HTTP " + response.status);
       }
       localStorage.setItem("impact2048-nickname", nickname);
+      showNicknameWarning(false);
       scoreSubmitted = true;
       init();
     } catch (error) {
@@ -1256,7 +1304,7 @@
     try {
       const response = await fetch(
         SUPABASE_URL +
-          "/rest/v1/leaderboard?select=nickname,score,best,combo,created_at&order=score.desc,created_at.asc&limit=50",
+          "/rest/v1/leaderboard?select=*&order=score.desc,created_at.asc&limit=50",
         {
           headers,
         },
@@ -1472,9 +1520,10 @@
   document.getElementById("playerNickname").addEventListener("keydown", (e) => {
     if (e.key === "Enter") submitCurrentScore();
   });
-  document
-    .getElementById("playerNickname")
-    .addEventListener("input", renderGameOverRanking);
+  document.getElementById("playerNickname").addEventListener("input", (event) => {
+    showNicknameWarning(nicknameIsOffensive(event.target.value));
+    renderGameOverRanking();
+  });
   document.getElementById("ranking").addEventListener("click", () => {
     loadRanking();
     rankingOverlay.classList.add("open");
