@@ -548,7 +548,10 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
-    restartCssAnimation(stage, "shake", ...(hard ? ["hard"] : []));
+    stage.classList.remove("shake", "hard");
+    for (const animation of stage.getAnimations()) animation.cancel();
+    stage.classList.add("shake");
+    if (hard) stage.classList.add("hard");
     setTimeout(() => stage.classList.remove("shake", "hard"), 420);
   }
   function animateTileMoves(moves, dir) {
