@@ -163,52 +163,68 @@
       (c > 0 && board[r][c - 1] === value) ||
       (c < N - 1 && board[r][c + 1] === value);
   }
+  let boardCells = null;
   function render(mergeCells = [], previousMatchCells = new Set()) {
-    boardEl.innerHTML = "";
-    boardEl.style.display = "grid";
-    const currentMatchCells = matchingCellKeys(grid);
-    for (let r = 0; r < N; r++)
-      for (let c = 0; c < N; c++) {
+    // Reaproveita as 16 células fixas: não destrói e recria a grade a cada jogada.
+    if (!boardCells) {
+      boardCells = Array.from({ length: N * N }, () => {
         const cell = document.createElement("div");
+        cell.className = "cell";
+        return cell;
+      });
+      boardEl.replaceChildren(...boardCells);
+      boardEl.style.display = "grid";
+    }
+    const currentMatchCells = matchingCellKeys(grid);
+    const mergeByKey = new Map();
+    const nearMergeKeys = new Set();
+    mergeCells.forEach((p) => {
+      const key = p.r + ":" + p.c;
+      mergeByKey.set(key, p);
+      if (p.r > 0) nearMergeKeys.add((p.r - 1) + ":" + p.c);
+      if (p.r < N - 1) nearMergeKeys.add((p.r + 1) + ":" + p.c);
+      if (p.c > 0) nearMergeKeys.add(p.r + ":" + (p.c - 1));
+      if (p.c < N - 1) nearMergeKeys.add(p.r + ":" + (p.c + 1));
+    });
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const index = r * N + c;
+        const cell = boardCells[index];
+        const key = r + ":" + c;
+        const v = grid[r][c];
+        const merge = mergeByKey.get(key);
         cell.className = "cell";
         cell.dataset.r = r;
         cell.dataset.c = c;
-        const key = r + ":" + c;
         if (currentMatchCells.has(key)) cell.classList.add("match-active");
         else if (previousMatchCells.has(key)) cell.classList.add("match-exit");
-        const v = grid[r][c];
-        const cellMerge = mergeCells.find((p) => p.r === r && p.c === c);
-        if (cellMerge) cell.classList.add("merge-heat");
-        if (v) {
-          const motionLayer = document.createElement("div");
-          motionLayer.className = "tile-motion";
-          const tile = document.createElement("div");
-          tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
-          const tileLabel = document.createElement("span");
-          tileLabel.className = "tile-label";
-          tileLabel.textContent = String(v);
-          tileLabel.dataset.value = String(v);
-          tile.appendChild(tileLabel);
-          tile.dataset.value = String(v);
-          const merge = mergeCells.find((p) => p.r === r && p.c === c);
-          if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
-          const nearMerge = mergeCells.some((p) =>
-            Math.abs(p.r - r) + Math.abs(p.c - c) === 1
-          );
-          if (nearMerge) tile.classList.add("gravity-neighbor");
-          if (merge) {
-            tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
-            if (merge.critical) tile.classList.add("critical-merge");
-            const levelAura = document.createElement("span");
-            levelAura.className = "merge-level-aura";
-            levelAura.setAttribute("aria-hidden", "true");
-            tile.appendChild(levelAura);
-          }
-          motionLayer.appendChild(tile);
-          cell.appendChild(motionLayer);
+        if (merge) cell.classList.add("merge-heat");
+        cell.replaceChildren();
+        if (!v) continue;
+        const motionLayer = document.createElement("div");
+        motionLayer.className = "tile-motion";
+        const tile = document.createElement("div");
+        tile.className = "tile " + (v <= 2048 ? "v" + v : "high");
+        const tileLabel = document.createElement("span");
+        tileLabel.className = "tile-label";
+        tileLabel.textContent = String(v);
+        tileLabel.dataset.value = String(v);
+        tile.appendChild(tileLabel);
+        tile.dataset.value = String(v);
+        if (neighborsMatch(grid, r, c, v)) tile.classList.add("neighbor-electric");
+        if (nearMergeKeys.has(key)) tile.classList.add("gravity-neighbor");
+        if (merge) {
+          tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(merge.value));
+          if (merge.critical) tile.classList.add("critical-merge");
+          const levelAura = document.createElement("span");
+          levelAura.className = "merge-level-aura";
+          levelAura.setAttribute("aria-hidden", "true");
+          tile.appendChild(levelAura);
         }
-        boardEl.appendChild(cell);
+        motionLayer.appendChild(tile);
+        cell.appendChild(motionLayer);
       }
+    }
   }
   function cellCenter(r, c) {
     const cells = boardEl.children,
@@ -343,9 +359,10 @@
     ensureFXAnimation();
   }
   // Um único pulso via compositor substitui dezenas de partículas no canvas.
-  function feedScore(x, y) {
+  function feedScore(x, y, layout = null) {
     if (activeScoreFeeds >= 4 || document.hidden) return;
-    const sr = stage.getBoundingClientRect(), tr = scoreEl.getBoundingClientRect();
+    const sr = layout?.stageRect || stage.getBoundingClientRect(),
+      tr = layout?.scoreRect || scoreEl.getBoundingClientRect();
     const sx = sr.left + x, sy = sr.top + y;
     const dx = tr.left + tr.width / 2 - sx, dy = tr.top + tr.height / 2 - sy;
     const comet = document.createElement("i");
@@ -541,13 +558,20 @@
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
+    // Lê cada posição usada uma única vez, antes de iniciar qualquer animação.
+    const rects = new Map();
+    const readRect = (index) => {
+      if (!rects.has(index)) rects.set(index, boardEl.children[index].getBoundingClientRect());
+      return rects.get(index);
+    };
     moves.forEach((m) => {
-      const cell = boardEl.children[m.to[0] * N + m.to[1]],
+      const toIndex = m.to[0] * N + m.to[1];
+      const fromIndex = m.from[0] * N + m.from[1];
+      const cell = boardEl.children[toIndex],
         tile = cell && cell.querySelector(".tile-motion");
       if (!tile) return;
-      const fromCell = boardEl.children[m.from[0] * N + m.from[1]],
-        fr = fromCell.getBoundingClientRect(),
-        to = cell.getBoundingClientRect();
+      const fr = readRect(fromIndex),
+        to = readRect(toIndex);
       const dx = fr.left - to.left,
         dy = fr.top - to.top;
       if (Math.abs(dx) + Math.abs(dy) < 1) return;
@@ -810,11 +834,20 @@
       try { navigator.vibrate(events.length > 1 ? [18, 28, 18] : 18); } catch (_) {}
     }
     combo = hadMerge ? combo + 1 : 0;
+    // Agrupa leituras geométricas: vários merges no mesmo turno não
+    // devem provocar leituras repetidas de layout no caminho crítico do toque.
+    const mergeLayout = events.length ? {
+      stageRect: stage.getBoundingClientRect(),
+      scoreRect: scoreEl.getBoundingClientRect(),
+    } : null;
+    const mergeCenters = new Map();
     events.forEach((e) => {
-      const dp = cellCenter(e.r, e.c);
+      const key = e.r + ":" + e.c;
+      if (!mergeCenters.has(key)) mergeCenters.set(key, cellCenter(e.r, e.c));
+      const dp = mergeCenters.get(key);
       explodeBlock(dp.x, dp.y, e.value);
       floatScore(dp.x, dp.y, e.reward, e.value, e.critical);
-      feedScore(dp.x, dp.y);
+      feedScore(dp.x, dp.y, mergeLayout);
     });
     addTile();
     render(merged, previousMatchCells);
