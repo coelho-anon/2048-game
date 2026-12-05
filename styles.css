@@ -3023,10 +3023,10 @@ button, input, textarea, select, a {
 }
 .stage.combo-electric .combo-electric-border {
   opacity: calc(.48 + var(--electric-intensity) * .52);
-  border-color: color-mix(in srgb, #ff302d calc(100% - var(--electric-intensity) * 100%), #fff);
+  border-color: var(--lens-color);
   box-shadow:
-    0 0 calc(9px + var(--electric-intensity) * 20px) color-mix(in srgb, #ff302d 65%, #fff),
-    0 0 calc(20px + var(--electric-intensity) * 36px) color-mix(in srgb, #ff302d 70%, #fff),
+    0 0 calc(9px + var(--electric-intensity) * 20px) var(--lens-color),
+    0 0 calc(20px + var(--electric-intensity) * 36px) var(--lens-color),
     inset 0 0 14px rgba(255,255,255, calc(var(--electric-intensity) * .55));
   filter: brightness(calc(1 + var(--electric-intensity) * .8));
   animation: borderElectricFlicker .18s steps(2,end) infinite;
