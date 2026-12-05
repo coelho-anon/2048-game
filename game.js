@@ -1477,39 +1477,8 @@
     const savedName = localStorage.getItem("impact2048-nickname");
     return row.player_code || (row._pending || (savedName && row.nickname === savedName) ? PLAYER_CODE : "");
   }
-  const blockedWords = [
-    "arrombado","arrombada","buceta","caralho","cacete","corno","desgraca",
-    "foda","fodase","fdp","merda","piranha","porra","puta","puto","retardado",
-    "bundao",
-    "viado","vagabundo","bosta","cuzao","pqp","vsf","tnc","krl","bct",
-    "bitch","fuck","shit","asshole","motherfucker","nigger","nigga"
-  ];
-  function normalizeNickname(value) {
-    return value.toLowerCase().normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[0134578]/g, (char) => ({ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b" })[char])
-      .replace(/[^a-z0-9]/g, "");
-  }
   function nicknameIsOffensive(value) {
-    const normalized = normalizeNickname(value);
-    if (!normalized) return false;
-    const tokens = String(value).toLowerCase().normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[0134578]/g, (char) => ({ "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b" })[char])
-      .split(/[^a-z0-9]+/).filter(Boolean);
-    // Compara tokens normalizados e também palavras compostas sem pontuação.
-    // Isso captura acentos ("bundão" -> "bundao"), hífens e tentativas simples de contorno.
-    const compact = normalizeNickname(value);
-    return tokens.some((token) =>
-      blockedWords.some((word) => {
-        const normalizedWord = normalizeNickname(word);
-        return token === normalizedWord || token.startsWith(normalizedWord) ||
-          (normalizedWord.length >= 4 && token.includes(normalizedWord));
-      })
-    ) || blockedWords.some((word) => {
-      const normalizedWord = normalizeNickname(word);
-      return normalizedWord.length >= 4 && compact.includes(normalizedWord);
-    });
+    return Boolean(window.ImpactNicknameFilter?.isOffensive(value));
   }
   function updateNicknameCounter() {
     const input = document.getElementById("playerNickname");
