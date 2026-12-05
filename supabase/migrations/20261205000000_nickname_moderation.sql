@@ -26,8 +26,8 @@ declare
     'bundao','bunduda','bundudo','viado','viada','viadinho',
     'vagabundo','vagabunda','bosta','bostao','bostinha','cuzao','cuzinho',
     'pqp','vsf','tnc','bct',
-    'bitch','fuck','fucker','fucking','motherfucker','shit','bullshit',
-    'asshole','bastard','slut','whore','nigger','nigga'
+    'bitch','fuck','fucker','fucking','motherfucker','shit','bulshit','bullshit',
+    'ashole','asshole','bastard','slut','whore','niger','niga','nigger','nigga'
   ];
 begin
   v_text := lower(coalesce(new.nickname, ''));
