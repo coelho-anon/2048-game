@@ -25,6 +25,7 @@
   const particleLimit = mobilePerformance ? 96 : 280;
   const shardLimit = mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
+  let ambientEmberCount = 0;
   const scoreEl = document.getElementById("score"),
     bestEl = document.getElementById("best"),
     scoreProgressFill = document.getElementById("scoreProgressFill"),
@@ -456,25 +457,30 @@
       h = stage.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
-    // Brasas ambientais: poucas partículas, geradas apenas durante a Fúria.
-    if (stage.classList.contains("frenzy")) {
-      const emberCap = mobilePerformance ? 4 : 7;
-      const emberCount = particles.reduce((n, p) => n + (p.ember ? 1 : 0), 0);
-      if (emberCount < emberCap && Math.random() < (mobilePerformance ? 0.16 : 0.24)) {
-        particles.push({
-          x: 8 + Math.random() * Math.max(1, w - 16),
-          y: h + 3,
-          vx: (Math.random() - 0.5) * 0.42,
-          vy: -(0.48 + Math.random() * 0.62),
-          life: 95 + Math.random() * 65,
-          max: 160,
-          size: 1.1 + Math.random() * 1.5,
-          color: Math.random() < 0.55 ? "#ff9b45" : "#ffd078",
-          gravity: -0.001,
-          drag: 0.997,
-          ember: true,
-        });
-      }
+    // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
+    // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
+    if (stage.classList.contains("frenzy") && ambientEmberCount < 4 && Math.random() < 0.025) {
+      const ember = document.createElement("i");
+      const size = 3 + Math.random() * 2.4;
+      const drift = (Math.random() - 0.5) * Math.min(90, window.innerWidth * 0.2);
+      ember.setAttribute("aria-hidden", "true");
+      ember.style.cssText = "position:fixed;left:" + (Math.random() * window.innerWidth) +
+        "px;bottom:-5px;width:" + size + "px;height:" + size +
+        "px;border-radius:50%;pointer-events:none;z-index:40;background:" +
+        (Math.random() < 0.55 ? "#ff9b45" : "#ffd078") +
+        ";box-shadow:0 0 7px 2px #ff8a36aa,0 0 14px #ff5a2280;will-change:transform,opacity;";
+      document.body.appendChild(ember);
+      ambientEmberCount++;
+      const duration = 1450 + Math.random() * 650;
+      const animation = ember.animate([
+        { transform: "translate3d(0,0,0) scale(.7)", opacity: 0 },
+        { transform: "translate3d(" + drift * .28 + "px,-18vh,0) scale(1.15)", opacity: .95, offset: .18 },
+        { transform: "translate3d(" + drift + "px,-70vh,0) scale(.45)", opacity: 0 }
+      ], { duration, easing: "cubic-bezier(.18,.62,.32,1)", fill: "forwards" });
+      animation.onfinish = () => {
+        ember.remove();
+        ambientEmberCount = Math.max(0, ambientEmberCount - 1);
+      };
     }
 
     let shardWrite = 0;
@@ -503,17 +509,7 @@
       if (p.life <= 0) continue;
       particles[particleWrite++] = p;
       ctx.globalAlpha = Math.max(0, p.life / p.max);
-      if (p.ember) {
-        // Núcleo pequeno e quente, sem filtros caros ou sombras por frame.
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha *= 0.32;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * 2.3, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.glyph) {
+      if (p.glyph) {
         ctx.fillStyle = p.color;
         ctx.font = "700 " + p.size + "px DM Mono, monospace";
         ctx.textAlign = "center";
