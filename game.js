@@ -60,6 +60,7 @@
     animFrame = 0,
     displayedScore = 0,
     scoreAnimFrame = 0;
+  let cameraAnimation = null, boardImpactAnimation = null;
   let continueUsed = false;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
@@ -154,10 +155,11 @@
     comboEl.textContent = "COMBO ×" + combo;
     stage.classList.toggle("frenzy", combo >= 3);
     stage.classList.toggle("combo-state", combo >= 2);
-    const zoom = Math.min(1.075, 1 + Math.max(0, combo) * 0.014);
+    // O primeiro merge já produz uma aproximação perceptível; combos ampliam o efeito.
+    const zoom = Math.min(1.085, 1 + Math.max(0, combo) * 0.022);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
-    stage.style.setProperty("--lens-red", Math.min(0.72, Math.max(0, combo - 1) * 0.105).toFixed(2));
-    stage.style.setProperty("--lens-strength", (0.12 + Math.min(0.3, Math.max(0, combo - 1) * 0.045)).toFixed(2));
+    stage.style.setProperty("--lens-red", Math.min(0.34, Math.max(0, combo) * 0.075).toFixed(2));
+    stage.style.setProperty("--lens-strength", (0.28 + Math.min(0.22, Math.max(0, combo - 1) * 0.055)).toFixed(2));
   }
   function matchingCellKeys(board) {
     const keys = new Set();
@@ -563,21 +565,35 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard) {
-    const zoom = stage.style.getPropertyValue("--camera-zoom") || "1";
-    boardEl.animate(
-      [
-        { transform: `translate3d(0,0,0) scale(${zoom})` },
-        { transform: `translate3d(${hard ? -2.2 : -1.1}px,.7px,0) rotate(${hard ? -.18 : -.08}deg) scale(${zoom})` },
-        { transform: `translate3d(${hard ? 1.8 : .9}px,-.6px,0) rotate(${hard ? .14 : .06}deg) scale(${zoom})` },
-        { transform: `translate3d(0,0,0) scale(${zoom})` }
-      ],
-      { duration: hard ? 420 : 320, easing: "cubic-bezier(.22,.72,.28,1)" }
-    );
+    // A câmera move o conjunto inteiro, não apenas os números dentro do tabuleiro.
+    if (cameraAnimation) cameraAnimation.cancel();
+    const distance = hard ? 8 : 4.5;
+    const angle = hard ? 0.52 : 0.28;
+    cameraAnimation = stage.animate([
+      { transform: "translate3d(0,0,0) rotate(0deg)" },
+      { transform: `translate3d(${-distance}px, ${distance * .22}px, 0) rotate(${-angle}deg)`, offset: .18 },
+      { transform: `translate3d(${distance * .72}px, ${-distance * .16}px, 0) rotate(${angle * .72}deg)`, offset: .42 },
+      { transform: `translate3d(${-distance * .34}px, ${distance * .12}px, 0) rotate(${-angle * .3}deg)`, offset: .68 },
+      { transform: "translate3d(0,0,0) rotate(0deg)" }
+    ], { duration: hard ? 560 : 420, easing: "cubic-bezier(.18,.72,.22,1)" });
+    const zoom = Number(stage.style.getPropertyValue("--camera-zoom") || 1);
+    if (boardImpactAnimation) boardImpactAnimation.cancel();
+    boardImpactAnimation = boardEl.animate([
+      { transform: `scale(${zoom})` },
+      { transform: `scale(${Math.min(1.14, zoom + (hard ? .065 : .038))})`, offset: .24 },
+      { transform: `scale(${Math.max(1, zoom - .012)})`, offset: .72 },
+      { transform: `scale(${zoom})` }
+    ], { duration: hard ? 620 : 460, easing: "cubic-bezier(.16,.82,.22,1)" });
     stage.classList.remove("shake", "hard");
-    for (const animation of stage.getAnimations()) animation.cancel();
     stage.classList.add("shake");
     if (hard) stage.classList.add("hard");
-    setTimeout(() => stage.classList.remove("shake", "hard"), 420);
+    const lens = stage.querySelector(".camera-lens");
+    if (lens) {
+      lens.classList.remove("impact-active");
+      void lens.offsetWidth;
+      lens.classList.add("impact-active");
+    }
+    setTimeout(() => stage.classList.remove("shake", "hard"), hard ? 580 : 440);
   }
   function animateTileMoves(moves, dir) {
     const boardRect = boardEl.getBoundingClientRect();
@@ -892,7 +908,7 @@
       shake(false);
       stage.style.setProperty("--camera-zoom", "1");
       stage.style.setProperty("--lens-red", "0");
-      stage.style.setProperty("--lens-strength", "0.12");
+      stage.style.setProperty("--lens-strength", "0.28");
     }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     if (!canMove()) setTimeout(startGameOver, 350);
