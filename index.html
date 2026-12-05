@@ -63,6 +63,7 @@
           </div>
           <div class="score-progress" aria-label="Progresso até o recorde">
             <div class="score-progress-fill" id="scoreProgressFill"></div>
+            <div class="rivalry-progress-markers" id="rivalryMarkers" aria-label="Próximas ameaças"></div>
             <span class="record-marker" title="Recorde" aria-label="Recorde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v3a5 5 0 0 1-4.2 4.94A5.5 5.5 0 0 1 13 16.7V19h4v2H7v-2h4v-2.3a5.5 5.5 0 0 1-2.8-2.76A5 5 0 0 1 4 9V6h3V3Zm0 5H6v1a3 3 0 0 0 2.1 2.86A8 8 0 0 1 7 8Zm10 0a8 8 0 0 1-1.1 3.86A3 3 0 0 0 18 9V8h-1Z" fill="currentColor"/><path d="m12 5 .7 1.4 1.5.2-1.1 1.1.3 1.5L12 8.5l-1.4.7.3-1.5-1.1-1.1 1.5-.2L12 5Z" fill="#171b2b"/></svg></span>
           </div>
         </div>
@@ -105,6 +106,7 @@
         <p>Ative a imersão máxima para jogar sem distrações.</p>
         <button class="tool primary" id="enableFullscreen" type="button">⛶ ATIVAR TELA CHEIA</button>
         <button class="tool" id="skipFullscreen" type="button">CONTINUAR EM JANELA</button>
+        <div class="fullscreen-status" id="fullscreenStatus" aria-live="polite"></div>
       </div>
     </div>
     <!-- Oferta de reviver com anúncio recompensado. -->
