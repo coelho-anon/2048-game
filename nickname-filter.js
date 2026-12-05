@@ -17,7 +17,7 @@
     "puta", "puto", "putas", "putos", "putaria", "putaria",
     "putasso", "putassa", "putinha", "putona",
     "retardado", "retardada", "retardados", "retardadas",
-    "bundao", "bunduda", "bundudo",
+    "bundao", "bondao", "bunduda", "bundudo",
     "viado", "viada", "viadinho", "vagabundo", "vagabunda",
     "bosta", "bostao", "bostinha", "cuzao", "cuzinho",
     "pqp", "vsf", "tnc", "bct",
