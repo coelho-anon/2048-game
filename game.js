@@ -1523,6 +1523,22 @@
     playGameOverSequence();
   }
   let gameOverSequenceTimers = [];
+  function spawnGameOverEmbers(host) {
+    host.querySelector(".gameover-embers")?.remove();
+    const layer = document.createElement("div");
+    layer.className = "gameover-embers";
+    layer.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 12; i++) {
+      const ember = document.createElement("i");
+      ember.style.left = (5 + ((i * 37) % 90)) + "%";
+      ember.style.bottom = (2 + ((i * 13) % 17)) + "%";
+      ember.style.animationDelay = (-((i * .37) % 2.2)) + "s";
+      ember.style.animationDuration = (1.8 + (i % 4) * .35) + "s";
+      ember.style.setProperty("--ember-drift", ((i % 2 ? 1 : -1) * (10 + (i % 5) * 7)) + "px");
+      layer.appendChild(ember);
+    }
+    host.appendChild(layer);
+  }
   function playGameOverSequence() {
     gameOverSequenceTimers.forEach(clearTimeout);
     gameOverSequenceTimers = [];
@@ -1536,6 +1552,7 @@
     }
     splash.classList.remove("show", "impact");
     document.body.classList.remove("gameover-cinematic", "gameover-yellow");
+    spawnGameOverEmbers(splash);
     void splash.offsetWidth;
     document.body.classList.add("gameover-cinematic");
     splash.classList.add("show");
@@ -1545,6 +1562,7 @@
     }, 1000));
     gameOverSequenceTimers.push(setTimeout(() => {
       splash.classList.remove("show");
+      splash.querySelector(".gameover-embers")?.remove();
       document.body.classList.add("gameover-yellow");
       stage.classList.remove("gameover-shock");
       if (continueUsed) showFinalGameOver();
@@ -2304,11 +2322,15 @@
       drawSpace();
     } finally {
       loader.classList.add("is-leaving");
+      document.body.classList.add("display-choice-blackout");
       window.setTimeout(() => {
         initialBootComplete = true;
-        playStartGlitch();
         document.getElementById("fullscreenPrompt")?.classList.add("open");
-      }, 620);
+        window.setTimeout(() => {
+          document.body.classList.remove("display-choice-blackout");
+          playStartGlitch();
+        }, 720);
+      }, 520);
     }
   }
   const fullscreenPrompt = document.getElementById("fullscreenPrompt");
@@ -2316,6 +2338,7 @@
     if (gameStarted) return;
     gameStarted = true;
     const loader = document.getElementById("bootLoader");
+    document.body.classList.add("display-choice-blackout");
     fullscreenPrompt.classList.remove("open");
     loader.querySelector(".boot-kicker").textContent = "NEURAL GRID / LAUNCH SEQUENCE";
     loader.querySelector(".boot-content p").textContent = "INICIALIZANDO SUA PARTIDA";
@@ -2327,7 +2350,8 @@
       window.setTimeout(() => {
         loader.classList.add("is-leaving");
         loader.classList.remove("is-launching");
-      }, 320);
+        document.body.classList.remove("display-choice-blackout");
+      }, 420);
     }, 680);
   }
   document.getElementById("skipFullscreen").addEventListener("click", beginGameAfterDisplayChoice);
