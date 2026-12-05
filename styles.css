@@ -3587,3 +3587,21 @@ body.gameover-yellow .continue-overlay.open {
   .continue-overlay.outside-glitch, .continue-overlay.outside-glitch .continue-modal,
   .stage.outside-glitch { animation: none !important; }
 }
+
+
+.gameover-modal .tool.crosshair-selected {
+  outline: 2px solid #b9e8d4;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px #b9e8d455, 0 0 13px #9bd8bb33;
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+.gameover-modal .tool.crosshair-selected:after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #b9e8d477;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.gameover-modal .tool { position: relative; }
