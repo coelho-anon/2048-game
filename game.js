@@ -1029,6 +1029,46 @@
       } catch (e) {}
     }
   }
+  const PLAYER_ID_KEY = "impact2048-player-id";
+  function getPlayerId() {
+    let id = localStorage.getItem(PLAYER_ID_KEY);
+    if (!/^\\d{5}$/.test(id || "")) {
+      id = String(10000 + Math.floor(Math.random() * 90000));
+      localStorage.setItem(PLAYER_ID_KEY, id);
+    }
+    return id;
+  }
+  function getCountryCode() {
+    const match = (navigator.language || "").match(/-([A-Za-z]{2})(?:-|$)/);
+    return match ? match[1].toUpperCase() : "";
+  }
+  function countryFlag(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌐";
+    return String.fromCodePoint(...code.split("").map((letter) => 127397 + letter.charCodeAt(0)));
+  }
+  function normalizeNickname(value) {
+    return value.toLocaleLowerCase("pt-BR").normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "").replace(/0/g, "o").replace(/1/g, "i")
+      .replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s")
+      .replace(/7/g, "t").replace(/[^a-z0-9]/g, "");
+  }
+  const blockedNicknameTerms = [
+    "merda", "porra", "caralho", "puta", "puto", "putaria", "fodase", "foda",
+    "buceta", "cuzao", "viado", "retardado", "arrombado", "cacete", "bosta",
+    "piranha", "vagabunda", "desgraca", "filhadaputa", "corno", "krl", "pqp"
+  ].map(normalizeNickname);
+  function nicknameIsOffensive(value) {
+    const normalized = normalizeNickname(value);
+    return blockedNicknameTerms.some((term) => term && normalized.includes(term));
+  }
+  const nicknameWarning = document.getElementById("nicknameWarning");
+  const nicknameInput = document.getElementById("playerNickname");
+  function validateNicknameTone() {
+    const blocked = nicknameIsOffensive(nicknameInput.value);
+    nicknameWarning.hidden = !blocked;
+    return !blocked;
+  }
+  nicknameInput.addEventListener("input", validateNicknameTone);
   let rankingRowsCache = [];
   let playerRankPosition = null;
   function startGameOver() {
@@ -1127,9 +1167,12 @@
       item.className = "rank-row" + (row._pending ? " rank-row-pending" : "");
       const pos = document.createElement("span");
       pos.className = "rank-position";
-      pos.textContent =
-        "#" +
-        (row._pending && playerRankPosition ? playerRankPosition : index + 1);
+      pos.textContent = "#" + (row._pending && playerRankPosition ? playerRankPosition : index + 1);
+      const flag = document.createElement("span");
+      flag.className = "rank-country-flag";
+      flag.textContent = countryFlag(row.country_code || (row._pending ? getCountryCode() : ""));
+      flag.title = row.country_code || (row._pending ? getCountryCode() : "País não informado");
+      pos.append(" ", flag);
       const player = document.createElement("div");
       player.className = "rank-player";
       const name = document.createElement("strong");
@@ -1142,7 +1185,8 @@
         : "RECORDE " +
           Number(row.best || 0).toLocaleString("pt-BR") +
           " · COMBO ×" +
-          Number(row.combo || 0);
+          Number(row.combo || 0) +
+          " · ID " + (row.player_id || (row._pending ? getPlayerId() : "-----"));
       player.append(name, detail);
       const points = document.createElement("strong");
       points.className = "rank-points";
@@ -1177,6 +1221,10 @@
       nickname = input.value.trim(),
       button = document.getElementById("submitScore"),
       status = document.getElementById("rankSubmitStatus");
+    if (!validateNicknameTone()) {
+      status.textContent = "Palavrão não, danadinho!";
+      return;
+    }
     if (
       nickname.length < 2 ||
       nickname.length > 16 ||
