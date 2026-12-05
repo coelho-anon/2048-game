@@ -1223,9 +1223,13 @@
       const item = document.createElement("div");
       item.className = "rank-row rank-row-pending";
       item.innerHTML =
-        '<span class="rank-position">#' +
+        '<span class="rank-place-wrap"><span class="rank-country-flag">' +
+        flagForCountry(PLAYER_COUNTRY) +
+        '</span><span class="rank-position">#' +
         playerRankPosition +
-        '</span><div class="rank-player"><strong></strong><small>SUA PONTUAÇÃO</small></div><strong class="rank-points">' +
+        '</span></span><div class="rank-player"><strong></strong><small>SUA PONTUAÇÃO · ID ' +
+        PLAYER_CODE +
+        '</small></div><strong class="rank-points">' +
         Number(score).toLocaleString("pt-BR") +
         "</strong>";
       item.querySelector(".rank-player strong").textContent =
