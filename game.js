@@ -1594,11 +1594,12 @@
     );
   function closeGameOver() {
     if (!overlay.classList.contains("open")) return;
-    if (!scoreSubmitted) {
-      showConfirm("Tem certeza que deseja descartar sua pontuação?", init);
-      return;
-    }
-    init();
+    showConfirm(
+      scoreSubmitted
+        ? "Deseja fechar esta tela e começar uma nova partida?"
+        : "Tem certeza que deseja descartar sua pontuação?",
+      init,
+    );
   }
   [...document.querySelectorAll(".overlay")].forEach((layer) => {
     layer.addEventListener("click", (e) => {
