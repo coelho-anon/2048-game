@@ -162,7 +162,7 @@
     stage.classList.toggle("frenzy", combo >= 3);
     stage.classList.toggle("combo-state", combo >= 2);
     stage.classList.toggle("combo-electric", combo >= 3);
-    const zoom = Math.min(1.66, 1 + Math.max(0, combo) * 0.055);
+    const zoom = Math.min(1.35, 1 + Math.max(0, combo) * 0.029);
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
     const lensColors = ["#ff263f", "#ff5a25", "#ffb52e", "#54eaff", "#6485ff", "#b66aff", "#ffffff"];
     const colorIndex = combo < 3 ? 0 : Math.min(6, Math.floor((combo - 3) / 1.5));
