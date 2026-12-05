@@ -418,7 +418,7 @@
         ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
       }
     }
-    write = 0;
+    let write = 0;
     for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
       f.y -= 0.58 * frameScale;
@@ -604,7 +604,7 @@
           color: i % 2 ? "#7cf7dc" : "#fff0a8",
           gravity: 0.015,
           drag: 0.94,
-        );
+        });
       }
     });
     ensureFXAnimation();
