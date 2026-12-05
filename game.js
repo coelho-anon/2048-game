@@ -155,6 +155,8 @@
     breakPromptToken++;
     continueUsed = false;
     breakPrompt.classList.remove("show");
+    breakPrompt.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("nuclear-flash");
     stage.classList.remove("break-mode-active", "nuclear-blast");
     continueOverlay.classList.remove("open");
     breakChargeIndicator.hidden = true;
@@ -606,6 +608,7 @@
     if (!breakPromptActive) return;
     breakPromptActive = false;
     breakPrompt.classList.remove("show");
+    breakPrompt.setAttribute("aria-hidden", "true");
     stage.classList.remove("break-mode-active");
     breakChargeIndicator.hidden = breakCharges <= 0;
   }
@@ -616,6 +619,7 @@
     const token = ++breakPromptToken;
     breakChargeCount.textContent = String(breakCharges);
     breakChargeIndicator.hidden = true;
+    breakPrompt.setAttribute("aria-hidden", "false");
     breakPrompt.classList.add("show");
     stage.classList.add("break-mode-active");
     statusEl.textContent = tr("BREAK MODE · TOQUE EM UMA PEÇA OU DESLIZE PARA GUARDAR", "BREAK MODE · TAP A TILE OR SWIPE TO BANK");
@@ -1209,6 +1213,7 @@
       continueUsed = true;
       breakPromptActive = false;
       breakPrompt.classList.remove("show");
+      breakPrompt.setAttribute("aria-hidden", "true");
       stage.classList.remove("break-mode-active", "nuclear-blast");
       shards = [];
       particles = [];
