@@ -2813,7 +2813,7 @@ header {
     0 0 9px #ff5c9166 !important;
 }
 .combo-banner.show {
-  animation: comboInCompact 0.48s cubic-bezier(0.2, 0.8, 0.25, 1) both !important;
+  animation: comboInCompact 0.72s cubic-bezier(0.2, 0.8, 0.25, 1) both !important;
 }
 .combo-banner b {
   font-size: clamp(27px, 8vw, 44px) !important;
