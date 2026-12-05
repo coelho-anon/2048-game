@@ -78,7 +78,7 @@
     rivalryOverlay.setAttribute("role", "status");
     rivalryOverlay.setAttribute("aria-live", "polite");
     rivalryOverlay.setAttribute("aria-atomic", "true");
-    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span>';
+    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true">💀</span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
     document.body.appendChild(rivalryOverlay);
     return rivalryOverlay;
   }
@@ -97,6 +97,7 @@
           title: "AMEAÇA ENCONTRADA",
           subtitle: group.length + " JOGADORES NO SEU ALCANCE",
           type: "group",
+          rating: Math.floor(floor / 100) * 100,
         });
       }
       group = [];
@@ -139,11 +140,29 @@
     el.className = "rivalry-alert rivalry-" + target.type;
     el.querySelector(".rivalry-title").textContent = target.title;
     el.querySelector(".rivalry-subtitle").textContent = target.subtitle;
+    const ranking = el.querySelector(".rivalry-ranking");
+    ranking.textContent = target.rating
+      ? "RANKING DA FAIXA · " + target.rating.toLocaleString("pt-BR") + " DE RATING"
+      : "";
+    el.classList.remove("show-ranking", "is-fading");
     void el.offsetWidth;
     el.classList.add("is-visible");
-    rivalryHideTimer = window.setTimeout(() => {
-      el.classList.remove("is-visible");
-    }, 1800);
+    if (target.type === "group") {
+      // Caveira por 2,5 s; classificação da faixa por 0,5 s.
+      rivalryHideTimer = window.setTimeout(() => {
+        el.classList.add("show-ranking");
+        rivalryHideTimer = window.setTimeout(() => {
+          el.classList.add("is-fading");
+          rivalryHideTimer = window.setTimeout(() => {
+            el.classList.remove("is-visible", "show-ranking", "is-fading");
+          }, 250);
+        }, 500);
+      }, 2500);
+    } else {
+      rivalryHideTimer = window.setTimeout(() => {
+        el.classList.remove("is-visible");
+      }, 1800);
+    }
   }
   function checkRivalryProgress() {
     if (score <= 1000 || !rivalryTargets.length) {
@@ -286,11 +305,13 @@
       if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
       comboCoolingTimer = 0;
       stage.classList.remove("combo-cooling");
+      boardEl.classList.remove("combo-cooling");
       stage.classList.add("frenzy", "combo-electric");
     } else if (stage.classList.contains("frenzy") || stage.classList.contains("combo-electric") || stage.classList.contains("combo-cooling")) {
       // O resfriamento permanece visível enquanto o jogador estiver em repouso.
       // A próxima jogada válida encerra a fumaça; não há temporizador automático.
       stage.classList.add("combo-cooling");
+      boardEl.classList.add("combo-cooling");
     }
     if (combo >= 2) stage.classList.add("combo-state");
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
