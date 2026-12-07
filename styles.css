@@ -4684,3 +4684,9 @@ body.display-choice-blackout:after {
   .rivalry-alert .rivalry-skull,
   .rivalry-alert .rivalry-skull .skull-art { animation: none !important; }
 }
+
+/* During grouped-alert handoff, clear the artwork before showing the score band. */
+.rivalry-group.show-ranking .rivalry-skull {
+  display: none !important;
+  animation: none !important;
+}
