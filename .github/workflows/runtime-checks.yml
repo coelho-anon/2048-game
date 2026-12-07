@@ -129,7 +129,8 @@ jobs:
                 await page.locator('#skipFullscreen').click({ force: true });
                 const visibleSkull = page.locator('.rivalry-' + scenario.type + '.is-visible .' + scenario.asset);
                 await visibleSkull.waitFor({ timeout: 15000 });
-                const imageReady = await visibleSkull.evaluate(img => img.complete && img.naturalWidth > 0);
+                await visibleSkull.evaluate(img => img.decode());
+                const imageReady = await visibleSkull.evaluate(img => img.naturalWidth > 0);
                 if (!imageReady) throw new Error(scenario.type + ': SVG não carregou.');
                 if (errors.length) throw new Error(scenario.type + ': ' + errors.join(' | '));
                 console.log(scenario.type + ': alerta e SVG carregados.');
