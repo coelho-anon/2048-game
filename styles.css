@@ -4624,3 +4624,63 @@ body.display-choice-blackout:after {
 .rank-list::-webkit-scrollbar, .gameover-rank-list::-webkit-scrollbar,
 .rank-modal::-webkit-scrollbar, .gallery-modal::-webkit-scrollbar,
 .print-gallery::-webkit-scrollbar, .gameover-modal::-webkit-scrollbar { width: 7px; }
+
+
+/* Skull threat redesign — three original layered SVG assets, loaded once on first alert. */
+.rivalry-alert .rivalry-skull {
+  width: min(43vw, 278px);
+  height: min(43vw, 278px);
+  display: none;
+  color: inherit;
+  filter: none;
+  font-size: 0;
+  line-height: 0;
+  transform-origin: 50% 58%;
+}
+.rivalry-alert .rivalry-skull .skull-art {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 16px #000b);
+  transform-origin: 50% 58%;
+}
+.rivalry-group.is-visible .rivalry-skull,
+.rivalry-top10.is-visible .rivalry-skull,
+.rivalry-top3.is-visible .rivalry-skull,
+.rivalry-top1.is-visible .rivalry-skull { display: block; }
+.rivalry-group.is-visible .skull-group { display: block; }
+.rivalry-top10.is-visible .skull-top10 { display: block; }
+.rivalry-top3.is-visible .skull-top3,
+.rivalry-top1.is-visible .skull-top3 { display: block; }
+.rivalry-group.is-visible .rivalry-skull { animation: skullThreatReveal .72s cubic-bezier(.16,.82,.24,1) both; }
+.rivalry-top10.is-visible .rivalry-skull { animation: skullCyberReveal .82s cubic-bezier(.16,.82,.24,1) both; }
+.rivalry-top3.is-visible .rivalry-skull,
+.rivalry-top1.is-visible .rivalry-skull { animation: skullSovereignReveal 1s cubic-bezier(.16,.82,.24,1) both; }
+.rivalry-group .rivalry-skull { color: #ff713d; }
+.rivalry-top10 .rivalry-skull { color: #52edff; }
+.rivalry-top3 .rivalry-skull,
+.rivalry-top1 .rivalry-skull { color: #ffd66e; }
+@keyframes skullThreatReveal {
+  0% { opacity: 0; transform: translateY(18px) scale(.78) rotate(-4deg); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.035) rotate(1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes skullCyberReveal {
+  0%, 18% { opacity: 0; transform: translateX(8px) scale(.88); }
+  20% { opacity: 1; transform: translateX(-3px) scale(1.03); }
+  24% { opacity: .55; transform: translateX(3px) scale(.99); }
+  30%, 100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes skullSovereignReveal {
+  0% { opacity: 0; transform: translateY(20px) scale(.72); }
+  72% { opacity: 1; transform: translateY(-4px) scale(1.045); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 560px) {
+  .rivalry-alert .rivalry-skull { width: min(54vw, 228px); height: min(54vw, 228px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rivalry-alert .rivalry-skull,
+  .rivalry-alert .rivalry-skull .skull-art { animation: none !important; }
+}
