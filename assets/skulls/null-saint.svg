@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skull-top10" viewBox="0 0 320 300" role="img" aria-label="Caveira cibernética de elite com circuitos e olhos ciano"><style>
+.eye-core{transform-box:fill-box;transform-origin:center;animation:corePulse 3.8s ease-in-out infinite}
+@keyframes corePulse{0%,100%{opacity:.58}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.eye-core{animation:none!important}}
+</style>
+<defs>
+<linearGradient id="chromeB" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6fbff"/><stop offset=".2" stop-color="#80b9c7"/><stop offset=".46" stop-color="#344e5b"/><stop offset=".72" stop-color="#111f2a"/><stop offset="1" stop-color="#8bdce9"/></linearGradient>
+<linearGradient id="boneB" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#f4ffff"/><stop offset=".5" stop-color="#8caeb5"/><stop offset="1" stop-color="#334b55"/></linearGradient>
+<linearGradient id="cyanB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#6ff5ff"/><stop offset="1" stop-color="#00a9dc"/></linearGradient>
+<filter id="cyanGlow"><feGaussianBlur stdDeviation="4" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- cables -->
+<g fill="none" stroke="#263e4b" stroke-width="8" stroke-linecap="round"><path d="M74 109Q26 83 40 48M246 109q48-26 34-61M86 189Q36 208 50 253M234 189q50 19 36 64"/></g>
+<g fill="none" stroke="#70e8f5" stroke-width="2"><path d="M74 109Q26 83 40 48M246 109q48-26 34-61M86 189Q36 208 50 253M234 189q50 19 36 64"/></g>
+<!-- head chassis -->
+<path d="m160 27 26 12 28-5 17 27 29 16-6 33 13 29-16 29 1 34-34 13-13 32-31-7-14 25-14-25-31 7-13-32-34-13 1-34-16-29 13-29-6-33 29-16 17-27 28 5Z" fill="#0a1821" stroke="#55d9eb" stroke-width="4"/>
+<path d="m160 42 22 11 26-5 14 24 26 14-7 29 12 25-15 24 1 29-29 12-12 28-26-6-12 21-12-21-26 6-12-28-29-12 1-29-15-24 12-25-7-29 26-14 14-24 26 5Z" fill="url(#chromeB)" stroke="#b5faff" stroke-width="2"/>
+<!-- temple panels -->
+<path d="m71 86 33-25 14 12-9 48-25 19-22-21Zm178 0-33-25-14 12 9 48 25 19 22-21Z" fill="#142b37" stroke="#62e7f6" stroke-width="3"/>
+<path d="m79 91 22-17-5 36-17 13Zm162 0-22-17 5 36 17 13Z" fill="none" stroke="#c1faff" stroke-width="2"/>
+<!-- forehead core -->
+<path d="m160 43 18 23-9 30h-18l-9-30Z" fill="#102c38" stroke="#9df5ff" stroke-width="3"/>
+<path d="m160 53 8 16-8 17-8-17Z" fill="url(#cyanB)" filter="url(#cyanGlow)"/>
+<path d="m116 83 25-17m63 17-25-17" stroke="#c4fbff" stroke-width="3"/>
+<!-- cheek armor -->
+<path d="m72 151 31-12 29 20-7 34-36 8-23-23Zm176 0-31-12-29 20 7 34 36 8 23-23Z" fill="#1a313d" stroke="#68e7f5" stroke-width="3"/>
+<path d="m84 165 28-11 11 12-9 23-23 1Zm152 0-28-11-11 12 9 23 23 1Z" fill="url(#chromeB)" stroke="#b7faff" stroke-width="2"/>
+<!-- sockets -->
+<path d="m83 119 34-17 35 17-7 36-31 18-27-15Zm154 0-34-17-35 17 7 36 31 18 27-15Z" fill="#031017" stroke="#182f3b" stroke-width="5"/>
+<path d="m91 132 25-14 25 9-19 24-23 2Z" fill="url(#cyanB)" filter="url(#cyanGlow)"/>
+<path d="m229 132-25-14-25 9 19 24 23 2Z" fill="url(#cyanB)" filter="url(#cyanGlow)"/>
+<path class="eye-core" d="m108 131 15-6 8 4-14 12Zm104 0-15-6-8 4 14 12Z" fill="#fff"/>
+<!-- nasal sensor -->
+<path d="m160 155-18 34 18 17 18-17Z" fill="#06141c" stroke="#6eddec" stroke-width="3"/>
+<path d="m160 166-8 20 8 8 8-8Z" fill="#59eaff"/>
+<!-- jaw mechanism -->
+<path d="m101 196 20 11 39 7 39-7 20-11-11 55-48 19-48-19Z" fill="url(#boneB)" stroke="#14232b" stroke-width="5"/>
+<path d="m113 208 47 10 47-10-12 32-35 16-35-16Z" fill="#08151c" stroke="#64dce9" stroke-width="3"/>
+<path d="M126 211v25m17-21v28m17-27v29m17-29v28m17-32v24" stroke="#d6faff" stroke-width="7" stroke-linecap="round"/>
+<path d="m126 212 0 24m17-21v28m17-27v29m17-29v28m17-32v24" stroke="#263e48" stroke-width="2"/>
+<!-- circuit traces -->
+<g fill="none" stroke="#66eafa" stroke-width="2.5" stroke-linecap="round"><path d="m82 83-15-14-12 0m19 25-17 12m181-23 15-14 12 0m-19 25 17 12M91 190l-16 15v18m154-33 16 15v18M125 61l-8-12h-17m97 12 8-12h17"/></g>
+<g fill="#d5fbff"><circle cx="55" cy="69" r="3"/><circle cx="57" cy="106" r="3"/><circle cx="265" cy="69" r="3"/><circle cx="263" cy="106" r="3"/><circle cx="75" cy="223" r="3"/><circle cx="245" cy="223" r="3"/></g>
+<!-- screws -->
+<g fill="#9debf5" stroke="#10232d" stroke-width="2"><circle cx="83" cy="158" r="5"/><circle cx="237" cy="158" r="5"/><circle cx="109" cy="75" r="4"/><circle cx="211" cy="75" r="4"/></g>
+<path d="m80 158 6-2m148 2 6-2M109 75l5 1m92-1 5 1" stroke="#12313e" stroke-width="2"/>
+</svg>
