@@ -2360,6 +2360,17 @@
     window.setTimeout(() => {
       init();
       statusEl.textContent = "DESLIZE PARA COMEÇAR";
+      // Preview visual isolado: permite revisar cada identidade sem jogar até o marco do ranking.
+      const skullPreview = new URLSearchParams(window.location.search).get("skullPreview");
+      const skullPreviewTargets = {
+        group: { type: "group", title: "AMEAÇA ENCONTRADA", subtitle: "2 JOGADORES NO SEU ALCANCE", rating: 1200 },
+        top10: { type: "top10", title: "TOP 10 NO RADAR", subtitle: "VOCÊ ESTÁ PRESTES A INVADIR O TOP 10" },
+        top3: { type: "top3", title: "O PÓDIO ESTÁ AO ALCANCE", subtitle: "MAIS UM AVANÇO E VOCÊ DISPUTA O TOP 3" },
+        top1: { type: "top1", title: "O TRONO ESTÁ EM RISCO", subtitle: "O PRIMEIRO LUGAR SENTIU SUA PRESENÇA" }
+      };
+      if (skullPreviewTargets[skullPreview]) {
+        window.setTimeout(() => playRivalryAlert(skullPreviewTargets[skullPreview]), 950);
+      }
       window.setTimeout(() => {
         loader.classList.add("is-leaving");
         loader.classList.remove("is-launching");
