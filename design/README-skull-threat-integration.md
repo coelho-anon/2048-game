@@ -21,3 +21,12 @@ This branch applies the three original skull identities directly to the live Imp
 - [ ] Check that the first alert loads all three SVGs and subsequent alerts reuse cache.
 - [ ] Confirm reduced-motion behavior.
 - [ ] Compare mobile frame pacing with the previous branch.
+
+## Quick visual review
+Open the game preview with one of these query parameters, then choose windowed mode:
+- `?skullPreview=group` — WAR-BORN
+- `?skullPreview=top10` — NULL SAINT
+- `?skullPreview=top3` — THE SOVEREIGN / podium
+- `?skullPreview=top1` — THE SOVEREIGN / throne
+
+Without the query parameter, gameplay is unchanged. The preview only invokes the existing alert renderer after the player starts a run.
