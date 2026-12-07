@@ -59,7 +59,11 @@ jobs:
                 // O jogo aguarda a escolha de tela cheia/janela antes de iniciar.
                 await page.locator('#fullscreenPrompt.open').waitFor({ timeout: 10000 });
                 await page.locator('#skipFullscreen').click({ force: true });
-                await page.waitForSelector('#board .tile', { timeout: 15000 });
+                await page.waitForFunction(
+                  () => document.querySelectorAll('#board .tile').length >= 2,
+                  null,
+                  { timeout: 15000 }
+                );
                 if (await page.locator('#board .cell').count() !== 16) {
                   throw new Error(test.name + ': tabuleiro não contém 16 células.');
                 }
