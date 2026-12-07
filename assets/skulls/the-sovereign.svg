@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skull-top3" viewBox="0 0 320 300" role="img" aria-label="Caveira soberana de ouro envelhecido com ornamentos e coroa"><style>
+.eye-core{transform-box:fill-box;transform-origin:center;animation:corePulse 5.2s ease-in-out infinite}
+@keyframes corePulse{0%,100%{opacity:.58}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.eye-core{animation:none!important}}
+</style>
+<defs>
+<linearGradient id="goldC" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fff4c9"/><stop offset=".2" stop-color="#e8c574"/><stop offset=".48" stop-color="#8f632b"/><stop offset=".72" stop-color="#3b2917"/><stop offset="1" stop-color="#f0cf7c"/></linearGradient>
+<linearGradient id="goldBoneC" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff0b5"/><stop offset=".42" stop-color="#c79a4b"/><stop offset="1" stop-color="#5d3d1c"/></linearGradient>
+<linearGradient id="darkC" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d170e"/><stop offset="1" stop-color="#07090a"/></linearGradient>
+<filter id="goldGlow"><feGaussianBlur stdDeviation="3.5" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- crown / horned silhouette -->
+<path d="m63 104-28-55 53 28 17-55 36 42 19-47 19 47 36-42 17 55 53-28-28 55-24 24H87Z" fill="url(#goldC)" stroke="#f3d88e" stroke-width="4"/>
+<path d="m70 84 17-15 14 19 12-37 27 36 20-44 20 44 27-36 12 37 14-19 17 15-24 24H94Z" fill="#33220f" stroke="#9b6b2c" stroke-width="3"/>
+<path d="m160 35 8 17-8 19-8-19Z" fill="#fff0b2" stroke="#a9782e" stroke-width="2"/>
+<path d="m110 76 12 23m88-23-12 23M75 87l20 18m150-18-20 18" stroke="#fff0b2" stroke-width="3" opacity=".65"/>
+<!-- cranium -->
+<path d="M160 69c-47 0-78 28-83 71-4 34 7 61 28 80l10 30 27 10h36l27-10 10-30c21-19 32-46 28-80-5-43-36-71-83-71Z" fill="url(#goldBoneC)" stroke="#2a1d10" stroke-width="7"/>
+<path d="M160 80c-36 0-63 23-68 59-4 28 5 50 23 68l12 28 20 8h26l20-8 12-28c18-18 27-40 23-68-5-36-32-59-68-59Z" fill="none" stroke="#fff0b0" stroke-width="2" opacity=".5"/>
+<!-- side ornament -->
+<path d="m81 115-25-12 13 34-10 22 24 13m152-57 25-12-13 34 10 22-24 13" fill="none" stroke="#f3d78b" stroke-width="6" stroke-linejoin="round"/>
+<path d="m68 104 13 7-7 16m178-23-13 7 7 16" fill="none" stroke="#5c3d19" stroke-width="3"/>
+<!-- brow / sockets -->
+<path d="M79 141q34-28 72-8l9 16 9-16q38-20 72 8l-12 15q-33-16-55 9l-14 7-14-7q-22-25-55-9Z" fill="url(#goldC)" stroke="#3a2812" stroke-width="4"/>
+<path d="M86 158q31-24 57-5l11 19-20 26-32-1-21-20Zm148 0q-31-24-57-5l-11 19 20 26 32-1 21-20Z" fill="url(#darkC)" stroke="#9b6b2c" stroke-width="3"/>
+<path d="m94 168 24-13 25 12-18 23-22-3Z" fill="#0a0907" stroke="#e8bd64" stroke-width="2"/>
+<path d="m226 168-24-13-25 12 18 23 22-3Z" fill="#0a0907" stroke="#e8bd64" stroke-width="2"/>
+<path class="eye-core" d="m106 169 17-7 9 4-16 15Zm108 0-17-7-9 4 16 15Z" fill="#ffda75" filter="url(#goldGlow)"/>
+<!-- nose -->
+<path d="m160 177-17 30 17 17 17-17Z" fill="#120e08" stroke="#9b6b2c" stroke-width="3"/>
+<path d="m160 185-8 21 8 8 8-8Z" fill="#050505"/>
+<!-- cheek bones -->
+<path d="m77 191 32 1 29 19-17 25-32-7-18-20Zm166 0-32 1-29 19 17 25 32-7 18-20Z" fill="url(#goldBoneC)" stroke="#3b2812" stroke-width="4"/>
+<path d="m87 207 35 9m111-9-35 9" stroke="#fff0b4" stroke-width="3" opacity=".6"/>
+<!-- jaw -->
+<path d="m101 226 24 13h70l24-13-10 42-24 18h-50l-24-18Z" fill="url(#goldC)" stroke="#30200f" stroke-width="5"/>
+<path d="m119 240 41 9 41-9-12 28-29 12-29-12Z" fill="#181108" stroke="#a77834" stroke-width="3"/>
+<g fill="#f3d88e" stroke="#6d4a20" stroke-width="1.5"><path d="m124 239 15 3-1 20-10-1-5-10Z"/><path d="m141 243 17 2v19h-16Z"/><path d="m161 245 17-2-1 21h-16Z"/><path d="m180 242 15-3 1 12-5 10-10 1Z"/></g>
+<!-- royal filigree -->
+<g fill="none" stroke="#f6df9d" stroke-width="2.3" stroke-linecap="round"><path d="M112 99q-15 10-4 23 9 8 17-2m83-21q15 10 4 23-9 8-17-2M95 219q16-10 24 4-8 13-19 4m125-8q-16-10-24 4 8 13 19 4M145 87q15-12 30 0m-15-5v18"/></g>
+<g fill="#fff0b0" stroke="#76501e" stroke-width="2"><circle cx="108" cy="115" r="4"/><circle cx="212" cy="115" r="4"/><circle cx="84" cy="203" r="4"/><circle cx="236" cy="203" r="4"/></g>
+<!-- engraved vertical center line and crown jewel -->
+<path d="M160 75v18m0 139v18" stroke="#fff1b4" stroke-width="2" opacity=".7"/>
+<path d="m160 102 12 13-12 17-12-17Z" fill="#fff0b4" stroke="#7c541f" stroke-width="3"/>
+<path d="m160 107 6 8-6 9-6-9Z" fill="#7a431c"/>
+</svg>
