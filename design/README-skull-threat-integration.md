@@ -12,7 +12,7 @@ This branch applies the three original skull identities directly to the live Imp
 - Existing ranking thresholds and alert timing remain unchanged.
 - SVG assets are requested when the rivalry overlay is first created and reused by the browser cache.
 - Short event-triggered reveal animations use opacity and transforms; there is no continuous JavaScript animation loop.
-- Reduced-motion preferences disable the reveal and internal SVG eye pulse.
+- SVG artwork stays static between alerts; the only motion is the brief event-triggered reveal. Reduced-motion preferences disable that reveal.
 - Existing hacker-rain and ranking behavior remain untouched.
 
 ## Review checklist
