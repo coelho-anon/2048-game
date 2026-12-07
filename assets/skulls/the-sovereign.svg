@@ -1,9 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="skull-top3" viewBox="0 0 320 300" role="img" aria-label="Caveira soberana de ouro envelhecido com ornamentos e coroa"><style>
-.eye-core{transform-box:fill-box;transform-origin:center;animation:corePulse 5.2s ease-in-out infinite}
-@keyframes corePulse{0%,100%{opacity:.58}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.eye-core{animation:none!important}}
-</style>
-<defs>
+<svg xmlns="http://www.w3.org/2000/svg" class="skull-top3" viewBox="0 0 320 300" role="img" aria-label="Caveira soberana de ouro envelhecido com ornamentos e coroa"><defs>
 <linearGradient id="goldC" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fff4c9"/><stop offset=".2" stop-color="#e8c574"/><stop offset=".48" stop-color="#8f632b"/><stop offset=".72" stop-color="#3b2917"/><stop offset="1" stop-color="#f0cf7c"/></linearGradient>
 <linearGradient id="goldBoneC" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff0b5"/><stop offset=".42" stop-color="#c79a4b"/><stop offset="1" stop-color="#5d3d1c"/></linearGradient>
 <linearGradient id="darkC" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d170e"/><stop offset="1" stop-color="#07090a"/></linearGradient>
