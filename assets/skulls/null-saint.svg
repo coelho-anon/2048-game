@@ -1,9 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="skull-top10" viewBox="0 0 320 300" role="img" aria-label="Caveira cibernética de elite com circuitos e olhos ciano"><style>
-.eye-core{transform-box:fill-box;transform-origin:center;animation:corePulse 3.8s ease-in-out infinite}
-@keyframes corePulse{0%,100%{opacity:.58}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.eye-core{animation:none!important}}
-</style>
-<defs>
+<svg xmlns="http://www.w3.org/2000/svg" class="skull-top10" viewBox="0 0 320 300" role="img" aria-label="Caveira cibernética de elite com circuitos e olhos ciano"><defs>
 <linearGradient id="chromeB" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6fbff"/><stop offset=".2" stop-color="#80b9c7"/><stop offset=".46" stop-color="#344e5b"/><stop offset=".72" stop-color="#111f2a"/><stop offset="1" stop-color="#8bdce9"/></linearGradient>
 <linearGradient id="boneB" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#f4ffff"/><stop offset=".5" stop-color="#8caeb5"/><stop offset="1" stop-color="#334b55"/></linearGradient>
 <linearGradient id="cyanB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#6ff5ff"/><stop offset="1" stop-color="#00a9dc"/></linearGradient>
