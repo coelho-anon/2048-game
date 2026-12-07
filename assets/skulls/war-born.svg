@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skull-main" viewBox="0 0 320 300" role="img" aria-label="Caveira de guerra biomecânica com olhos incandescentes"><style>
+.eye-core{transform-box:fill-box;transform-origin:center;animation:corePulse 4.6s ease-in-out infinite}
+@keyframes corePulse{0%,100%{opacity:.58}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.eye-core{animation:none!important}}
+</style>
+<defs>
+<linearGradient id="boneA" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#fff0d2"/><stop offset=".28" stop-color="#cdb99a"/><stop offset=".58" stop-color="#786957"/><stop offset="1" stop-color="#292a2b"/></linearGradient>
+<linearGradient id="boneSideA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8d5b5"/><stop offset=".5" stop-color="#887963"/><stop offset="1" stop-color="#292b2c"/></linearGradient>
+<linearGradient id="steelA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#64717a"/><stop offset=".35" stop-color="#222d35"/><stop offset=".7" stop-color="#11171c"/><stop offset="1" stop-color="#8c593c"/></linearGradient>
+<linearGradient id="emberA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff5ca"/><stop offset=".3" stop-color="#ffb34f"/><stop offset="1" stop-color="#f04413"/></linearGradient>
+<filter id="emberGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="shadowA"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="160" cy="269" rx="82" ry="12" fill="#000" opacity=".5" filter="url(#shadowA)"/>
+<!-- rear silhouette and mechanical temple braces -->
+<path d="M58 102 39 78 62 68 76 34 111 48 135 26 160 38 185 26 209 48 244 34 258 68 281 78 262 105 269 159 244 196 76 196 51 159Z" fill="#12191e" stroke="#7e4b34" stroke-width="4"/>
+<path d="m59 91 25-28 14 7-9 36-21 29-18-16Zm202 0-25-28-14 7 9 36 21 29 18-16Z" fill="url(#steelA)" stroke="#9d6545" stroke-width="2"/>
+<path d="m79 57 18-18 17 10-13 29-22 15-13-13Zm162 0-18-18-17 10 13 29 22 15 13-13Z" fill="#303a40" stroke="#b17a52" stroke-width="2"/>
+<path d="m91 58 11-8m-20 28 18-10m129-10-11-8m20 28-18-10" stroke="#e4a16a" stroke-width="2" opacity=".7"/>
+<!-- cranium -->
+<path d="M160 38c-48 0-83 30-91 76-6 35 6 66 29 86l9 34 25 10h56l25-10 9-34c23-20 35-51 29-86-8-46-43-76-91-76Z" fill="url(#boneA)" stroke="#171c20" stroke-width="7"/>
+<path d="M160 48c-38 0-67 23-76 60-7 29 2 55 22 74l12 25 21 9h42l21-9 12-25c20-19 29-45 22-74-9-37-38-60-76-60Z" fill="none" stroke="#f4dfbd" stroke-width="2" opacity=".42"/>
+<!-- asymmetrical forehead armor -->
+<path d="m91 75 29-25 23 8-10 25-27 14-20-5Zm138 0-29-25-23 8 10 25 27 14 20-5Z" fill="url(#steelA)" stroke="#b0784e" stroke-width="2"/>
+<path d="m109 69 19-10 7 5-15 19-17 7Zm102 0-19-10-7 5 15 19 17 7Z" fill="none" stroke="#e0a06a" stroke-width="2"/>
+<path d="m148 49 12 13 12-13-4 25h-16Z" fill="#242b2f" stroke="#d8b28b" stroke-width="2"/>
+<!-- brow ridge -->
+<path d="M78 111q34-29 72-7l10 15 10-15q38-22 72 7l-9 15q-34-17-58 8l-15 7-15-7q-24-25-58-8Z" fill="url(#boneSideA)" stroke="#292a28" stroke-width="4"/>
+<path d="M88 111q29-18 55-2m89 2q-29-18-55-2" fill="none" stroke="#f7dfbd" stroke-width="3" opacity=".55"/>
+<!-- eye sockets -->
+<path d="M82 131q29-28 59-8l9 20-21 29-35-2-17-18Z" fill="#101316" stroke="#493c31" stroke-width="4"/>
+<path d="M238 131q-29-28-59-8l-9 20 21 29 35-2 17-18Z" fill="#101316" stroke="#493c31" stroke-width="4"/>
+<path class="eye-light" d="m91 143 19-13 25 8-17 23-20-2Z" fill="url(#emberA)" filter="url(#emberGlow)"/>
+<path class="eye-light" d="m229 143-19-13-25 8 17 23 20-2Z" fill="url(#emberA)" filter="url(#emberGlow)"/>
+<path class="eye-core" d="m103 143 15-5 8 4-13 12Z" fill="#fff4cf"/><path class="eye-core" d="m217 143-15-5-8 4 13 12Z" fill="#fff4cf"/>
+<!-- cheek bones -->
+<path d="m75 160 31 2 26 18-16 23-32-8-18-19Zm170 0-31 2-26 18 16 23 32-8 18-19Z" fill="url(#boneSideA)" stroke="#292b2c" stroke-width="4"/>
+<path d="m83 178 30 8m124-8-30 8" stroke="#f2d7b2" stroke-width="3" opacity=".5"/>
+<!-- nose cavity -->
+<path d="m160 148-17 35 11 17h12l11-17Z" fill="#101316" stroke="#554536" stroke-width="3"/>
+<path d="m160 157-8 24 8-4 8 4Z" fill="#030608"/>
+<!-- jaw hinge and jaw -->
+<g class="jaw">
+<path d="M91 194 112 207l17 4h62l17-4 21-13-8 47-22 25-39 10-39-10-22-25Z" fill="url(#boneA)" stroke="#171b1d" stroke-width="6"/>
+<path d="M105 211 127 222h66l22-11-9 30-22 16h-48l-22-16Z" fill="#17191a" stroke="#695b49" stroke-width="3"/>
+<!-- individual teeth -->
+<g fill="#e5d3b5" stroke="#5d5144" stroke-width="1.5">
+<path d="m112 204 18 4-1 22-10-1-7-10Z"/><path d="m131 208 17 3-1 22-15-1Z"/><path d="m150 210 10 1 10-1 1 23h-22Z"/><path d="m173 211 17-3-1 23-15 1Z"/><path d="m191 208 18-4-1 15-7 10-10 1Z"/>
+</g>
+<path d="m121 214 4 10m20-11 2 12m28-12-2 12m23-12-4 10" stroke="#fff1d8" stroke-width="2" opacity=".6"/>
+<path d="m119 257 18 9 23 4 23-4 18-9-7 17-34 9-34-9Z" fill="#282a29" stroke="#a07857" stroke-width="2"/>
+</g>
+<!-- cracks and scars -->
+<path class="crack-light" d="m105 90 12 13-8 12 13 9-6 12m91-46-12 13 8 12-13 9 6 12m-47-57-8 13 7 8-9 10" fill="none" stroke="#ff6b28" stroke-width="3" stroke-linecap="round"/>
+<path d="m65 150-12 8 13 4m189-12 12 8-13 4" fill="none" stroke="#c07a4e" stroke-width="4"/>
+<!-- rivets and cheek hardware -->
+<g fill="#d8a06d" stroke="#292e31" stroke-width="2"><circle cx="79" cy="177" r="5"/><circle cx="241" cy="177" r="5"/><circle cx="100" cy="67" r="4"/><circle cx="220" cy="67" r="4"/></g>
+<g stroke="#e0a16c" stroke-width="2" opacity=".75"><path d="m71 187 13 9m165-9-13 9M88 82l8 6m136-6-8 6"/></g>
+<!-- lower neck vertebrae -->
+<path d="m125 270 8 12 27 7 27-7 8-12-15 5h-40Z" fill="#20272b" stroke="#9c6849" stroke-width="2"/>
+<path d="m142 278 18 5 18-5m-30 9 12 3 12-3" fill="none" stroke="#d18a58" stroke-width="2"/>
+</svg>
