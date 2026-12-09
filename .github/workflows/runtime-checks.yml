@@ -59,7 +59,11 @@ jobs:
                 // O jogo aguarda a escolha de tela cheia/janela antes de iniciar.
                 await page.locator('#fullscreenPrompt.open').waitFor({ timeout: 10000 });
                 await page.locator('#skipFullscreen').click({ force: true });
-                await page.waitForSelector('#board .tile', { timeout: 15000 });
+                await page.waitForFunction(
+                  () => document.querySelectorAll('#board .tile').length >= 2,
+                  null,
+                  { timeout: 15000 }
+                );
                 if (await page.locator('#board .cell').count() !== 16) {
                   throw new Error(test.name + ': tabuleiro não contém 16 células.');
                 }
@@ -85,6 +89,51 @@ jobs:
                   throw new Error(test.name + ': ' + errors.join(' | '));
                 }
                 console.log(test.name + ': inicialização e controles sem erros.');
+                await page.close();
+              }
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Verify all four skull alert previews and SVG assets
+        run: |
+          node <<'NODE'
+          const path = require('node:path');
+          const { chromium } = require('playwright');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const scenarios = [
+              { type: 'group', asset: 'skull-group' },
+              { type: 'top10', asset: 'skull-top10' },
+              { type: 'top3', asset: 'skull-top3' },
+              { type: 'top1', asset: 'skull-top3' }
+            ];
+            try {
+              for (const scenario of scenarios) {
+                const page = await browser.newPage({
+                  viewport: { width: 390, height: 844 },
+                  reducedMotion: scenario.type === 'top1' ? 'reduce' : 'no-preference'
+                });
+                const errors = [];
+                page.on('pageerror', error => errors.push(error.message));
+                await page.goto('file://' + path.resolve('index.html') + '?skullPreview=' + scenario.type, {
+                  waitUntil: 'domcontentloaded'
+                });
+                await page.locator('#fullscreenPrompt.open').waitFor({ timeout: 10000 });
+                await page.locator('#skipFullscreen').click({ force: true });
+                const visibleSkull = page.locator('.rivalry-' + scenario.type + '.is-visible .' + scenario.asset);
+                await visibleSkull.waitFor({ timeout: 15000 });
+                await visibleSkull.evaluate(img => img.decode());
+                const imageReady = await visibleSkull.evaluate(img => img.naturalWidth > 0);
+                if (!imageReady) throw new Error(scenario.type + ': SVG não carregou.');
+                if (errors.length) throw new Error(scenario.type + ': ' + errors.join(' | '));
+                console.log(scenario.type + ': alerta e SVG carregados.');
                 await page.close();
               }
             } finally {
