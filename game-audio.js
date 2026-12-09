@@ -23,15 +23,16 @@
     g.gain.exponentialRampToValueAtTime(0.0001, when + duration);
     o.connect(g); g.connect(bus); o.start(when); o.stop(when + duration + 0.025);
   }
-  function noise(duration, gain, when, cutoff) {
-    if (!ctx || !sfxBus) return;
+  function noise(duration, gain, when, cutoff, bus) {
+    const targetBus = bus || sfxBus;
+    if (!ctx || !targetBus) return;
     const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
     const src = track(ctx.createBufferSource()), g = track(ctx.createGain()), f = ctx.createBiquadFilter();
     src.buffer = buffer; f.type = "highpass"; f.frequency.value = cutoff || 1200;
     g.gain.setValueAtTime(gain, when); g.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-    src.connect(f); f.connect(g); g.connect(sfxBus); src.start(when); src.stop(when + duration);
+    src.connect(f); f.connect(g); g.connect(targetBus); src.start(when); src.stop(when + duration);
   }
   function setBusLevels() {
     if (!ctx) return;
@@ -98,7 +99,7 @@
         kg.gain.setValueAtTime(0.2, nextStepAt); kg.gain.exponentialRampToValueAtTime(0.0001, nextStepAt + 0.15);
         kick.connect(kg); kg.connect(musicBus); kick.start(nextStepAt); kick.stop(nextStepAt + 0.16);
       }
-      if (intensity >= 1 && s % 2 === 0) noise(0.035, 0.022, nextStepAt, 6500);
+      if (intensity >= 1 && s % 2 === 0) noise(0.035, 0.022, nextStepAt, 6500, musicBus);
       if (intensity >= 2 && s % 2 === 0) {
         const n = scale[(s / 2 + Math.floor(step / 16)) % scale.length];
         osc(root * Math.pow(2, n / 12) * 2, 0.11, "sine", 0.035, nextStepAt, musicBus);
@@ -106,7 +107,7 @@
       if (intensity >= 3 && (s === 0 || s === 6 || s === 10 || s === 14)) {
         osc(root * 2, 0.32, "sawtooth", 0.025, nextStepAt, musicBus, s === 10 ? 7 : 0);
       }
-      if (combo >= 3 && beat) noise(0.055, 0.035 + Math.min(0.035, combo * 0.002), nextStepAt, 1800);
+      if (combo >= 3 && beat) noise(0.055, 0.035 + Math.min(0.035, combo * 0.002), nextStepAt, 1800, musicBus);
       if (combo >= 5 && s === 14) osc(root * 4, 0.2, "triangle", 0.055, nextStepAt, musicBus);
       if (combo >= 7 && s === 0) osc(root * 3, 0.38, "sine", 0.065, nextStepAt, musicBus);
       nextStepAt += STEP; step++;
@@ -144,7 +145,9 @@
   function onVisibility() {
     if (!ctx || !prefs.enabled) return;
     if (document.hidden) { if (active) stopMusic(); }
-    else if (ctx.state === "running") startMusic();
+    else if (ctx.state !== "closed") {
+      ctx.resume().then(() => { if (prefs.enabled && !document.hidden) startMusic(); }).catch(() => {});
+    }
   }
   async function toggle() { if (prefs.enabled) { await disable(); return false; } return enable(); }
   function destroy() {
