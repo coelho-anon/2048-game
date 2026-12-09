@@ -69,9 +69,9 @@ O combo deve aumentar a energia sem reiniciar a música, alterar o BPM abruptame
 
 ## Próximas etapas
 
-- [ ] Implementar o motor em `game-audio.js` a partir do protótipo de Web Audio.
-- [ ] Separar barramentos e controles de volume.
-- [ ] Corrigir sincronização, suspensão e transições.
-- [ ] Conectar eventos do jogo por uma camada fina, sem reescrever a lógica do tabuleiro.
+- [x] Implementar o motor em `game-audio.js` a partir do protótipo de Web Audio.
+- [x] Separar barramentos e controles de volume.
+- [x] Corrigir sincronização, suspensão e transições.
+- [x] Conectar eventos do jogo por uma camada fina, sem reescrever a lógica do tabuleiro.
 - [ ] Criar testes automatizados de API e inicialização sem áudio automático.
 - [ ] Validar manualmente a mixagem em desktop e celular.
