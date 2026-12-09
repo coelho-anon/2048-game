@@ -71,6 +71,7 @@
       <nav class="toolbar">
         <button class="tool" id="prints">▧ PRINTS</button
         ><button class="tool" id="ranking">🏆 RANKING</button
+        ><button class="tool" id="audioToggle" aria-pressed="false">♫ SOM OFF</button
         ><button class="tool primary" id="new">NEW GAME ↗</button>
       </nav>
       <div class="camera-rig" id="cameraRig">
@@ -104,6 +105,7 @@
         <div class="over-kicker">DISPLAY CONFIGURATION</div>
         <h2 id="fullscreenTitle">TELA CHEIA?</h2>
         <p>Ative a imersão máxima para jogar sem distrações.</p>
+        <button class="tool" id="enableAudio" type="button" aria-pressed="false">♫ ATIVAR ÁUDIO</button>
         <button class="tool primary" id="enableFullscreen" type="button">⛶ ATIVAR TELA CHEIA</button>
         <button class="tool" id="skipFullscreen" type="button">CONTINUAR EM JANELA</button>
         <div class="fullscreen-status" id="fullscreenStatus" aria-live="polite"></div>
@@ -213,6 +215,7 @@
         ><button class="tool primary" id="confirmAccept" type="button">CONFIRMAR</button>
       </div>
     </div>
+    <script src="game-audio.js" defer></script>
     <script src="nickname-filter.js" defer></script>
     <script src="game.js" defer></script>
   </body>
