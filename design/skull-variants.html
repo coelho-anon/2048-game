@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SKULL LAB — duas novas caveiras ASCII</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#03070d;color:#e6ffff;font-family:ui-monospace,Consolas,monospace}
+header{padding:22px clamp(16px,4vw,42px) 16px;background:linear-gradient(110deg,#071722,#0b0918);border-bottom:1px solid #174052}
+h1{margin:0 0 8px;font-size:clamp(18px,3vw,27px);letter-spacing:.14em;color:#c4fff9}header p{margin:0;max-width:900px;color:#8baab7;line-height:1.55;font-size:12px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1500px;margin:auto;padding:14px}
+.card{min-width:0;overflow:hidden;border:1px solid #1b4654;border-radius:12px;background:#080e19;box-shadow:0 12px 40px #0009}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;background:#0a1722;border-bottom:1px solid #1b4654}.meta strong{letter-spacing:.13em;color:#7df8eb}.meta span{font-size:10px;color:#7894a3;text-align:right}
+.stage{height:min(72vh,760px);min-height:440px;position:relative;background:radial-gradient(ellipse at 50% 45%,#071923,#02050a 75%);overflow:hidden}
+canvas{display:block;width:100%;height:100%}.stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0004 0,#0004 1px,transparent 1px,transparent 3px)}
+.note{padding:10px 14px;color:#7894a3;font-size:11px;line-height:1.5;border-top:1px solid #17313d}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:10px}.stage{height:67vh;min-height:420px}.meta{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.stage:after{opacity:.35}}
+</style>
+</head>
+<body>
+<header><h1>SKULL LAB / TWO NEW IDENTITIES</h1><p>Duas novas leituras da caveira que você enviou. As duas preservam o render ASCII procedural em Canvas 84×54, osso ciano→branco, borda ciano/magenta, circuitos, rachaduras, respiração e gargalhada sincronizada. Sem áudio e sem tocar no jogo principal.</p></header>
+<main>
+<section class="card"><div class="meta"><strong>01 / WAR SIGNAL</strong><span>MAIS LARGA · CICATRIZ DE TRANSMISSÃO</span></div><div class="stage"><canvas id="war" aria-label="Caveira ASCII War Signal animada"></canvas></div><div class="note">Silhueta mais larga, mandíbula reforçada e uma cicatriz elétrica assimétrica. Expressão agressiva e pulsos de glitch mais marcados.</div></section>
+<section class="card"><div class="meta"><strong>02 / VOID WARDEN</strong><span>CRÂNIO ALONGADO · RUNAS ORBITAIS</span></div><div class="stage"><canvas id="warden" aria-label="Caveira ASCII Void Warden animada"></canvas></div><div class="note">Crânio alto e estreito, órbitas profundas, mandíbula alongada e marcas orbitais. Brilho frio com desvio violeta.</div></section>
+</main>
+<script>
+(()=>{"use strict";
+const C=84,R=54,N=C*R, ramp=" .:-=+*#%@", glyph="ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾅﾆﾇﾈﾊﾋﾌﾍﾎﾏﾐﾑﾒﾔﾕﾖﾗﾘﾙﾚﾛﾜ0123456789:=*+-<>", ha=["HA","HA!","HAHA","ﾊﾊﾊ","HA?!","KEKE"], reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)}, hash=(x,y)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295};
+function mount(canvas,kind){
+ const ctx=canvas.getContext("2d",{alpha:true}), war=kind==="war";
+ let W=1,H=1,dpr=1,cw=4,ch=8,gx=0,gy=0,clock=0,last=0,raf=0,running=false,avg=0,slow=0,lite=false;
+ const chars=new Array(N).fill(" "),colors=new Array(N).fill("#000"),particles=[],words=[],rain=[];
+ const bone=["#002838","#005a78","#00a7bb","#00e6e0","#bffffb","#efffff"],rim=["#00fff0","#08d9ed","#25a8d5","#7c79d9","#ff2bd6"],green=["#005b25","#00a34a","#00ff65"];
+ const palette=(v)=>v===1?bone[Math.min(5,Math.floor(v*5))]:rim[0];
+ function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);cw=Math.min(W*.97/C,H*.97/(R*2));ch=cw*2;gx=(W-C*cw)/2;gy=(H-R*ch)/2;rain.length=0;const step=Math.max(12,Math.round(cw*2.4));for(let x=0;x<W;x+=step)rain.push({x,y:Math.random()*H,v:25+Math.random()*60,n:5+(Math.random()*12|0)});}
+ function burst(x,y){for(let i=0;i<12&&particles.length<120;i++){const a=-1.57+(Math.random()-.5)*3.2,s=ch*(3+Math.random()*8);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.7+Math.random()*.6,l:1,c:rim[Math.random()*rim.length|0]});}}
+ function laughWord(x,y){if(words.length>=8)words.shift();words.push({x:x+(Math.random()-.5)*ch*7,y,vx:(Math.random()-.5)*ch*4,vy:-ch*(2+Math.random()*2),t:ha[Math.random()*ha.length|0],life:1,c:Math.random()<.5?rim[0]:rim[4]});}
+ function render(dt){
+  const T=clock%5,L=smooth(.5,1.05,T)*(1-smooth(4,4.7,T)),phase=Math.PI*2*4.2*(T-.5),jaw=reduced?0:L*(1.2+5.8*Math.pow(.5-.5*Math.cos(phase),.75)),breath=.8*smooth(.05,.5,T)*(1-L),squint=L*(.35+.4*Math.pow(.5-.5*Math.cos(phase),.75)),pulse=.5+.5*Math.sin(clock*9);
+  const cx=W/2,cy=gy+27*ch,shake=reduced?0:L*Math.sin(clock*61)*.22,openY=jaw,glitch=!reduced&&Math.sin(clock*17.3)>0.992;
+  ctx.clearRect(0,0,W,H);
+  if(!lite){ctx.font=Math.max(10,Math.round(cw*2.4))+"px monospace";for(const col of rain){col.y+=col.v*dt;if(col.y>H+col.n*ch)col.y=-Math.random()*H*.2;for(let k=0;k<col.n;k++){ctx.globalAlpha=(1-k/col.n)*.23;ctx.fillStyle=k===0?"#caffd6":"#00a64b";ctx.fillText(glyph[(hash(col.x|0,(col.y/ch|0)-k+Math.floor(clock*9))*glyph.length)|0],col.x,col.y-k*ch);}}ctx.globalAlpha=1;}
+  for(let j=0;j<R;j++)for(let i=0;i<C;i++){
+   const id=j*C+i,x=(i+.5-C/2)*.5-shake,y=j+.5-25+breath*.4,ax=Math.abs(x);
+   const headW=war?18.2:16.1,headH=war?14.5:16.8,cr=x*x/(headW*headW)+(y+7)*(y+7)/(headH*headH);
+   const brow=y>=1&&y<=13&&ax<(war?14.3:12.7)-(y-1)*.45;
+   const jawY=12.5+openY, jawInside=y>=jawY&&x*x/(war?118:92)+((y-jawY-1)/(war?8.2:9.4))**2<=1;
+   let type=(cr<=1||brow||jawInside)?1:0;
+   const eyeX=war?7.9:7.0, eyeY=war?.5:-1, eyeR=war?5.1:4.8;
+   const eye=((ax-eyeX)/eyeR)**2+((y-eyeY)/(4.5*(1-.32*squint)))**2;
+   if(type&&eye<=1)type=2;
+   if(type&&y>=3&&y<=8&&ax<=(y-2)*.62)type=3;
+   if(type&&((y>=9.2&&y<=12.5&&ax<8)||(jawInside&&y<=jawY+3.4&&ax<7.6)))type=4;
+   if(!type&&cr<1.16&&((war&&x>0&&y>-2&&y<5&&Math.abs(x-(12.5-Math.abs(y)*.5))<.55)||(!war&&ax>10&&y>-5&&y<0&&Math.abs(ax-(13+Math.sin(y*1.4)*1.2))<.55)))type=5;
+   if(type===0){chars[id]=" ";colors[id]="";continue;}
+   const edge=type===1&&(cr>.82||!brow&&Math.abs(ax-(war?17:15.5))<1.5);
+   if(edge){chars[id]="#@%"[hash(i,j)*3|0];colors[id]=rim[(i/C*4)|0];continue;}
+   if(type===2){const eyeGlow=Math.sin(clock*7+(i%3))>.15;chars[id]=eyeGlow?"@":"0";colors[id]=eyeGlow?"#fff2ff":rim[4];continue;}
+   if(type===3){chars[id]="=";colors[id]=green[2];continue;}
+   if(type===4){chars[id]=(i%4===0)?"|":ramp[6];colors[id]="#dfffff";continue;}
+   if(type===5){chars[id]=war?"/":"+";colors[id]=rim[4];continue;}
+   const light=clamp(.2+.7*(1-ax/(war?19:17))+.18*Math.sin(clock*2+y*.4),0,1);
+   chars[id]=ramp[1+(light*8|0)];colors[id]=bone[Math.min(5,light*5|0)];
+   if(y<-9&&Math.abs(x-(3+(y+21)*.22+Math.sin(y*1.1)))<.45){chars[id]="/";colors[id]=rim[4];}
+   if(y<-4&&y>-10&&ax>4&&ax<13&&Math.abs((ax-5)-Math.sin(y*1.4)*1.5)<.45){chars[id]="+";colors[id]=green[1];}
+   if(war&&y>-2&&y<5&&x>0&&Math.abs(x-(12.5-Math.abs(y)*.5))<.6){chars[id]="#";colors[id]=rim[0];}
+   if(!war&&y<-4&&y<0&&ax>10&&Math.abs(ax-(13+Math.sin(y*1.4)*1.2))<.6){chars[id]="*";colors[id]=rim[4];}
+  }
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=Math.max(7,Math.round(ch*.92))+"px ui-monospace,Consolas,monospace";
+  for(let id=0;id<N;id++)if(chars[id]!==" "){const j=id/C|0,i=id% C;ctx.fillStyle=colors[id];ctx.fillText(chars[id],gx+(i+.5)*cw+(glitch?(Math.random()-.5)*cw*2:0),gy+(j+.5)*ch);}
+  if(glitch){ctx.globalAlpha=.35;ctx.fillStyle="#ff2bd6";ctx.fillRect(0,gy+Math.random()*R*ch,W,2+Math.random()*5);ctx.globalAlpha=1;}
+  if(L>.35&&Math.sin(phase)>0.97){burst(cx,cy);if(Math.random()<.45)laughWord(cx,cy);}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0){particles.splice(i,1);continue;}ctx.globalAlpha=p.life;ctx.fillStyle=p.c;ctx.fillText("✦",p.x,p.y);}
+  for(let i=words.length-1;i>=0;i--){const w=words[i];w.life-=dt;w.x+=w.vx*dt;w.y+=w.vy*dt;if(w.life<=0){words.splice(i,1);continue;}ctx.globalAlpha=w.life;ctx.font="bold "+Math.round(ch*1.6)+"px monospace";ctx.fillStyle=w.c;ctx.shadowColor=w.c;ctx.shadowBlur=12;ctx.fillText(w.t,w.x,w.y);ctx.shadowBlur=0;}
+  ctx.globalAlpha=1;
+ }
+ function frame(now){if(!running)return;raf=requestAnimationFrame(frame);if(now-last<1000/30-2)return;const dt=Math.min(.08,(now-last)/1000||0);last=now;clock+=dt;const t=performance.now();render(dt);avg=avg*.9+(performance.now()-t)*.1;if(!lite&&avg>18&&++slow>25){lite=true;rain.length=0;canvas.style.filter="none";}}
+ function start(){if(running)return;running=true;last=performance.now();raf=requestAnimationFrame(frame);}
+ function stop(){running=false;cancelAnimationFrame(raf);}
+ const ro=new ResizeObserver(resize);ro.observe(canvas.parentElement);resize();
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if(!reduced)start();});
+ if(!reduced)start();else render(0);
+ return {start,stop,destroy(){stop();ro.disconnect();}};
+}
+const instances=[mount(document.getElementById("war"),"war"),mount(document.getElementById("warden"),"warden")];
+addEventListener("pagehide",()=>instances.forEach(x=>x.destroy()),{once:true});
+})();
+</script>
+</body></html>
