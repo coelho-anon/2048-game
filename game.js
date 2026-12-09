@@ -2415,6 +2415,12 @@
     });
     const audioToggle = document.getElementById("audioToggle");
     audioToggle?.addEventListener("click", async () => { await AudioEngine.toggle(); paintAudioButton(); });
+    const volumeControls = { master: document.getElementById("volumeMaster"), music: document.getElementById("volumeMusic"), sfx: document.getElementById("volumeSfx") };
+    Object.entries(volumeControls).forEach(([key, input]) => {
+      if (!input) return;
+      input.value = Math.round(AudioEngine.volumes[key] * 100);
+      input.addEventListener("input", () => AudioEngine.setVolume({ [key]: Number(input.value) / 100 }));
+    });
     paintAudioButton();
   }
   document.getElementById("skipFullscreen").addEventListener("click", beginGameAfterDisplayChoice);
