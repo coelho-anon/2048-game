@@ -1652,6 +1652,7 @@
       continueOverlay.classList.remove("open");
       render();
       updateUI(true);
+      if (AudioEngine) AudioEngine.startMusic();
       statusEl.textContent = "ÚLTIMA JOGADA DESFEITA · CONTINUE!";
     } catch (error) {
       console.error("Rewarded ad failed:", error);
