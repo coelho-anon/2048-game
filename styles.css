@@ -4690,3 +4690,16 @@ body.display-choice-blackout:after {
   display: none !important;
   animation: none !important;
 }
+
+
+/* Áudio: controles discretos, sem interferir na área de jogo. */
+#audioToggle[aria-pressed="true"], #enableAudio[aria-pressed="true"] { border-color:#52e9d1; color:#75ffe5; box-shadow:0 0 12px #22e6d533; }
+#audioToggle { white-space:nowrap; }
+@media (max-width:430px) { .toolbar { gap:5px; } .toolbar .tool { padding:9px 8px; font-size:9px; } }
+
+.audio-settings { position:relative; flex:0 0 auto; z-index:30; }
+.audio-settings summary { list-style:none; cursor:pointer; border:1px solid var(--line); border-radius:8px; padding:10px 11px; color:#8cefe4; background:#111a29; font:500 10px "DM Mono"; }
+.audio-settings summary::-webkit-details-marker { display:none; }
+.audio-mix-panel { position:absolute; top:calc(100% + 7px); right:0; width:190px; padding:12px; display:grid; gap:10px; border:1px solid #42dcf788; border-radius:9px; background:#0b1220f5; box-shadow:0 12px 35px #000b; }
+.audio-mix-panel label { display:grid; gap:5px; color:#b9d4e2; font:9px "DM Mono"; }
+.audio-mix-panel input { width:100%; accent-color:#52e9d1; }

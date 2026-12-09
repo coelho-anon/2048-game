@@ -1,6 +1,15 @@
 (function () {
   "use strict";
   // Configuração do tabuleiro, elementos da interface e estado global.
+  const AudioEngine = window.GameAudio || null;
+  function audioSfx(name, options) { if (AudioEngine) AudioEngine.sfx(name, options); }
+  function syncAudioIntensity() {
+    if (!AudioEngine || !grid) return;
+    let maxTile = 2;
+    for (const row of grid) for (const value of row) if (value > maxTile) maxTile = value;
+    AudioEngine.setIntensity(maxTile >= 512 ? 3 : maxTile >= 128 ? 2 : maxTile >= 32 ? 1 : 0);
+    AudioEngine.setCombo(combo || 0);
+  }
   const N = 4,
     boardEl = document.getElementById("board"),
     stage = document.getElementById("stage"),
@@ -335,6 +344,7 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     scoreAnimFrame = 0;
     combo = 0;
+    if (AudioEngine) { AudioEngine.setCombo(0); AudioEngine.startMusic(); }
     if (comboCoolingTimer) clearTimeout(comboCoolingTimer);
     comboCoolingTimer = 0;
     comboGraceUsed = false;
@@ -1196,6 +1206,13 @@
     if (hadMerge) { combo += 1; comboGraceUsed = false; }
     else if (moved && combo >= 3 && !comboGraceUsed) { comboGraceUsed = true; }
     else { combo = 0; comboGraceUsed = false; }
+    audioSfx("move");
+    if (hadMerge) {
+      events.forEach((event) => audioSfx("merge", { level: event.value }));
+      if (combo >= 3) audioSfx("combo", { count: combo });
+      if (events.some((event) => event.value >= 256)) audioSfx("big", { level: Math.max(...events.map(event => event.value)) });
+      if (events.some((event) => event.value >= 2048)) audioSfx("win");
+    }
     // Agrupa leituras geométricas: vários merges no mesmo turno não
     // devem provocar leituras repetidas de layout no caminho crítico do toque.
     const mergeLayout = events.length ? {
@@ -1212,10 +1229,12 @@
       feedScore(dp.x, dp.y, mergeLayout);
     });
     addTile();
+    audioSfx("spawn");
     render(merged, previousMatchCells);
     animateTileMoves(tileMoves, dir);
     animatePathAndImpact(tileMoves, dir);
     updateUI();
+    syncAudioIntensity();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
       : "MOVIMENTO REGISTRADO";
@@ -1515,6 +1534,7 @@
   }
   function startGameOver() {
     if (overlay.classList.contains("open") || continueOverlay.classList.contains("open")) return;
+    audioSfx("lose");
     scoreSubmitted = false;
     playerRankPosition = null;
     document.getElementById("rankSubmitStatus").textContent = "";
@@ -1632,6 +1652,7 @@
       continueOverlay.classList.remove("open");
       render();
       updateUI(true);
+      if (AudioEngine) AudioEngine.startMusic();
       statusEl.textContent = "ÚLTIMA JOGADA DESFEITA · CONTINUE!";
     } catch (error) {
       console.error("Rewarded ad failed:", error);
@@ -2150,6 +2171,7 @@
     }
   });
   document.getElementById("ranking").addEventListener("click", () => {
+    audioSfx("click");
     loadRanking();
     rankingOverlay.classList.add("open");
     spawnRankingEmbers();
@@ -2162,6 +2184,7 @@
     .addEventListener("click", () => downloadPrint());
   document.getElementById("sharePrint").addEventListener("click", sharePrint);
   document.getElementById("prints").addEventListener("click", () => {
+    audioSfx("click");
     overlay.classList.remove("open");
     renderGallery();
     galleryOverlay.classList.add("open");
@@ -2377,6 +2400,29 @@
         document.body.classList.remove("display-choice-blackout");
       }, 420);
     }, 680);
+  }
+  const enableAudioButton = document.getElementById("enableAudio");
+  if (enableAudioButton && AudioEngine) {
+    const paintAudioButton = () => {
+      enableAudioButton.setAttribute("aria-pressed", String(AudioEngine.enabled));
+      enableAudioButton.textContent = AudioEngine.enabled ? "♫ ÁUDIO ATIVO" : "♫ ATIVAR ÁUDIO";
+      const toggle = document.getElementById("audioToggle");
+      if (toggle) { toggle.setAttribute("aria-pressed", String(AudioEngine.enabled)); toggle.textContent = AudioEngine.enabled ? "♫ SOM ON" : "♫ SOM OFF"; }
+    };
+    enableAudioButton.addEventListener("click", async () => {
+      const ok = AudioEngine.enabled ? (await AudioEngine.disable(), false) : await AudioEngine.enable();
+      paintAudioButton();
+      document.getElementById("fullscreenStatus").textContent = ok || !AudioEngine.enabled ? "" : "ÁUDIO INDISPONÍVEL NESTE NAVEGADOR.";
+    });
+    const audioToggle = document.getElementById("audioToggle");
+    audioToggle?.addEventListener("click", async () => { await AudioEngine.toggle(); paintAudioButton(); });
+    const volumeControls = { master: document.getElementById("volumeMaster"), music: document.getElementById("volumeMusic"), sfx: document.getElementById("volumeSfx") };
+    Object.entries(volumeControls).forEach(([key, input]) => {
+      if (!input) return;
+      input.value = Math.round(AudioEngine.volumes[key] * 100);
+      input.addEventListener("input", () => AudioEngine.setVolume({ [key]: Number(input.value) / 100 }));
+    });
+    paintAudioButton();
   }
   document.getElementById("skipFullscreen").addEventListener("click", beginGameAfterDisplayChoice);
   document.getElementById("enableFullscreen").addEventListener("click", async () => {
