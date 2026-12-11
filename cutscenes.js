@@ -17,59 +17,6 @@
     canvas.width=Math.round(innerWidth*dpr); canvas.height=Math.round(innerHeight*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
-  function skull(t){
-    const w=innerWidth,h=innerHeight,cx=w/2,cy=h*.45;
-    const scale=Math.min(w/740,h/470,1.15);
-    ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale);
-    const flicker=.82+Math.sin(t*19)*.08+Math.sin(t*43)*.035;
-    ctx.font='bold 12px "DM Mono",monospace'; ctx.textAlign="center"; ctx.textBaseline="middle";
-    const lines=[
-      "                 .-=+*##########*+=-.",
-      "             .-+######################+-.",
-      "           .=############################=.",
-      "         .+################################+.",
-      "        =##########*+=-.    .-=+*##########=",
-      "       +#########=                  =#########+",
-      "      *#########    .-=========-.    #########*",
-      "      #########   /  .--.  .--.  \\   #########",
-      "      #########  |  /@@\\  /@@\\  |  #########",
-      "      *########  |  \\__/  \\__/  |  ########*",
-      "       +########  \\     __     /  ########+",
-      "        =######### '-.  \\__/  .-' #########=",
-      "         .+##########*-.____.-*##########+.",
-      "           =############################=",
-      "            +##########  ##########+",
-      "             *#########  #########*",
-      "              =########  ########=",
-      "               +#######  #######+",
-      "                *######  ######*",
-      "                 =#####  #####=",
-      "                  +####  ####+",
-      "                   *###  ###*",
-      "                    =##  ##=",
-      "                     +#  #+"
-    ];
-    const jaw=Math.sin(t*17)>0?1:0;
-    ctx.shadowColor="#37f6ff"; ctx.shadowBlur=16*flicker; ctx.fillStyle="#8afaff";
-    lines.forEach((line,i)=>{
-      let y=(i-11.5)*17;
-      if(jaw && i>=16)y+=Math.min(7,(i-15)*1.6);
-      const jitter=(i%4===0?Math.sin(t*31+i)*1.6:0);
-      ctx.globalAlpha=.72+Math.sin(t*7+i*.8)*.18;
-      ctx.fillText(line,cx*0+jitter,y);
-    });
-    ctx.shadowColor="#ff39d8";ctx.shadowBlur=18;
-    ctx.fillStyle="#ff8bea";ctx.globalAlpha=.95;
-    ctx.fillText("<<  HA  HA  HA  HA  >>",0,245+Math.sin(t*14)*3);
-    ctx.restore();
-    // Short digital rain, limited to 22 columns.
-    ctx.save(); ctx.font='12px "DM Mono",monospace'; ctx.fillStyle="#28eaff";
-    for(let i=0;i<22;i++){
-      const x=(i*83+Math.sin(i*7)*19)%w, y=((t*95+i*67)%(h+120))-60;
-      ctx.globalAlpha=.12+(i%4)*.035; ctx.fillText("01アイ<>#",x,y);
-    }
-    ctx.restore();
-  }
   function jacob(t){
     const w=innerWidth,h=innerHeight,cx=w/2,base=h*.78;
     const scale=Math.min(w/850,h/560,1.1);
