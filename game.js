@@ -76,6 +76,37 @@
   let profanityToastTimer = 0;
   let lastProfanityToastAt = 0;
   let gameStarted = false;
+  let cutsceneShown = new Set();
+  let cutsceneQueue = [];
+  let cutsceneActive = false;
+  let pendingGameOver = false;
+  function queueMilestoneCutscenes(events) {
+    const milestones = [{ value: 64, key: "64", scene: "skull" }, { value: 128, key: "128", scene: "jacob" }];
+    milestones.forEach((milestone) => {
+      if (cutsceneShown.has(milestone.key) || !events.some((event) => event.value === milestone.value)) return;
+      cutsceneShown.add(milestone.key);
+      cutsceneQueue.push(milestone.scene);
+    });
+    if (cutsceneQueue.length && !cutsceneActive) {
+      cutsceneActive = true;
+      window.setTimeout(playNextMilestoneCutscene, 390);
+    }
+  }
+  function playNextMilestoneCutscene() {
+    const scene = cutsceneQueue.shift();
+    if (!scene || !window.ImpactCutscenes) {
+      cutsceneActive = false;
+      if (pendingGameOver) { pendingGameOver = false; startGameOver(); }
+      return;
+    }
+    window.ImpactCutscenes.play(scene, () => {
+      if (cutsceneQueue.length) playNextMilestoneCutscene();
+      else {
+        cutsceneActive = false;
+        if (pendingGameOver) { pendingGameOver = false; startGameOver(); }
+      }
+    });
+  }
   function ensureRivalryOverlay() {
     if (rivalryOverlay) return rivalryOverlay;
     rivalryOverlay = document.createElement("div");
@@ -325,6 +356,11 @@
     score = 0;
     displayedScore = 0;
     rivalryFired.clear();
+    cutsceneShown.clear();
+    cutsceneQueue = [];
+    cutsceneActive = false;
+    pendingGameOver = false;
+    window.ImpactCutscenes?.stop();
     rivalryLastScore = 0;
     if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
     if (hackerRainTimer) clearTimeout(hackerRainTimer);
@@ -1091,7 +1127,7 @@
   }
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
-    if (!gameStarted || busy || overlay.classList.contains("open")) return;
+    if (!gameStarted || busy || cutsceneActive || overlay.classList.contains("open")) return;
     const next = empty(),
       merged = [],
       events = [],
@@ -1220,6 +1256,7 @@
       ? "FUSÃO DETECTADA"
       : "MOVIMENTO REGISTRADO";
     if (hadMerge) {
+      queueMilestoneCutscenes(events);
       stage.classList.remove("merge-flash");
       requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(combo >= 3 || events.length > 1 || events.some((e) => e.value >= 64), true);
@@ -1231,7 +1268,10 @@
       shake(false, false);
     }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
-    if (!canMove()) setTimeout(startGameOver, 350);
+    if (!canMove()) {
+      if (cutsceneActive || cutsceneQueue.length) pendingGameOver = true;
+      else setTimeout(startGameOver, 350);
+    }
   }
   // Captura e armazenamento local do resultado da partida.
   function makeRunPrint() {
