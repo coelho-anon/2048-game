@@ -109,6 +109,7 @@
     ctx.clearRect(0,0,innerWidth,innerHeight);
     const fadeIn=ease(progress/.12),fadeOut=1-ease((progress-.78)/.22);
     overlay.style.setProperty("--scene-opacity",String(fadeIn*fadeOut));
+    overlay.style.opacity=String(fadeIn*fadeOut);
     if(scene==="skull")skull(t);else jacob(t);
     if(progress>=1){finishScene();return;}
     raf=requestAnimationFrame(draw);
