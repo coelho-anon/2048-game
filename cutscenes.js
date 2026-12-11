@@ -4,7 +4,9 @@
   const overlay = document.getElementById("impactCutscene");
   const canvas = document.getElementById("impactCutsceneCanvas");
   const ctx = canvas.getContext("2d", { alpha: true });
+  const skullRoot = document.getElementById("impactCutsceneSkull");
   const title = document.getElementById("impactCutsceneTitle");
+  let skullInstance = null;
   const subtitle = document.getElementById("impactCutsceneSubtitle");
   let raf = 0, started = 0, finish = null, active = false, scene = "skull";
   const duration = 5100;
@@ -110,12 +112,14 @@
     const fadeIn=ease(progress/.12),fadeOut=1-ease((progress-.78)/.22);
     overlay.style.setProperty("--scene-opacity",String(fadeIn*fadeOut));
     overlay.style.opacity=String(fadeIn*fadeOut);
-    if(scene==="skull")skull(t);else jacob(t);
+    if(scene==="jacob")jacob(t);
     if(progress>=1){finishScene();return;}
     raf=requestAnimationFrame(draw);
   }
   function finishScene(){
     if(!active)return;active=false;cancelAnimationFrame(raf);
+    if(skullInstance){skullInstance.destroy();skullInstance=null;}
+    skullRoot.replaceChildren();
     overlay.classList.remove("is-active");overlay.setAttribute("aria-hidden","true");
     const done=finish;finish=null;
     window.setTimeout(()=>{overlay.hidden=true;if(done)done();},430);
@@ -126,8 +130,17 @@
     title.textContent=kind==="skull"?"A AMEAÇA RI":"A VISÃO SE REVELA";
     subtitle.textContent=kind==="skull"?"64 · IMPACT CRITICAL":"128 · ESCADA DE JACÓ";
     overlay.hidden=false;overlay.setAttribute("aria-hidden","false");
+    overlay.style.opacity="";
     overlay.classList.remove("is-active");void overlay.offsetWidth;overlay.classList.add("is-active");
-    resize();raf=requestAnimationFrame(draw);return true;
+    resize();
+    if(kind==="skull"){
+      canvas.style.display="none";skullRoot.style.display="block";
+      skullInstance=window.SkullLaugh.mount(skullRoot,{duration:5000,loop:false,glow:true,rain:true,fps:30,onComplete:finishScene});
+    }else{
+      canvas.style.display="block";skullRoot.style.display="none";
+      raf=requestAnimationFrame(draw);
+    }
+    return true;
   }
   window.addEventListener("resize",()=>{if(active)resize();},{passive:true});
   window.ImpactCutscenes={play,stop(){if(active)finishScene();}};
