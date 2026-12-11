@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const overlay = document.getElementById("impactCutscene");
+  const canvas = document.getElementById("impactCutsceneCanvas");
   const skullRoot = document.getElementById("impactCutsceneSkull");
   const jacobFrame = document.getElementById("impactCutsceneJacob");
   const title = document.getElementById("impactCutsceneTitle");
@@ -25,6 +26,7 @@
     scene=kind;finish=onComplete||null;active=true;
     title.textContent=kind==="skull"?"A AMEAÇA RI":"A VISÃO SE REVELA";
     subtitle.textContent=kind==="skull"?"64 · IMPACT CRITICAL":"128 · ESCADA DE JACÓ";
+    canvas.style.display="none";
     overlay.hidden=false;overlay.setAttribute("aria-hidden","false");
     overlay.style.opacity="";
     overlay.classList.remove("is-active");void overlay.offsetWidth;overlay.classList.add("is-active");
