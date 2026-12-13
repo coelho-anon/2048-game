@@ -243,13 +243,10 @@
   function playBlockedMoveGlitch(direction) {
     boardEl.classList.remove("blocked-move-glitch", "blocked-left", "blocked-right", "blocked-up", "blocked-down");
     boardEl.dataset.blockedDirection = direction;
-    void boardEl.offsetWidth;
-    boardEl.classList.add("blocked-move-glitch", "blocked-" + direction);
+    restartCssAnimation(boardEl, "blocked-move-glitch", "blocked-" + direction);
     const cameraRig = document.getElementById("cameraRig");
     if (cameraRig) {
-      cameraRig.classList.remove("blocked-screen-shake");
-      void cameraRig.offsetWidth;
-      cameraRig.classList.add("blocked-screen-shake");
+      restartCssAnimation(cameraRig, "blocked-screen-shake");
       window.setTimeout(() => cameraRig.classList.remove("blocked-screen-shake"), 240);
     }
     if (blockedMoveTimer) clearTimeout(blockedMoveTimer);
@@ -283,9 +280,7 @@
   }
   function playStartGlitch() {
     if (startGlitchTimer) clearTimeout(startGlitchTimer);
-    document.body.classList.remove("start-glitch");
-    void document.body.offsetWidth;
-    document.body.classList.add("start-glitch");
+    restartCssAnimation(document.body, "start-glitch");
     startGlitchTimer = window.setTimeout(() => {
       document.body.classList.remove("start-glitch");
       startGlitchTimer = 0;
@@ -293,6 +288,20 @@
   }
   let continueUsed = false;
   let comboGraceUsed = false;
+  // ---- Cutscenes: cada uma toca só 1x por run (zera em init) ----
+  // Para trocar o gatilho ou a duração, edite só esta tabela.
+  const CUTSCENES = {
+    64: { src: "cutscenes/caveira-64.html", ms: 5200 },
+    128: { src: "cutscenes/escada-de-jacob-128.html", ms: 19500 },
+    256: { src: "cutscenes/ofanim-256.html", ms: 15500 },
+    512: { src: "cutscenes/serafim-512.html", ms: 14000 },
+  };
+  const cutscenesSeen = new Set(),
+    cutsceneQueue = [];
+  let cutsceneActive = false,
+    cutsceneTimer = 0,
+    cutsceneStartTimer = 0,
+    cutsceneCleanTimer = 0;
   let cameraHoldTimer = 0;
   best = Number(localStorage.getItem("impact2048-best") || 0);
   bestEl.textContent = best;
@@ -321,6 +330,7 @@
     continueUsed = false;
     continueStatus.textContent = "";
     galleryOverlay.classList.remove("open");
+    resetCutscenes();
     grid = empty();
     score = 0;
     displayedScore = 0;
@@ -361,10 +371,19 @@
     stage.style.setProperty("--lens-color", "#ff263f");
     stage.style.setProperty("--electric-intensity", "0");
   }
+  // Reinicia animações CSS ligadas a classes SEM forçar layout/estilo síncrono
+  // (getAnimations() e void el.offsetWidth obrigam o navegador a recalcular
+  // tudo na hora). O add acontece 2 frames depois, o que reinicia a animação.
   function restartCssAnimation(el, ...classNames) {
+    const tokens = el.__rt || (el.__rt = {}),
+      key = classNames.join(" "),
+      token = (tokens[key] = (tokens[key] || 0) + 1);
     el.classList.remove(...classNames);
-    for (const animation of el.getAnimations()) animation.cancel();
-    el.classList.add(...classNames);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (tokens[key] === token) el.classList.add(...classNames);
+      }),
+    );
   }
   function animateScore(target, immediate = false) {
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
@@ -419,9 +438,7 @@
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
     const zoom = Math.min(1.175, 1 + Math.max(0, combo) * 0.0145);
     if (lastCameraZoom > 1.015 && zoom <= 1.015) {
-      boardEl.classList.remove("camera-return-glitch");
-      void boardEl.offsetWidth;
-      boardEl.classList.add("camera-return-glitch");
+      restartCssAnimation(boardEl, "camera-return-glitch");
     }
     lastCameraZoom = zoom;
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
@@ -523,18 +540,27 @@
       }
     }
   }
+  // Geometria das células em cache (relativa ao tabuleiro): elas não mudam de
+  // lugar entre jogadas, então medir a cada toque só forçava layout.
+  let cellBox = null;
+  function measureBoard() {
+    cellBox = Array.from(boardEl.children).map((el) => ({
+      x: el.offsetLeft,
+      y: el.offsetTop,
+      w: el.offsetWidth,
+      h: el.offsetHeight,
+    }));
+  }
   function cellCenter(r, c) {
-    const cells = boardEl.children,
-      rect = boardEl.getBoundingClientRect(),
-      cell = cells[r * N + c].getBoundingClientRect();
-    return {
-      x: cell.left - rect.left + cell.width / 2,
-      y: cell.top - rect.top + cell.height / 2,
-    };
+    if (!cellBox || cellBox.length !== N * N) measureBoard();
+    const b = cellBox[r * N + c];
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   }
   let fxWidth = 0,
     fxHeight = 0,
-    fxDpr = 0; // Ajusta a resolução dos canvases ao tamanho visível do jogo.
+    fxDpr = 0,
+    fxCssW = 0,
+    fxCssH = 0; // Ajusta a resolução dos canvases ao tamanho visível do jogo.
   function resizeCanvas() {
     const rect = stage.getBoundingClientRect(),
       dpr = renderScale,
@@ -544,6 +570,8 @@
     fxWidth = w;
     fxHeight = h;
     fxDpr = dpr;
+    fxCssW = rect.width;
+    fxCssH = rect.height;
     canvas.width = w;
     canvas.height = h;
     canvas.style.width = rect.width + "px";
@@ -685,9 +713,7 @@
       ? Math.min(2, Math.max(0.25, (ts - lastFxFrame) / 16.667))
       : 1;
     lastFxFrame = ts;
-    const w = stage.clientWidth,
-      h = stage.clientHeight;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, fxCssW, fxCssH); // tamanho em cache: sem leitura de layout por frame
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
@@ -867,8 +893,7 @@
     const bonus = Math.max(10, Math.round(points * 0.25));
     score += bonus;
     updateUI();
-    const rect = stage.getBoundingClientRect();
-    floatScore(rect.width * 0.5, rect.height * 0.28, bonus);
+    floatScore(fxCssW * 0.5, fxCssH * 0.28, bonus);
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard, freezeAtImpact = false) {
@@ -892,7 +917,7 @@
     stage.classList.add("shake");
     stage.classList.toggle("hard", hard);
     const lens = stage.querySelector(".camera-lens");
-    if (lens) { lens.classList.remove("impact-active"); void lens.offsetWidth; lens.classList.add("impact-active"); }
+    if (lens) restartCssAnimation(lens, "impact-active");
     if (freezeAtImpact) {
       cameraHoldTimer = setTimeout(() => {
         if (!cameraAnimation) return;
@@ -907,13 +932,9 @@
     }
   }
   function animateTileMoves(moves, dir) {
-    const boardRect = boardEl.getBoundingClientRect();
-    // Lê cada posição usada uma única vez, antes de iniciar qualquer animação.
-    const rects = new Map();
-    const readRect = (index) => {
-      if (!rects.has(index)) rects.set(index, boardEl.children[index].getBoundingClientRect());
-      return rects.get(index);
-    };
+    // Geometria vem do cache (measureBoard): nenhuma leitura de layout aqui.
+    if (!cellBox || cellBox.length !== N * N) measureBoard();
+    const readRect = (index) => cellBox[index];
     moves.forEach((m) => {
       const toIndex = m.to[0] * N + m.to[1];
       const fromIndex = m.from[0] * N + m.from[1];
@@ -922,8 +943,8 @@
       if (!tile) return;
       const fr = readRect(fromIndex),
         to = readRect(toIndex);
-      const dx = fr.left - to.left,
-        dy = fr.top - to.top;
+      const dx = fr.x - to.x,
+        dy = fr.y - to.y;
       if (Math.abs(dx) + Math.abs(dy) < 1) return;
       tile.classList.add("sliding");
       // O movimento altera somente a posição. Escala aqui fazia as peças
@@ -968,8 +989,8 @@
       for (let i = 0; i < steps && particles.length < particleLimit; i++) {
         const t = i / (steps + 1);
         particles.push({
-          x: fr.left - boardRect.left + (to.left - fr.left) * t + fr.width / 2,
-          y: fr.top - boardRect.top + (to.top - fr.top) * t + fr.height / 2,
+          x: fr.x + (to.x - fr.x) * t + fr.w / 2,
+          y: fr.y + (to.y - fr.y) * t + fr.h / 2,
           vx: (Math.random() - 0.5) * 1.1,
           vy: (Math.random() - 0.5) * 1.1,
           life: 18 + Math.random() * 10,
@@ -1231,8 +1252,94 @@
       shake(false, false);
     }
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
-    if (!canMove()) setTimeout(startGameOver, 350);
+    // Cutscene de primeira vez na run (64/128/256/512). Se a partida acabou
+    // nessa mesma jogada, o game over espera a cena terminar.
+    const fresh = cutscenesToPlay(events);
+    if (fresh.length) queueCutscenes(fresh);
+    else if (!canMove()) setTimeout(startGameOver, 350);
   }
+  function cutscenesReduced() {
+    return (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      new URLSearchParams(location.search).get("cutscenes") === "off"
+    );
+  }
+  // Valores que acabaram de ser criados por merge e ainda não tiveram cena nesta run.
+  function cutscenesToPlay(events) {
+    const out = [];
+    events.forEach((e) => {
+      if (CUTSCENES[e.value] && !cutscenesSeen.has(e.value)) {
+        cutscenesSeen.add(e.value); // marca na hora: nunca repete na mesma run
+        if (!out.includes(e.value)) out.push(e.value);
+      }
+    });
+    return cutscenesReduced() ? [] : out.sort((a, b) => a - b);
+  }
+  function queueCutscenes(values) {
+    cutsceneQueue.push(...values);
+    busy = true; // trava o input até a cena acabar
+    if (cutsceneActive || cutsceneStartTimer) return;
+    // Espera a animação do merge terminar antes de cobrir a tela.
+    cutsceneStartTimer = setTimeout(() => {
+      cutsceneStartTimer = 0;
+      runNextCutscene();
+    }, 750);
+  }
+  function runNextCutscene() {
+    const value = cutsceneQueue.shift();
+    if (value === undefined) return endCutscenes();
+    const layer = document.getElementById("cutsceneLayer"),
+      frame = document.getElementById("cutsceneFrame");
+    cutsceneActive = true;
+    document.body.classList.add("cutscene-on");
+    layer.hidden = false;
+    frame.onload = () => layer.classList.add("is-ready");
+    frame.src = CUTSCENES[value].src;
+    cutsceneTimer = setTimeout(finishCutscene, CUTSCENES[value].ms);
+  }
+  function finishCutscene() {
+    if (!cutsceneActive) return;
+    clearTimeout(cutsceneTimer);
+    const layer = document.getElementById("cutsceneLayer"),
+      frame = document.getElementById("cutsceneFrame");
+    layer.classList.remove("is-ready");
+    cutsceneActive = false;
+    cutsceneCleanTimer = setTimeout(() => {
+      cutsceneCleanTimer = 0;
+      frame.onload = null;
+      frame.src = "about:blank"; // destrói o loop da cena
+      layer.hidden = true;
+      runNextCutscene();
+    }, 320);
+  }
+  function endCutscenes() {
+    document.body.classList.remove("cutscene-on");
+    busy = false;
+    if (!canMove()) setTimeout(startGameOver, 250);
+  }
+  // Nova run: esquece o que já foi visto e encerra qualquer cena em andamento.
+  function resetCutscenes() {
+    cutscenesSeen.clear();
+    cutsceneQueue.length = 0;
+    clearTimeout(cutsceneTimer);
+    clearTimeout(cutsceneStartTimer);
+    clearTimeout(cutsceneCleanTimer);
+    cutsceneStartTimer = cutsceneCleanTimer = 0;
+    cutsceneActive = false;
+    const layer = document.getElementById("cutsceneLayer"),
+      frame = document.getElementById("cutsceneFrame");
+    if (layer) {
+      layer.classList.remove("is-ready");
+      layer.hidden = true;
+      frame.onload = null;
+      frame.src = "about:blank";
+    }
+    document.body.classList.remove("cutscene-on");
+  }
+  document.getElementById("cutsceneSkip")?.addEventListener("click", finishCutscene);
+  document.addEventListener("keydown", (e) => {
+    if (cutsceneActive && e.key === "Escape") finishCutscene();
+  });
   // Captura e armazenamento local do resultado da partida.
   function makeRunPrint() {
     const c = document.createElement("canvas");
@@ -2286,11 +2393,13 @@
   });
   window.addEventListener("blur", () => { start = null; });
   const stageResizeObserver = new ResizeObserver(() => {
+    measureBoard();
     resizeCanvas();
     ensureFXAnimation();
   });
   stageResizeObserver.observe(stage);
   window.addEventListener("resize", () => {
+    measureBoard();
     resizeCanvas();
     spaceGridWidth = 0;
     drawSpace();
@@ -2368,6 +2477,9 @@
         top3: { type: "top3", title: "O PÓDIO ESTÁ AO ALCANCE", subtitle: "MAIS UM AVANÇO E VOCÊ DISPUTA O TOP 3" },
         top1: { type: "top1", title: "O TRONO ESTÁ EM RISCO", subtitle: "O PRIMEIRO LUGAR SENTIU SUA PRESENÇA" }
       };
+      // Pré-visualização de cutscene: abra o jogo com ?cutscenePreview=64 (ou 128, 256, 512).
+      const cutscenePreview = Number(new URLSearchParams(window.location.search).get("cutscenePreview"));
+      if (CUTSCENES[cutscenePreview]) window.setTimeout(() => queueCutscenes([cutscenePreview]), 1200);
       if (skullPreviewTargets[skullPreview]) {
         window.setTimeout(() => playRivalryAlert(skullPreviewTargets[skullPreview]), 950);
       }

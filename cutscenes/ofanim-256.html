@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ofanim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #120a24 0%, #05030d 70%);
+}
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #7d6fb0;
+  font: 12px system-ui, sans-serif;
+}
+#stage {
+  position: relative;
+  filter: drop-shadow(0 0 3px #ffb44d) drop-shadow(0 0 16px #6a3cc9);
+  touch-action: none;
+  cursor: grab;
+}
+#stage canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#dark, #flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+#dark { background: #000; z-index: 10; }
+#flash { background: #fff; z-index: 11; }
+#hint {
+  position: relative;
+  z-index: 12;
+  transition: opacity 1s;
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <canvas id="a"></canvas>
+  <canvas id="b"></canvas>
+</div>
+<span id="hint">arraste para girar · mova o cursor</span>
+<div id="dark"></div>
+<div id="flash"></div>
+
+<script>
+const W = 100, H = 52, D = 6, F0 = 140, PI2 = Math.PI * 2, R = Math.random;
+const $ = i => document.getElementById(i);
+const st = $('stage'), cG = $('bg'), cA = $('a'), cB = $('b');
+const xg = cG.getContext('2d'), xa = cA.getContext('2d'), xb = cB.getContext('2d');
+
+let cw, chh, Fe = F0;
+
+// Pre-allocated buffers (avoid GC every frame)
+const zb = new Float32Array(W * H);
+const cc = new Array(W * H);
+const co = new Uint16Array(W * H);
+const lay = new Uint8Array(W * H);
+const off = new Int8Array(H);
+
+function fit() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  cw = Math.min(innerWidth - 8, (innerHeight - 40) / 2 / H * W, 900) / W;
+  chh = cw * 2;
+  const w = cw * W, h = chh * H;
+  st.style.width = w + 'px';
+  st.style.height = h + 'px';
+  cG.width = w; cG.height = h;
+  for (const c of [cA, cB]) {
+    c.style.width = w + 'px';
+    c.style.height = h + 'px';
+    c.width = w * d;
+    c.height = h * d;
+  }
+  for (const x of [xa, xb]) {
+    x.setTransform(d, 0, 0, d, 0, 0);
+    x.font = 'bold ' + (cw * 1.7) + 'px "Courier New", monospace';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+  }
+}
+addEventListener('resize', fit);
+fit();
+
+let dy = 0, dp = 0, drag = 0, lx, ly;
+let px = 0, py = 0, tx = 0, ty = 0, fx = 0, fy = 0, mv = 0, glow = 0;
+
+st.onpointerdown = e => {
+  drag = 1;
+  lx = e.clientX; ly = e.clientY;
+  st.setPointerCapture(e.pointerId);
+};
+addEventListener('pointermove', e => {
+  const b = cA.getBoundingClientRect();
+  const nx = Math.max(-1.3, Math.min(1.3, (e.clientX - b.left - b.width / 2) / (b.width / 2)));
+  const ny = Math.max(-1.3, Math.min(1.3, -(e.clientY - b.top - b.height / 2) / (b.height / 2)));
+  mv += Math.hypot(nx - tx, ny - ty);
+  tx = nx; ty = ny;
+  if (drag) {
+    dy += (e.clientX - lx) * 0.01;
+    dp = Math.max(-1, Math.min(1, dp + (e.clientY - ly) * 0.01));
+    lx = e.clientX; ly = e.clientY;
+  }
+});
+addEventListener('pointerup', () => drag = 0);
+
+const mul = (a, b) => {
+  const c = new Array(9);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      c[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
+  return c;
+};
+const RX = a => [1, 0, 0, 0, Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a)];
+const RY = a => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
+const RZ = a => [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1];
+const eul = (a, b, c) => mul(RZ(c), mul(RY(b), RX(a)));
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ez = u => 1 - Math.pow(1 - cl(u), 3);
+const sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+const mk = (d, b) => [...Array(24)].map((_, i) => {
+  const l = i / 23;
+  const c = l < 0.75 ? mix(d, b, l / 0.75) : mix(b, [255, 255, 255], (l - 0.75) / 0.25 * 0.85);
+  return 'rgb(' + c.map(Math.round) + ')';
+});
+const COL = [
+  mk([36, 16, 3], [255, 190, 80]),
+  mk([8, 18, 40], [205, 235, 255]),
+  mk([50, 4, 0], [255, 92, 40]),
+  mk([4, 26, 40], [70, 235, 255]),
+  mk([20, 12, 48], [110, 90, 200]),
+  mk([60, 14, 0], [255, 170, 60]),
+  mk([20, 30, 60], [170, 230, 255])
+].flat();
+
+const RAMP = '.,:;=+*#%@';
+const GL = '01<>/\\|:#%=+';
+
+// Lower resolution torus for better performance
+function torus(Rm, r0) {
+  const ST = innerWidth < 700 ? 0.042 : 0.032;
+  const nu = Math.ceil(PI2 * Rm / ST);
+  const nv = Math.ceil(PI2 * r0 / ST);
+  const P = [], N = [], B = [];
+  for (let i = 0; i < nu; i++) {
+    const u = i / nu * PI2, cu = Math.cos(u), su = Math.sin(u);
+    for (let j = 0; j < nv; j++) {
+      const v = j / nv * PI2, cv = Math.cos(v), sv = Math.sin(v);
+      N.push(cv * cu, cv * su, sv);
+      P.push((Rm + r0 * cv) * cu, (Rm + r0 * cv) * su, r0 * sv);
+      B.push(0.5 + 0.5 * Math.sin(u * Rm * 9));
+    }
+  }
+  return { P: Float32Array.from(P), N: Float32Array.from(N), B: Float32Array.from(B), n: B.length };
+}
+
+const NS = innerWidth < 700 ? 280 : 420;
+const SPH = (() => {
+  const a = [];
+  for (let i = 0; i < NS; i++) {
+    const y = 1 - 2 * (i + 0.5) / NS;
+    const r = Math.sqrt(1 - y * y);
+    const t = i * 2.39996;
+    a.push([Math.cos(t) * r, y, Math.sin(t) * r]);
+  }
+  return a;
+})();
+
+const RINGS = [
+  { Rm: 1.6, r: 0.115, re: 0.2, ne: 10, s: [0.12, 0.08, 0.25], o: [0.4, 0.2, 0] },
+  { Rm: 1.25, r: 0.1, re: 0.17, ne: 8, s: [-0.3, 0.22, -0.55], o: [1.2, 0.5, 0.8] },
+  { Rm: 0.95, r: 0.085, re: 0.15, ne: 6, s: [0.5, -0.4, 0.9], o: [0.3, 1.4, 0.2] },
+  { Rm: 0.7, r: 0.07, re: 0.12, ne: 5, s: [-0.8, 0.6, -1.4], o: [2, 0.3, 1] }
+].map((r, i) => ({
+  ...r,
+  g: torus(r.Rm, r.r),
+  phase: i * 1.73,
+  rate: 0.24 + i * 0.11,
+  wobble: 0.045 + i * 0.018
+}));
+
+const DUST = [...Array(180)].map(() => {
+  const a = R() * PI2, b = Math.acos(2 * R() - 1), r = 2.3 + R() * 1.4;
+  return [r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)];
+});
+
+const SUN = [...Array(5)].map((_, k) => ({
+  a: k / 5 * PI2 + 0.5,
+  r0: 54 + R() * 6,
+  s0: 1.2 + R() * 0.8,
+  s1: 3 + (k % 3) * 1.6
+}));
+
+// Crack geometry
+const CR = [];
+(function () {
+  const g = (x, y, a, len, d, dep) => {
+    let run = [[x, y]];
+    for (let i = 0; i < len; i++) {
+      a += (R() - 0.5) * 0.9;
+      x += Math.cos(a) * 0.03;
+      y += Math.sin(a) * 0.03;
+      d += 0.02;
+      run.push([x, y]);
+      if (run.length >= 5) {
+        CR.push({ p: run, d: d - 0.08 });
+        run = [run[run.length - 1]];
+      }
+      if (dep < 2 && R() < 0.12)
+        g(x, y, a + (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.6), 4 + R() * 8 | 0, d, dep + 1);
+    }
+  };
+  for (let k = 0; k < 6; k++) g(0.5, 0.5, k / 6 * PI2 + R() * 0.4, 32, 0, 0);
+})();
+
+function crack(p, T) {
+  xg.clearRect(0, 0, cG.width, cG.height);
+  if (p <= 0) return;
+  const w = cG.width, h = cG.height;
+  xg.globalCompositeOperation = 'lighter';
+  xg.lineCap = 'round';
+  xg.lineJoin = 'round';
+  const gr = xg.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.65);
+  gr.addColorStop(0, 'hsla(' + (T * 40 % 360) + ',90%,50%,' + (0.3 * p) + ')');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  xg.fillStyle = gr;
+  xg.fillRect(0, 0, w, h);
+  for (const r of CR) {
+    if (r.d > p * 1.25) continue;
+    xg.beginPath();
+    r.p.forEach((q, i) => i ? xg.lineTo(q[0] * w, q[1] * h) : xg.moveTo(q[0] * w, q[1] * h));
+    const hue = (r.d * 500 + T * 90) % 360;
+    xg.strokeStyle = 'hsla(' + hue + ',100%,55%,.12)';
+    xg.lineWidth = 16; xg.stroke();
+    xg.strokeStyle = 'hsla(' + hue + ',100%,60%,.45)';
+    xg.lineWidth = 6; xg.stroke();
+    xg.strokeStyle = 'rgba(255,255,255,.9)';
+    xg.lineWidth = 1.6; xg.stroke();
+  }
+  xg.globalCompositeOperation = 'source-over';
+}
+
+let LAY = 0, SPL = 0;
+const put = (X, Y, z, c, p) => {
+  X = X | 0; Y = Y | 0;
+  if (X < 0 || X >= W || Y < 0 || Y >= H) return;
+  const i = Y * W + X;
+  if (z < zb[i]) {
+    zb[i] = z;
+    cc[i] = c;
+    co[i] = p;
+    lay[i] = LAY;
+  }
+};
+
+const lx_ = -0.45 / 0.9, ly_ = 0.65 / 0.9, lz_ = -0.62 / 0.9;
+const Hx = lx_, Hy = ly_, Hz = lz_ - 1, hl = Math.hypot(Hx, Hy, Hz);
+let L, SP, FR;
+
+function lit(nx, ny, nz, z) {
+  const d = Math.max(0, nx * lx_ + ny * ly_ + nz * lz_);
+  SP = Math.pow(Math.max(0, (nx * Hx + ny * Hy + nz * Hz) / hl), 30) * 0.9;
+  FR = Math.pow(1 - Math.max(0, -nz), 3);
+  L = (0.16 + d * 0.78) * (1 - 0.4 * cl((z - (D - 1.7)) / 3.4));
+}
+
+const emit = (X, Y, z, pal, l, sp) => {
+  const v = cl(l + sp);
+  const c = RAMP[Math.min(9, (v * 9.99) | 0)];
+  const p = pal * 24 + Math.min(23, (v * 23.99) | 0);
+  put(X, Y, z, c, p);
+  if (SPL) {
+    put(X + 1, Y, z, c, p);
+    if (SPL > 1) put(X, Y + 1, z, c, p);
+  }
+};
+
+function eye(M, Cx, Cy, Cz, rad, tan, ax, re, o, gx, gy, gz, iris, tilt) {
+  const mv3 = v => [
+    M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+    M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+    M[6] * v[0] + M[7] * v[1] + M[8] * v[2]
+  ];
+  const rw = mv3(rad), tw = mv3(tan), aw = mv3(ax);
+  let g = [rw[0] * tilt + gx, rw[1] * tilt + gy, rw[2] * tilt + gz];
+  const gl = Math.hypot(...g);
+  g = g.map(v => v / gl);
+
+  // Skip some sphere points when zoomed for performance
+  const step = SPL > 1 ? 2 : 1;
+  for (let si = 0; si < SPH.length; si += step) {
+    const s = SPH[si];
+    const nx = s[0] * rw[0] + s[1] * tw[0] + s[2] * aw[0];
+    const ny = s[0] * rw[1] + s[1] * tw[1] + s[2] * aw[1];
+    const nz = s[0] * rw[2] + s[1] * tw[2] + s[2] * aw[2];
+    if (nz > 0.25) continue;
+    const X = Cx + re * nx, Y = Cy + re * ny, Z = Cz + re * nz + D;
+    const k = Fe / Z;
+    lit(nx, ny, nz, Z);
+    const slot = Math.abs(nx * aw[0] + ny * aw[1] + nz * aw[2]) < 0.62 * Math.min(o, 1.4);
+    const c = nx * g[0] + ny * g[1] + nz * g[2];
+    let pal, l, sp = SP;
+    if (!slot) { pal = 0; l = L * 0.85; sp = SP * 0.7; }
+    else if (c > 0.94) { pal = 2; l = 0.02; sp = SP * 0.6; }
+    else if (c > 0.76) { pal = iris; l = 0.5 + L * 0.5; }
+    else { pal = 1; l = 0.25 + L * 0.9; }
+    emit(W / 2 + X * k, H / 2 - Y * k * 0.5, Z, pal, l, sp);
+  }
+}
+
+function coreEye(T, tau, o, gx, gy, gz, ex, ey, G, pt) {
+  const re = 0.46 * (1 + 0.08 * G) + (tau > 0 ? 0.04 * Math.sin(T * 45) * Math.min(1, tau) : 0);
+  const Rpx = re * Fe / D;
+  const cx0 = W / 2 + ex * Fe / D;
+  const cy0 = H / 2 - ey * Fe / D * 0.5;
+  const irisPal = tau > 0 ? 2 : 3;
+  const c0 = Math.max(0, (cx0 - Rpx * 1.8) | 0);
+  const c1 = Math.min(W - 1, Math.ceil(cx0 + Rpx * 1.8));
+  const r0 = Math.max(0, (cy0 - Rpx * 0.9) | 0);
+  const r1 = Math.min(H - 1, Math.ceil(cy0 + Rpx * 0.9));
+  const ul = Math.hypot(gz, gx);
+  const ux = -gz / ul, uz = gx / ul;
+  const vx = gy * uz, vy = gz * ux - gx * uz, vz = -gy * ux;
+  LAY = 1;
+
+  // Skip pixels when heavily zoomed
+  const pstep = Fe > F0 * 2.5 ? 2 : 1;
+  for (let r = r0; r <= r1; r += pstep) {
+    for (let c = c0; c <= c1; c += pstep) {
+      const sx = (c + 0.5 - W / 2) / Fe;
+      const sy = -(r + 0.5 - H / 2) * 2 / Fe;
+      const a = sx * sx + sy * sy + 1;
+      const b = -2 * (sx * ex + sy * ey + D);
+      const cq = ex * ex + ey * ey + D * D - re * re;
+      const dc = b * b - 4 * a * cq;
+      if (dc < 0) {
+        if (G > 0.04) {
+          const rr = Math.hypot(c + 0.5 - cx0, (r + 0.5 - cy0) * 2) / Rpx;
+          if (rr > 1 && rr < 1.7 && R() < G * (1.7 - rr) * 0.8)
+            put(c, r, D - 0.6, '.:*'[R() * 3 | 0], 3 * 24 + Math.min(23, G * (1.7 - rr) * 30 | 0));
+        }
+        continue;
+      }
+      const t = (-b - Math.sqrt(dc)) / (2 * a);
+      const nx = (t * sx - ex) / re;
+      const ny = (t * sy - ey) / re;
+      const nz = (t - D) / re;
+      lit(nx, ny, nz, t);
+      const lim = 0.62 * Math.min(o, 1.4);
+      const sl = Math.abs(ny);
+      const c_ = nx * gx + ny * gy + nz * gz;
+      let pal, l, sp = SP;
+      if (sl >= lim) { pal = 0; l = L * 0.85; sp = SP * 0.7; }
+      else if (c_ > pt) { pal = 2; l = 0.02; sp = SP * 0.5; }
+      else if (c_ > 0.76) {
+        const k = (c_ - 0.76) / (pt - 0.76);
+        const ph = Math.atan2(nx * vx + ny * vy + nz * vz, nx * ux + nz * uz);
+        const fib = 0.5 + 0.5 * Math.sin(ph * 24 + c_ * 40);
+        if (c_ < 0.79) { pal = irisPal; l = 0.08; }
+        else if (Math.abs(k - 0.5) < 0.07) { pal = 5; l = 0.75 + G * 0.2; }
+        else { pal = irisPal; l = 0.3 + 0.35 * fib + 0.3 * k + G * 0.45; }
+      } else {
+        pal = 1;
+        l = (0.25 + L * 0.9) * (1 - 0.5 * sm((sl / lim - 0.7) / 0.3));
+        const v = Math.sin(nx * 28 + ny * 17 + Math.sin(ny * 11) * 2);
+        if (v > 0.93 && c_ < 0.55) { pal = 2; l = 0.45; }
+      }
+      if (nx * -0.4 + ny * 0.5 + nz * -0.77 > 0.97) { pal = 1; l = 1; sp = 0; }
+      emit(c, r, t, pal, l + (pal === 3 || pal === 2 ? 0 : G * 0.15), sp);
+    }
+  }
+  LAY = 0;
+}
+
+function sun(X, Y, s, I) {
+  const m = Math.ceil(s * 2.2);
+  for (let dy = -m; dy <= m; dy++) {
+    for (let dx = -m * 2; dx <= m * 2; dx++) {
+      const d = Math.hypot(dx, dy * 2) / s;
+      if (d > 2.4) continue;
+      const v = (d < 1 ? 0.75 + 0.25 * (1 - d) : Math.pow(1 - (d - 1) / 1.4, 2) * 0.7) * I;
+      if (v > 0.08) put(X + dx, Y + dy, 1e6, RAMP[Math.min(9, v * 9.99 | 0)], 5 * 24 + Math.min(23, v * 23.99 | 0));
+    }
+  }
+}
+
+function hole(Rb, T) {
+  // Lighter black hole during jumpscare
+  const step = 2;
+  for (let r = 0; r < H; r += step) {
+    for (let c = 0; c < W; c += step) {
+      const dx = c + 0.5 - W / 2;
+      const dy = (r + 0.5 - H / 2) * 2;
+      const d = Math.hypot(dx, dy);
+      if (d < Rb) {
+        put(c, r, 0.04, ' ', 0);
+        continue;
+      }
+      const ex = dx, ey = dy / 0.28;
+      const rr = Math.hypot(ex, ey);
+      const an = Math.atan2(ey, ex);
+      let v = 0, pal = 5;
+      if (Math.abs(d - Rb * 1.06) < 0.9) v = 1;
+      else if (rr > Rb * 1.35 && rr < Rb * 3.6) {
+        const b = 1 - (rr - Rb * 1.35) / (Rb * 2.25);
+        v = b * b * (0.65 + 0.35 * Math.cos(an - 0.6)) * (0.55 + 0.45 * Math.sin(an * 6 - rr * 0.25 + T * 5)) * 1.15;
+      } else if (d > Rb * 1.1 && d < Rb * 1.9 && Math.abs(dy) > Math.abs(dx) * 0.4) {
+        v = 0.4 * (1 - (d - Rb * 1.1) / (Rb * 0.8));
+        pal = 6;
+      }
+      if (v > 0.08) put(c, r, 0.035, RAMP[Math.min(9, v * 9.99 | 0)], pal * 24 + Math.min(23, v * 23.99 | 0));
+    }
+  }
+}
+
+const parts = [];
+const waves = [];
+let spin = 0, nextW = 0, pacc = 0;
+let T0 = performance.now(), lastBl = -1;
+const MAX_PARTS = 180;
+
+function frame(T, dt) {
+  const tau = T - 3;
+  const sc = tau > 0;
+
+  // Controlled zoom — less aggressive to avoid freeze
+  Fe = F0 * (1 + 0.12 * Math.min(T / 3, 1)) * (1 + 2.2 * ez(tau / 0.28)) * (1 + (sc ? 0.015 * tau : 0));
+  SPL = Fe > F0 * 2.8 ? 2 : Fe > F0 * 1.6 ? 1 : 0;
+
+  // Clear buffers
+  zb.fill(1e9);
+  for (let i = 0; i < W * H; i++) cc[i] = '';
+
+  px += (tx - px) * 0.08;
+  py += (ty - py) * 0.08;
+  fx += (tx - fx) * 0.4;
+  fy += (ty - fy) * 0.4;
+  glow = Math.max(glow * 0.93, cl(mv * 3));
+  mv = 0;
+  const G = glow;
+
+  spin += dt;
+  const gl = Math.hypot(px * 0.8, py * 0.8, 1);
+  const gx = px * 0.8 / gl, gy = py * 0.8 / gl, gz = -1 / gl;
+  const fl = Math.hypot(fx * 0.9, fy * 0.9, 1);
+  const cgx = fx * 0.9 / fl, cgy = fy * 0.9 / fl, cgz = -1 / fl;
+  const V = mul(RX(0.3 + dp + py * 0.1), RY(dy + Math.sin(T * 0.2) * 0.35 + px * 0.15));
+
+  // Black hole window
+  const bhStart = 2.7, bhEnd = 3;
+  const bhP = sm((T - bhStart) / (bhEnd - bhStart));
+  const bhActive = T >= bhStart && T < bhEnd;
+  const bhR = bhActive ? 14 + bhP * 13.5 : 0;
+
+  // Dust (lighter)
+  for (const d of DUST) {
+    const X0 = V[0] * d[0] + V[1] * d[1] + V[2] * d[2];
+    const Y0 = V[3] * d[0] + V[4] * d[1] + V[5] * d[2];
+    let Z = V[6] * d[0] + V[7] * d[1] + V[8] * d[2] + D;
+    const k = Fe / Z;
+    let X = X0, Y = Y0;
+    if (bhActive) {
+      const sx = W / 2 + X * k, sy = H / 2 - Y * k * 0.5;
+      const dx = sx - W / 2, dy = (sy - H / 2) * 2;
+      const dist = Math.hypot(dx, dy);
+      const influence = sm(cl((bhP - (0.02 + dist / 150)) / 0.78));
+      const pull = influence * (0.18 + bhP * 0.58);
+      X -= X0 * pull; Y -= Y0 * pull;
+    }
+    if (Z > 1) put(W / 2 + X * k, H / 2 - Y * k * 0.5, Z + 5, '.', 4 * 24 + Math.min(23, Math.max(3, (1.6 - Z / 6) * 23) | 0));
+  }
+
+  // Suns
+  const su = cl(T / 3);
+  const sf = sc ? Math.max(0, 1 - tau * 4) : 1;
+  if (sf > 0) {
+    SUN.forEach((s, k) => {
+      const u = su * su;
+      const r = s.r0 * (1 - u) + 6 * u;
+      const a = s.a + u * 1.2;
+      sun(Math.round(W / 2 + Math.cos(a) * r), Math.round(H / 2 + Math.sin(a) * r * 0.5), s.s0 + (s.s1 - s.s0) * u, sf * (0.85 + 0.15 * Math.sin(T * 3 + k)));
+    });
+  }
+
+  if (bhActive) hole(bhR, T);
+
+  // Rings + eyes
+  RINGS.forEach((rg, ri) => {
+    const local = spin * (0.72 + ri * 0.19) + Math.sin(T * rg.rate + rg.phase) * rg.wobble + Math.sin(T * (rg.rate * 0.43) + rg.phase * 1.7) * rg.wobble * 0.32;
+    const M = mul(V, eul(rg.o[0] + local * rg.s[0] * 5, rg.o[1] + local * rg.s[1] * 5, rg.o[2] + local * rg.s[2] * 5));
+    const G_ = rg.g;
+    // Skip more points when zoomed
+    const rstep = SPL > 1 ? 3 : (SPL ? 2 : 1);
+    for (let i = 0; i < G_.n; i += rstep) {
+      const k = i * 3;
+      const nx = M[0] * G_.N[k] + M[1] * G_.N[k + 1] + M[2] * G_.N[k + 2];
+      const ny = M[3] * G_.N[k] + M[4] * G_.N[k + 1] + M[5] * G_.N[k + 2];
+      const nz = M[6] * G_.N[k] + M[7] * G_.N[k + 1] + M[8] * G_.N[k + 2];
+      if (nz > 0.1) continue;
+      const X = M[0] * G_.P[k] + M[1] * G_.P[k + 1] + M[2] * G_.P[k + 2];
+      const Y = M[3] * G_.P[k] + M[4] * G_.P[k + 1] + M[5] * G_.P[k + 2];
+      const Z = M[6] * G_.P[k] + M[7] * G_.P[k + 1] + M[8] * G_.P[k + 2] + D;
+      const s = Fe / Z;
+      lit(nx, ny, nz, Z);
+      if (FR > 0.55) emit(W / 2 + X * s, H / 2 - Y * s * 0.5, Z, 3, 0.25 + FR * 0.6, SP);
+      else emit(W / 2 + X * s, H / 2 - Y * s * 0.5, Z, 0, L * (0.8 + 0.2 * G_.B[i]), SP);
+    }
+    // Fewer eyes when zoomed hard
+    const ne = SPL > 1 ? Math.max(3, rg.ne - 3) : rg.ne;
+    for (let e = 0; e < ne; e++) {
+      const a = e / ne * PI2, ca = Math.cos(a), sa = Math.sin(a);
+      const o = 1 - cl(Math.sin(T * 0.7 + ri * 2 + e * 1.9) * 5 - 4);
+      const p = [M[0] * ca + M[1] * sa, M[3] * ca + M[4] * sa, M[6] * ca + M[7] * sa];
+      eye(M, p[0] * rg.Rm, p[1] * rg.Rm, p[2] * rg.Rm, [ca, sa, 0], [-sa, ca, 0], [0, 0, 1], rg.re, o, gx, gy, gz, 2, 0.3);
+    }
+  });
+
+  // Core eye
+  const oc = sc ? 1.35 : Math.min(1.1, Math.max(0, (T - 0.6) / 1));
+  const pt = 0.945 + (sc ? 0.04 * cl(tau * 4) : 0) - 0.1 * (sc ? sm((tau - 2) / 9) : 0);
+  coreEye(T, tau, oc, cgx, cgy, cgz, fx * 0.22, fy * 0.14, G, pt);
+
+  // Particles (capped hard)
+  LAY = 1;
+  pacc += (20 + G * 180 + (sc ? cl(tau / 5) * 120 : 0)) * dt;
+  const ex = fx * 0.22, ey = fy * 0.14;
+  while (pacc >= 1 && parts.length < MAX_PARTS) {
+    pacc--;
+    const a = R() * PI2, b = Math.acos(2 * R() - 1);
+    const sp = 0.4 + R() * (0.8 + G * 1.2 + (sc ? 0.8 : 0));
+    const dx = Math.sin(b) * Math.cos(a);
+    const dyy = Math.sin(b) * Math.sin(a);
+    const dz = Math.cos(b) - 0.3;
+    parts.push({ x: ex + dx * 0.5, y: ey + dyy * 0.5, z: dz * 0.5, vx: dx * sp, vy: dyy * sp, vz: dz * sp, l: 0, m: 1.0 + R() * 1.0 });
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i];
+    q.l += dt;
+    if (q.l > q.m) { parts.splice(i, 1); continue; }
+    q.vx += -q.y * 0.5 * dt;
+    q.vy += q.x * 0.5 * dt;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.z += q.vz * dt;
+    const Z = q.z + D;
+    if (Z < 0.8) continue;
+    const f = 1 - q.l / q.m;
+    const k = Fe / Z;
+    put(W / 2 + q.x * k, H / 2 - q.y * k * 0.5, Z - 0.3, '.:+*@'[f * 4.99 | 0], (sc ? 5 : 3) * 24 + Math.min(23, f * 23 | 0));
+  }
+
+  // Shockwaves (lighter)
+  if (sc && T > nextW) {
+    waves.push(T);
+    nextW = T + 0.55 - 0.15 * cl(tau / 5);
+  }
+  for (let i = waves.length - 1; i >= 0; i--) {
+    const r = (T - waves[i]) * 70;
+    if (r > 80) { waves.splice(i, 1); continue; }
+    const f = 1 - r / 80;
+    const astep = Math.max(0.25, 1 / Math.max(6, r * 0.4));
+    for (let a = 0; a < PI2; a += astep)
+      put(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * 0.5, 0.5, r % 2 < 1 ? '(' : ')', 6 * 24 + Math.min(23, f * 23 | 0));
+  }
+  LAY = 0;
+
+  // Blur (capped)
+  const bl = sc ? cl(tau / 4) * 5 : 0;
+  if (Math.abs(bl - lastBl) > 0.3) {
+    cA.style.filter = bl > 0.3 ? 'blur(' + bl.toFixed(1) + 'px)' : '';
+    lastBl = bl;
+  }
+
+  // Shake (milder)
+  const up = !sc ? 0 : tau < 9 ? Math.pow(tau / 9, 1.3) : 1 - sm((tau - 9) / 4);
+  const amp = up * (innerWidth < 700 ? 8 : 14);
+  st.style.transform = amp > 0.2
+    ? 'translate(' + ((R() - 0.5) * 2 * amp).toFixed(1) + 'px,' + ((R() - 0.5) * 2 * amp).toFixed(1) + 'px)'
+    : '';
+
+  // Dark / flash
+  const dk = sc ? sm((tau - 2) / 9) : 0;
+  $('dark').style.opacity = dk;
+  $('flash').style.opacity = sc ? Math.max(0, 0.85 * (1 - tau / 0.22)) : 0;
+  $('hint').style.opacity = T < 5 ? 1 : 0;
+
+  crack(sc && tau < 14 ? cl((tau - 0.2) / 5) : 0, T);
+
+  // Render
+  xa.clearRect(0, 0, cA.width, cA.height);
+  xb.clearRect(0, 0, cB.width, cB.height);
+  const lc = [-1, -1];
+  for (let r = 0; r < H; r++)
+    off[r] = sc && R() < 0.03 + cl(tau / 5) * 0.2 ? ((R() * 2 - 1) * (1.5 + cl(tau / 5) * 6)) | 0 : 0;
+
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      const i = r * W + c;
+      let s = cc[i];
+      if (!s || s === ' ') continue;
+      let p = co[i];
+      if (sc && R() < cl(tau / 5) * 0.018) {
+        s = GL[R() * GL.length | 0];
+        p = (R() * COL.length) | 0;
+      }
+      const l = lay[i];
+      const x = l ? xb : xa;
+      if (p !== lc[l]) {
+        x.fillStyle = COL[p];
+        lc[l] = p;
+      }
+      x.fillText(s, (c + off[r] + 0.5) * cw, (r + 0.5) * chh);
+    }
+  }
+}
+
+let last = performance.now(), ended = false;
+
+function loop(n) {
+  const T = (n - T0) / 1000;
+  const dt = Math.min(0.04, (n - last) / 1000);
+  last = n;
+  frame(T, dt);
+  if (T > 15 && !ended) {
+    ended = true;
+    $('hint').textContent = 'toque para recomeçar';
+    $('hint').style.opacity = 1;
+  }
+  requestAnimationFrame(loop);
+}
+
+addEventListener('click', () => {
+  if (ended) {
+    ended = false;
+    T0 = performance.now();
+    parts.length = 0;
+    waves.length = 0;
+    nextW = 0;
+    spin = 0;
+    lastBl = -1;
+    cA.style.filter = '';
+    $('hint').textContent = 'arraste para girar · mova o cursor';
+  }
+});
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  frame(2, 0.016);
+} else {
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

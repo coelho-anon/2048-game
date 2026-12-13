@@ -27,6 +27,24 @@ O objetivo continua sendo o do 2048: deslizar as peças pelo tabuleiro, combinar
 
 O projeto foi desenvolvido como um jogo web independente, usando HTML, CSS e JavaScript sem frameworks de interface. A estrutura foi separada em arquivos por responsabilidade para facilitar leitura e manutenção.
 
+
+## 🎬 Cutscenes de primeira fusão
+
+Cada marco abaixo dispara uma cutscene **uma única vez por partida** (se o mesmo merge se repetir na run, ela não toca de novo; ao começar uma nova partida tudo reinicia):
+
+| Merge | Cutscene | Arquivo |
+| :---: | :--- | :--- |
+| 64 | Caveira ASCII | `cutscenes/caveira-64.html` |
+| 128 | Escada de Jacó | `cutscenes/escada-de-jacob-128.html` |
+| 256 | Ofanim | `cutscenes/ofanim-256.html` |
+| 512 | Serafim — o Portão | `cutscenes/serafim-512.html` |
+
+- A tabela `CUTSCENES` no começo de `game.js` define arquivo e duração de cada uma.
+- O jogo trava o input enquanto a cena toca; o botão **PULAR** (ou `Esc`) encerra.
+- Se dois marcos acontecem na mesma jogada, as cenas tocam em fila (da menor para a maior).
+- Não tocam com `prefers-reduced-motion` ativo nem com `?cutscenes=off` na URL.
+- Para revisar uma cena: abra o jogo com `?cutscenePreview=64` (ou `128`, `256`, `512`).
+
 ## ✨ Recursos
 
 ### Jogabilidade

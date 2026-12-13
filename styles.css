@@ -4690,3 +4690,142 @@ body.display-choice-blackout:after {
   display: none !important;
   animation: none !important;
 }
+
+/* ==========================================================================
+   CUTSCENES (primeira fusão de 64 / 128 / 256 / 512 na run)
+   ========================================================================== */
+#cutsceneLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+#cutsceneLayer[hidden] { display: none; }
+#cutsceneLayer.is-ready { opacity: 1; }
+#cutsceneLayer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+#cutsceneSkip {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 2;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: 600 12px/1 "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+/* Enquanto a cena toca, o jogo por baixo fica parado (menos custo de GPU/CPU). */
+body.cutscene-on .stage *,
+body.cutscene-on .stage *::before,
+body.cutscene-on .stage *::after {
+  animation-play-state: paused !important;
+}
+
+/* ==========================================================================
+   OTIMIZAÇÃO DE DESEMPENHO (mobile)
+   Mesmo visual de antes, mas as animações infinitas só mexem em
+   opacity/transform (rodam na GPU, sem repintar a cada frame).
+   Este bloco precisa ficar por último: redefine @keyframes e regras acima.
+   ========================================================================== */
+
+/* Aro elétrico: box-shadow/background já eram fixados com !important,
+   então só a opacity aparecia. */
+@keyframes neighborArc {
+  0%, 100% { opacity: .58; }
+  35% { opacity: 1; }
+  42% { opacity: .72; }
+  48% { opacity: 1; }
+}
+
+/* Célula energizada: a sombra grande deixou de ser animada. O aro (::before),
+   que já pulsa opacity/transform, ganhou o halo. */
+.cell.match-active {
+  animation: none !important;
+  box-shadow:
+    0 0 0 1px #00eaff88,
+    0 0 9px #00eaff88,
+    0 0 18px #368dff66,
+    inset 0 0 8px #00eaff44;
+}
+.cell.match-active:before {
+  box-shadow:
+    0 0 9px #00eaff,
+    0 0 20px #368dffbb,
+    0 0 34px #368dff88,
+    0 0 44px #655cff66,
+    inset 0 0 8px #00eaff88;
+}
+
+/* Glitch do número: recorte fixo + só opacity/transform; um fantasma só. */
+.tile.neighbor-electric .tile-label:before { clip-path: inset(14% 0 46% 0); }
+.tile.neighbor-electric .tile-label:after { display: none !important; animation: none !important; }
+@keyframes tileGlitchCyanHard {
+  0%, 5%, 100% { opacity: 0; transform: translateX(0); }
+  6%  { opacity: 1;   transform: translateX(-5px); }
+  8%  { opacity: .95; transform: translateX(4px); }
+  10% { opacity: .8;  transform: translateX(-3px); }
+  12% { opacity: 0; }
+  33% { opacity: 1;   transform: translateX(-5px); }
+  35% { opacity: .9;  transform: translateX(4px); }
+  37% { opacity: 0; }
+  63% { opacity: 1;   transform: translateX(-4px); }
+  65% { opacity: .9;  transform: translateX(5px); }
+  67% { opacity: 0; }
+  87% { opacity: .9;  transform: translateX(-4px); }
+  91% { opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Thread principal livre em idle
+   - O glitch do dragão animava clip-path (só roda na thread principal) com
+     steps() para sempre, forçando um frame principal a 60 Hz mesmo parado,
+     e isso encarecia TODAS as outras animações. Agora só transform (GPU);
+     o recorte durava ~25 ms a cada 7,8 s e não faz falta.
+   - Animações de overlays fechados e do loader ocultos ficam pausadas.
+   -------------------------------------------------------------------------- */
+@keyframes dragonIdleGlitch {
+  0%, 31%, 32%, 74%, 75%, 100% { transform: translate(-50%, -50%); }
+  31.15% { transform: translate(calc(-50% - 3px), -50%) skewX(-1.2deg); }
+  31.4% { transform: translate(calc(-50% + 4px), -50%) skewX(1deg); }
+  31.7% { transform: translate(-50%, -50%); }
+  74.15% { transform: translate(calc(-50% + 3px), -50%); }
+  74.4% { transform: translate(calc(-50% - 2px), -50%) skewX(-.8deg); }
+  74.7% { transform: translate(-50%, -50%); }
+}
+.overlay:not(.open),
+.overlay:not(.open) *,
+.overlay:not(.open) *::before,
+.overlay:not(.open) *::after,
+.boot-loader.is-leaving,
+.boot-loader.is-leaving *,
+.boot-loader.is-leaving::before,
+.boot-loader.is-leaving::after {
+  animation-play-state: paused !important;
+}
+
+/* Pulso do dragão só com opacity (GPU). Antes o keyframe animava `filter` com
+   drop-shadow de até 56px, que não é compositado: mantinha frames na thread
+   principal a 60 Hz o tempo todo, mesmo com o jogo parado. O brilho agora é
+   fixo num valor intermediário e a intensidade do pulso vem da opacity. */
+.dragon-mark {
+  filter: brightness(1.25) saturate(1.4) drop-shadow(0 0 8px #00bfff) drop-shadow(0 0 22px #0077ff);
+}
+@keyframes dragonIdlePulse {
+  0%, 58%, 100% { opacity: .62; }
+  63% { opacity: 1; }
+  67% { opacity: .74; }
+  72% { opacity: .98; }
+  77% { opacity: .66; }
+}

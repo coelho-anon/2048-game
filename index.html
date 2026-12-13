@@ -213,6 +213,11 @@
         ><button class="tool primary" id="confirmAccept" type="button">CONFIRMAR</button>
       </div>
     </div>
+    <!-- Cutscenes de primeira fusão (64/128/256/512): cada uma roda isolada num iframe e é destruída ao fim. -->
+    <div id="cutsceneLayer" hidden>
+      <iframe id="cutsceneFrame" title="Cutscene" sandbox="allow-scripts" src="about:blank"></iframe>
+      <button id="cutsceneSkip" type="button" aria-label="Pular cutscene">PULAR ›</button>
+    </div>
     <script src="nickname-filter.js" defer></script>
     <script src="game.js" defer></script>
   </body>
