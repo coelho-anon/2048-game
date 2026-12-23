@@ -4829,3 +4829,48 @@ body.cutscene-on .stage *::after {
   72% { opacity: .98; }
   77% { opacity: .66; }
 }
+
+/* ===== Modo leve (celular) =====
+   Ativado por game.js com a classe "lite" no <html>.
+   Os :not(#_) só aumentam a especificidade para vencer os !important anteriores. */
+html.lite:not(#_):not(#_) *,
+html.lite:not(#_):not(#_) *::before,
+html.lite:not(#_):not(#_) *::after {
+  /* Desfoque em tempo real é um dos efeitos mais caros em celular. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  /* Animações decorativas tocam uma vez em vez de rodar para sempre. */
+  animation-iteration-count: 1 !important;
+  mix-blend-mode: normal !important;
+}
+/* Camadas ambientes que se redesenham o tempo todo ficam estáticas. */
+html.lite:not(#_):not(#_) .camera-rig,
+html.lite:not(#_):not(#_) [class*="dragon"] {
+  animation: none !important;
+  will-change: auto !important;
+}
+/* Sombras, brilhos e filtros animados forçam repintura a cada quadro. */
+html.lite:not(#_):not(#_) *,
+html.lite:not(#_):not(#_) *::before,
+html.lite:not(#_):not(#_) *::after {
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+/* No tabuleiro sobram só os movimentos da própria peça. */
+html.lite:not(#_):not(#_) .board *::before,
+html.lite:not(#_):not(#_) .board *::after,
+html.lite:not(#_):not(#_) .merge-level-aura,
+html.lite:not(#_):not(#_) .camera-lens {
+  display: none !important;
+}
+html.lite:not(#_):not(#_) .board,
+html.lite:not(#_):not(#_) .cell {
+  animation: none !important;
+}
+/* Destaque estático para peças vizinhas iguais e para os botões selecionados. */
+html.lite:not(#_):not(#_) .tile.neighbor-electric,
+html.lite:not(#_):not(#_) .crosshair-selected {
+  outline: 2px solid #eaffff !important;
+  outline-offset: -3px;
+}
