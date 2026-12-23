@@ -10,6 +10,11 @@
     spaceCtx = spaceCanvas.getContext("2d");
   // Esta branch é dedicada a celulares: não carrega perfis de desktop/tablet.
   const mobilePerformance = true;
+  // Modo leve: liga sozinho em telas de toque. ?lite=1 força; ?lite=0 desliga.
+  const liteParam = new URLSearchParams(location.search).get("lite");
+  const lite = liteParam === "1" ||
+    (liteParam !== "0" && matchMedia("(pointer: coarse)").matches);
+  document.documentElement.classList.toggle("lite", lite);
   // Menor resolução interna no mobile reduz o custo dos canvases sem alterar o layout.
   // Mantém a nitidez original; reduzimos trabalho redundante, não a qualidade.
   const renderScale = mobilePerformance
@@ -22,8 +27,8 @@
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
-  const particleLimit = mobilePerformance ? 96 : 280;
-  const shardLimit = mobilePerformance ? 56 : 144;
+  const particleLimit = lite ? 40 : mobilePerformance ? 96 : 280;
+  const shardLimit = lite ? 20 : mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
   let ambientEmberCount = 0;
   let lastCameraZoom = 1;
@@ -717,7 +722,7 @@
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
-    if (stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
+    if (!lite && stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
       ambientEmberCount < 7 && Math.random() < 0.055) {
       const ember = document.createElement("i");
       const size = 14 + Math.random() * 11;
@@ -822,7 +827,8 @@
     }
     floats.length = write;
     ctx.globalAlpha = 1;
-    if (shards.length || particles.length || floats.length || stage.classList.contains("frenzy")) ensureFXAnimation();
+    if (shards.length || particles.length || floats.length || (!lite && stage.classList.contains("frenzy"))) ensureFXAnimation();
+    else lastFxFrame = 0;
   }
   // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
   function getParticleSprite(color, size) {
@@ -953,7 +959,7 @@
         [
           {
             transform: `translate(${dx}px,${dy}px)`,
-            filter: "brightness(1.25)",
+            ...(lite ? {} : { filter: "brightness(1.25)" }),
           },
           {
             transform: `translate(${dx * 0.58}px,${dy * 0.58}px)`,
@@ -963,7 +969,7 @@
           },
           {
             transform: "translate(0,0)",
-            filter: "brightness(1)",
+            ...(lite ? {} : { filter: "brightness(1)" }),
           },
         ],
         {
