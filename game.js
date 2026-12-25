@@ -27,8 +27,8 @@
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
-  const particleLimit = lite ? 40 : mobilePerformance ? 96 : 280;
-  const shardLimit = lite ? 20 : mobilePerformance ? 56 : 144;
+  const particleLimit = lite ? 56 : mobilePerformance ? 96 : 280;
+  const shardLimit = lite ? 30 : mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
   let ambientEmberCount = 0;
   let lastCameraZoom = 1;
@@ -88,7 +88,8 @@
     rivalryOverlay.setAttribute("role", "status");
     rivalryOverlay.setAttribute("aria-live", "polite");
     rivalryOverlay.setAttribute("aria-atomic", "true");
-    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><img class="skull-art skull-group" src="assets/skulls/war-born.svg" alt=""><img class="skull-art skull-top10" src="assets/skulls/null-saint.svg" alt=""><img class="skull-art skull-top3" src="assets/skulls/the-sovereign.svg" alt=""></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
+    const ext = lite ? ".png" : ".svg"; // PNG já vem com o brilho: nada de desfoque ao vivo
+    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><img class="skull-art skull-group" src="assets/skulls/war-born' + ext + '" alt=""><img class="skull-art skull-top10" src="assets/skulls/null-saint' + ext + '" alt=""><img class="skull-art skull-top3" src="assets/skulls/the-sovereign' + ext + '" alt=""></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
     document.body.appendChild(rivalryOverlay);
     return rivalryOverlay;
   }
@@ -97,11 +98,11 @@
     if (!rain) { rain = document.createElement("div"); rain.id = "hackerThreatRain"; rain.className = "hacker-threat-rain"; rain.setAttribute("aria-hidden", "true"); document.body.appendChild(rain); }
     rain.replaceChildren();
     const glyphs = "01アイウエオ<>[]{}#$%";
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (lite ? 8 : 14); i++) {
       const column = document.createElement("span");
       let stream = "";
       for (let j = 0; j < 7; j++) stream += glyphs[(i * 7 + j * 11) % glyphs.length] + "\n";
-      column.textContent = stream; column.style.left = (3 + i * 7.1) + "%";
+      column.textContent = stream; column.style.left = (3 + i * (lite ? 12.5 : 7.1)) + "%";
       column.style.animationDelay = ((i % 5) * -0.13) + "s"; column.style.animationDuration = (1.7 + (i % 4) * .16) + "s";
       rain.appendChild(column);
     }
@@ -447,7 +448,7 @@
     }
     lastCameraZoom = zoom;
     stage.style.setProperty("--camera-zoom", zoom.toFixed(3));
-    if (zoom > 1.015 && !continueOverlay.classList.contains("open") && !overlay.classList.contains("open")) {
+    if (!lite && zoom > 1.015 && !continueOverlay.classList.contains("open") && !overlay.classList.contains("open")) {
       requestAnimationFrame(() => {
         const boardRect = boardEl.getBoundingClientRect();
         const delta = boardRect.top + boardRect.height / 2 - window.innerHeight / 2;
@@ -722,8 +723,8 @@
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
-    if (!lite && stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
-      ambientEmberCount < 7 && Math.random() < 0.055) {
+    if (stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
+      ambientEmberCount < (lite ? 3 : 7) && Math.random() < 0.055) {
       const ember = document.createElement("i");
       const size = 14 + Math.random() * 11;
       const height = size * (1.75 + Math.random() * 0.9);
@@ -827,7 +828,7 @@
     }
     floats.length = write;
     ctx.globalAlpha = 1;
-    if (shards.length || particles.length || floats.length || (!lite && stage.classList.contains("frenzy"))) ensureFXAnimation();
+    if (shards.length || particles.length || floats.length || stage.classList.contains("frenzy")) ensureFXAnimation();
     else lastFxFrame = 0;
   }
   // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
@@ -937,6 +938,53 @@
       cameraHoldTimer = setTimeout(() => stage.classList.remove("shake", "hard"), 620);
     }
   }
+  // No toque, as duas peças deslizam até se encontrar e só então viram a soma.
+  const SLIDE_MS = lite ? 220 : 350;
+  let pendingMerge = null;
+  function flushMerge() {
+    if (!pendingMerge) return;
+    const { timer, finish } = pendingMerge;
+    pendingMerge = null;
+    clearTimeout(timer);
+    finish();
+  }
+  function stageMerge(events, impact) {
+    if (!cellBox || cellBox.length !== N * N) measureBoard();
+    const parts = events.map((e) => {
+      const index = e.r * N + e.c, node = tileNodes[index], to = cellBox[index];
+      node.motionLayer.style.visibility = "hidden";
+      const ghosts = [e.a, e.b].map((src) => {
+        const ghost = document.createElement("div"),
+          tile = document.createElement("div"),
+          label = document.createElement("span");
+        ghost.className = "tile-motion merge-ghost";
+        tile.className = "tile " + (src.v <= 2048 ? "v" + src.v : "high");
+        label.className = "tile-label";
+        label.textContent = label.dataset.value = tile.dataset.value = String(src.v);
+        tile.appendChild(label);
+        ghost.appendChild(tile);
+        boardCells[index].appendChild(ghost);
+        const from = cellBox[src.r * N + src.c];
+        ghost.animate(
+          [{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px)` }, { transform: "translate(0,0)" }],
+          { duration: SLIDE_MS, easing: "cubic-bezier(.45,0,.75,.6)", fill: "both" },
+        );
+        return ghost;
+      });
+      return { e, index, node, ghosts };
+    });
+    const finish = () => {
+      parts.forEach(({ e, index, node, ghosts }) => {
+        ghosts.forEach((ghost) => ghost.remove());
+        node.motionLayer.style.visibility = "";
+        boardCells[index].classList.add("merge-heat");
+        node.tile.classList.add("merge", "merge-impact", "merge-tier-" + mergeTier(e.value));
+        if (e.critical) node.tile.classList.add("critical-merge");
+      });
+      impact();
+    };
+    pendingMerge = { finish, timer: setTimeout(flushMerge, SLIDE_MS) };
+  }
   function animateTileMoves(moves, dir) {
     // Geometria vem do cache (measureBoard): nenhuma leitura de layout aqui.
     if (!cellBox || cellBox.length !== N * N) measureBoard();
@@ -973,7 +1021,7 @@
           },
         ],
         {
-          duration: 350,
+          duration: SLIDE_MS,
           easing: "cubic-bezier(.22,.78,.24,1)",
           fill: "none",
         },
@@ -1119,6 +1167,7 @@
   // Calcula e aplica um movimento completo, incluindo merges e combos.
   function move(dir) {
     if (!gameStarted || busy || overlay.classList.contains("open")) return;
+    flushMerge(); // um novo gesto conclui a fusão anterior na hora
     const next = empty(),
       merged = [],
       events = [],
@@ -1223,33 +1272,40 @@
     if (hadMerge) { combo += 1; comboGraceUsed = false; }
     else if (moved && combo >= 3 && !comboGraceUsed) { comboGraceUsed = true; }
     else { combo = 0; comboGraceUsed = false; }
-    // Agrupa leituras geométricas: vários merges no mesmo turno não
-    // devem provocar leituras repetidas de layout no caminho crítico do toque.
-    const mergeLayout = events.length ? {
-      stageRect: stage.getBoundingClientRect(),
-      scoreRect: scoreEl.getBoundingClientRect(),
-    } : null;
-    const mergeCenters = new Map();
-    events.forEach((e) => {
-      const key = e.r + ":" + e.c;
-      if (!mergeCenters.has(key)) mergeCenters.set(key, cellCenter(e.r, e.c));
-      const dp = mergeCenters.get(key);
-      explodeBlock(dp.x, dp.y, e.value);
-      floatScore(dp.x, dp.y, e.reward, e.value, e.critical);
-      feedScore(dp.x, dp.y, mergeLayout);
-    });
+    const playImpactEffects = () => {
+      // Agrupa leituras geométricas: vários merges no mesmo turno não
+      // devem provocar leituras repetidas de layout no caminho crítico do toque.
+      const mergeLayout = events.length ? {
+        stageRect: stage.getBoundingClientRect(),
+        scoreRect: scoreEl.getBoundingClientRect(),
+      } : null;
+      const mergeCenters = new Map();
+      events.forEach((e) => {
+        const key = e.r + ":" + e.c;
+        if (!mergeCenters.has(key)) mergeCenters.set(key, cellCenter(e.r, e.c));
+        const dp = mergeCenters.get(key);
+        explodeBlock(dp.x, dp.y, e.value);
+        floatScore(dp.x, dp.y, e.reward, e.value, e.critical);
+        feedScore(dp.x, dp.y, mergeLayout);
+      });
+    };
+    if (!lite) playImpactEffects();
     addTile();
-    render(merged, previousMatchCells);
+    render(lite ? [] : merged, previousMatchCells);
     animateTileMoves(tileMoves, dir);
     animatePathAndImpact(tileMoves, dir);
     updateUI();
     statusEl.textContent = hadMerge
       ? "FUSÃO DETECTADA"
       : "MOVIMENTO REGISTRADO";
-    if (hadMerge) {
+    const hit = () => {
       stage.classList.remove("merge-flash");
       requestAnimationFrame(() => stage.classList.add("merge-flash"));
       shake(combo >= 3 || events.length > 1 || events.some((e) => e.value >= 64), true);
+    };
+    if (hadMerge) {
+      if (lite) stageMerge(events, () => { playImpactEffects(); hit(); });
+      else hit();
       if (combo >= 2) {
         showCombo();
         cyberBonus(gained);
@@ -1260,6 +1316,7 @@
     if (combo >= 3) stage.style.setProperty("--frenzy", "1");
     // Cutscene de primeira vez na run (64/128/256/512). Se a partida acabou
     // nessa mesma jogada, o game over espera a cena terminar.
+    prefetchCutscenes();
     const fresh = cutscenesToPlay(events);
     if (fresh.length) queueCutscenes(fresh);
     else if (!canMove()) setTimeout(startGameOver, 350);
@@ -1299,9 +1356,56 @@
     cutsceneActive = true;
     document.body.classList.add("cutscene-on");
     layer.hidden = false;
+    if (lite) return playCutsceneVideo(layer, frame, value);
     frame.onload = () => layer.classList.add("is-ready");
     frame.src = CUTSCENES[value].src;
     cutsceneTimer = setTimeout(finishCutscene, CUTSCENES[value].ms);
+  }
+  let cutsceneVideo = null;
+  const videoSrc = (value) =>
+    CUTSCENES[value].src.replace("cutscenes/", "cutscenes/video/").replace(".html", ".mp4");
+  // No celular a cena é um vídeo gravado (tools/gravar-cutscenes.js): só reproduzir.
+  function playCutsceneVideo(layer, frame, value) {
+    if (!cutsceneVideo) {
+      cutsceneVideo = document.createElement("video");
+      cutsceneVideo.muted = true;
+      cutsceneVideo.playsInline = true;
+      cutsceneVideo.preload = "auto";
+      layer.insertBefore(cutsceneVideo, frame);
+    }
+    frame.hidden = true;
+    cutsceneVideo.hidden = false;
+    cutsceneVideo.onplaying = () => {
+      layer.classList.add("is-ready");
+      clearTimeout(cutsceneTimer); // rede lenta não corta a cena no meio
+      cutsceneTimer = setTimeout(finishCutscene, CUTSCENES[value].ms + 8000);
+    };
+    cutsceneVideo.onended = cutsceneVideo.onerror = finishCutscene;
+    cutsceneVideo.src = videoSrc(value);
+    cutsceneTimer = setTimeout(finishCutscene, 8000);
+    cutsceneVideo.play().catch(finishCutscene);
+  }
+  function stopCutsceneVideo() {
+    if (!cutsceneVideo) return;
+    cutsceneVideo.onplaying = cutsceneVideo.onended = cutsceneVideo.onerror = null;
+    cutsceneVideo.pause();
+    cutsceneVideo.removeAttribute("src");
+    cutsceneVideo.load();
+    cutsceneVideo.hidden = true;
+  }
+  // Baixa o vídeo com antecedência, quando o tabuleiro chega na metade do marco.
+  const prefetchedCutscenes = new Set();
+  function prefetchCutscenes() {
+    if (!lite || cutscenesReduced()) return;
+    const top = Math.max(...grid.flat());
+    Object.keys(CUTSCENES).map(Number).forEach((value) => {
+      if (top * 2 < value || prefetchedCutscenes.has(value)) return;
+      prefetchedCutscenes.add(value);
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.href = videoSrc(value);
+      document.head.appendChild(link);
+    });
   }
   function finishCutscene() {
     if (!cutsceneActive) return;
@@ -1314,6 +1418,7 @@
       cutsceneCleanTimer = 0;
       frame.onload = null;
       frame.src = "about:blank"; // destrói o loop da cena
+      stopCutsceneVideo();
       layer.hidden = true;
       runNextCutscene();
     }, 320);
@@ -1332,6 +1437,7 @@
     clearTimeout(cutsceneCleanTimer);
     cutsceneStartTimer = cutsceneCleanTimer = 0;
     cutsceneActive = false;
+    stopCutsceneVideo();
     const layer = document.getElementById("cutsceneLayer"),
       frame = document.getElementById("cutsceneFrame");
     if (layer) {
@@ -2364,8 +2470,6 @@
       move(map[e.key]);
     }
   });
-  // O gesto é tratado apenas no tabuleiro. Isso evita interceptar toques
-  // em toda a página e deixa os controles externos livres para o navegador.
   let start = null;
   const SWIPE_THRESHOLD = 12;
   function finishSwipe(e) {
@@ -2380,21 +2484,25 @@
     move(direction);
     return true;
   }
-  boardEl.addEventListener("pointerdown", (e) => {
+  // O gesto pode começar em qualquer lugar da tela, menos em botões e janelas.
+  const swipeBlocked = (target) =>
+    target.closest?.("input,textarea,select,.overlay,#cutsceneLayer") ||
+    !confirmMenu.hidden ||
+    document.querySelector(".overlay.open");
+  document.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
-    if (start) return;
+    if (start || swipeBlocked(e.target)) return;
     start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
-    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
   }, { passive: true });
-  boardEl.addEventListener("pointermove", (e) => {
+  document.addEventListener("pointermove", (e) => {
     if (!start || e.pointerId !== start.pointerId) return;
     finishSwipe(e);
   }, { passive: true });
-  boardEl.addEventListener("pointerup", (e) => {
+  document.addEventListener("pointerup", (e) => {
     finishSwipe(e);
     if (start && e.pointerId === start.pointerId) start = null;
   }, { passive: true });
-  boardEl.addEventListener("pointercancel", (e) => {
+  document.addEventListener("pointercancel", (e) => {
     if (start && e.pointerId === start.pointerId) start = null;
   });
   window.addEventListener("blur", () => { start = null; });
@@ -2421,6 +2529,7 @@
     const loader = document.getElementById("bootLoader");
     const startedAt = performance.now();
     const minDisplayTime = 350;
+    if (lite) ensureRivalryOverlay(); // decodifica as caveiras antes da partida
     const imagesReady = Promise.all(
       [...document.images].map((img) => {
         if (img.complete) return Promise.resolve();
