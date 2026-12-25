@@ -4831,78 +4831,77 @@ body.cutscene-on .stage *::after {
 }
 
 /* ===== Modo leve (celular) =====
-   Ativado por game.js com a classe "lite" no <html>. O visual é o mesmo do PC;
-   saem só o desfoque em tempo real e o movimento ambiente constante.
+   Ativado por game.js com a classe "lite" no <html>. Regra: no celular só se
+   move com transform e opacity. Sem sombra, filtro, mistura ou desfoque.
    Os :not(#_) aumentam a especificidade para vencer os !important anteriores. */
 html.lite:not(#_):not(#_) *,
 html.lite:not(#_):not(#_) *::before,
 html.lite:not(#_):not(#_) *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  mix-blend-mode: normal !important;
   animation-iteration-count: 1 !important;
+  will-change: auto !important;
 }
-/* No tabuleiro, nada anima sombra ou filtro (repinta a cada quadro). O brilho
-   fica fixo e o impacto é refeito abaixo só com transform e opacity. */
+html.lite:not(#_):not(#_) .camera-rig,
+html.lite:not(#_):not(#_) .stage,
 html.lite:not(#_):not(#_) .board,
 html.lite:not(#_):not(#_) .board *,
 html.lite:not(#_):not(#_) .board *::before,
 html.lite:not(#_):not(#_) .board *::after {
   animation: none !important;
-  filter: none !important;
 }
+/* Camadas decorativas que o celular não precisa compor. */
+html.lite:not(#_):not(#_) #spaceFX,
+html.lite:not(#_):not(#_) .dragon-mark,
+html.lite:not(#_):not(#_) .camera-lens,
+html.lite:not(#_):not(#_) .combo-electric-border,
 html.lite:not(#_):not(#_) .merge-level-aura,
-html.lite:not(#_):not(#_) .board.combo-cooling::after,
-html.lite:not(#_):not(#_) .stage.combo-cooling::before {
+html.lite:not(#_):not(#_) .stage::before,
+html.lite:not(#_):not(#_) .stage::after,
+html.lite:not(#_):not(#_) .board::before,
+html.lite:not(#_):not(#_) .board::after,
+html.lite:not(#_):not(#_) .board *::before,
+html.lite:not(#_):not(#_) .board *::after {
   display: none !important;
 }
-/* Peças vizinhas iguais continuam pulsando. */
-html.lite:not(#_):not(#_) .board .tile.neighbor-electric::before,
-html.lite:not(#_):not(#_) .board .cell.match-active::before {
-  animation: neighborArc 1.35s ease-out infinite !important;
+/* Peças vizinhas iguais e botão selecionado: contorno fixo. */
+html.lite:not(#_):not(#_) .tile.neighbor-electric,
+html.lite:not(#_):not(#_) .crosshair-selected {
+  outline: 2px solid #eaffff !important;
+  outline-offset: -3px;
 }
-/* Impacto da fusão: quanto maior a peça, maior o estouro. */
+/* Impacto da fusão: um pulo e um anel, só transform e opacity. */
 html.lite:not(#_):not(#_) .board .tile.merge-impact {
-  --pop: 1.2;
-  animation: litePop .34s cubic-bezier(.2,.8,.3,1) !important;
+  --pop: 1.18;
+  animation: litePop .24s ease-out !important;
 }
-html.lite:not(#_):not(#_) .board .tile.merge-tier-2 { --pop: 1.27; }
-html.lite:not(#_):not(#_) .board .tile.merge-tier-3 { --pop: 1.34; }
-html.lite:not(#_):not(#_) .board .tile.merge-tier-4 { --pop: 1.42; }
+html.lite:not(#_):not(#_) .board .tile.merge-tier-2 { --pop: 1.24; }
+html.lite:not(#_):not(#_) .board .tile.merge-tier-3 { --pop: 1.3; }
+html.lite:not(#_):not(#_) .board .tile.merge-tier-4 { --pop: 1.38; }
 html.lite:not(#_):not(#_) .board .cell.merge-heat::after {
   content: "";
-  display: block;
+  display: block !important;
   position: absolute;
-  inset: -4px;
+  inset: -3px;
   border: 3px solid #fff;
   border-radius: 12px;
   background: none;
-  box-shadow: 0 0 12px #ff5cba;
   opacity: 0;
   pointer-events: none;
-  animation: liteRing .4s ease-out !important;
+  animation: liteRing .3s ease-out !important;
 }
 @keyframes litePop {
-  0% { transform: scale(.86); }
-  45% { transform: scale(var(--pop)); }
-  72% { transform: scale(.96); }
+  0% { transform: scale(.88); }
+  50% { transform: scale(var(--pop)); }
   100% { transform: scale(1); }
 }
 @keyframes liteRing {
-  0% { opacity: 1; transform: scale(.85); }
-  100% { opacity: 0; transform: scale(1.3); }
-}
-/* Câmera ambiente parada; o dragão fica fixo, com o brilho original. */
-html.lite:not(#_):not(#_) .camera-rig:not(.blocked-screen-shake),
-html.lite:not(#_):not(#_) .dragon-mark {
-  animation: none !important;
-  will-change: auto !important;
-}
-/* Ameaças: o brilho já está dentro do PNG das caveiras. */
-html.lite:not(#_):not(#_) .rivalry-skull,
-html.lite:not(#_):not(#_) .rivalry-skull img,
-html.lite:not(#_):not(#_) .hacker-threat-rain span {
-  filter: none !important;
-  text-shadow: none !important;
+  0% { opacity: 1; transform: scale(.9); }
+  100% { opacity: 0; transform: scale(1.25); }
 }
 .merge-ghost { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 #cutsceneLayer video {

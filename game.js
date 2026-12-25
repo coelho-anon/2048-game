@@ -27,8 +27,8 @@
     spaceGridDpr = 0;
   const shardSpriteCache = new Map();
   const particleSpriteCache = new Map();
-  const particleLimit = lite ? 56 : mobilePerformance ? 96 : 280;
-  const shardLimit = lite ? 30 : mobilePerformance ? 56 : 144;
+  const particleLimit = lite ? 16 : mobilePerformance ? 96 : 280;
+  const shardLimit = lite ? 0 : mobilePerformance ? 56 : 144;
   let activeScoreFeeds = 0;
   let ambientEmberCount = 0;
   let lastCameraZoom = 1;
@@ -71,45 +71,10 @@
   let comboCoolingTimer = 0;
   let initialBootComplete = false;
   let startGlitchTimer = 0;
-  let rivalryTargets = [];
-  let rivalryFired = new Set();
-  let rivalryOverlay = null;
-  let rivalryHideTimer = 0;
-  let rivalryLastScore = 0;
-  let hackerRainTimer = 0;
   let blockedMoveTimer = 0;
   let profanityToastTimer = 0;
   let lastProfanityToastAt = 0;
   let gameStarted = false;
-  function ensureRivalryOverlay() {
-    if (rivalryOverlay) return rivalryOverlay;
-    rivalryOverlay = document.createElement("div");
-    rivalryOverlay.className = "rivalry-alert";
-    rivalryOverlay.setAttribute("role", "status");
-    rivalryOverlay.setAttribute("aria-live", "polite");
-    rivalryOverlay.setAttribute("aria-atomic", "true");
-    const ext = lite ? ".png" : ".svg"; // PNG já vem com o brilho: nada de desfoque ao vivo
-    rivalryOverlay.innerHTML = '<span class="rivalry-kicker">IMPACT RANKING · SCAN</span><span class="rivalry-skull" aria-hidden="true"><img class="skull-art skull-group" src="assets/skulls/war-born' + ext + '" alt=""><img class="skull-art skull-top10" src="assets/skulls/null-saint' + ext + '" alt=""><img class="skull-art skull-top3" src="assets/skulls/the-sovereign' + ext + '" alt=""></span><strong class="rivalry-title"></strong><span class="rivalry-subtitle"></span><strong class="rivalry-ranking"></strong>';
-    document.body.appendChild(rivalryOverlay);
-    return rivalryOverlay;
-  }
-  function playHackerRain() {
-    let rain = document.getElementById("hackerThreatRain");
-    if (!rain) { rain = document.createElement("div"); rain.id = "hackerThreatRain"; rain.className = "hacker-threat-rain"; rain.setAttribute("aria-hidden", "true"); document.body.appendChild(rain); }
-    rain.replaceChildren();
-    const glyphs = "01アイウエオ<>[]{}#$%";
-    for (let i = 0; i < (lite ? 8 : 14); i++) {
-      const column = document.createElement("span");
-      let stream = "";
-      for (let j = 0; j < 7; j++) stream += glyphs[(i * 7 + j * 11) % glyphs.length] + "\n";
-      column.textContent = stream; column.style.left = (3 + i * (lite ? 12.5 : 7.1)) + "%";
-      column.style.animationDelay = ((i % 5) * -0.13) + "s"; column.style.animationDuration = (1.7 + (i % 4) * .16) + "s";
-      rain.appendChild(column);
-    }
-    rain.classList.remove("is-active"); void rain.offsetWidth; rain.classList.add("is-active");
-    if (hackerRainTimer) clearTimeout(hackerRainTimer);
-    hackerRainTimer = window.setTimeout(() => { rain.classList.remove("is-active"); rain.replaceChildren(); hackerRainTimer = 0; }, 2500);
-  }
   function spawnRankingEmbers() {
     stopRankingEmbers();
     if (!rankingOverlay.classList.contains("open")) return;
@@ -136,115 +101,11 @@
   function stopRankingEmbers() {
     rankingOverlay.querySelector(".ranking-embers")?.remove();
   }
-  function renderRivalryMarkers() {
-    const track = document.getElementById("rivalryMarkers"); if (!track) return; track.replaceChildren();
-    const upcoming = rivalryTargets.filter((target) => !rivalryFired.has(target.id) && target.trigger > score).slice(0, 6);
-    const next = upcoming[0]; const scaleMax = Math.max(best || 0, next ? next.trigger * 1.12 : 1, score || 1);
+  function renderScoreProgress() {
+    const scaleMax = Math.max(best || 0, score || 0, 1);
     scoreProgressFill.style.transform = "scaleX(" + Math.min(1, score / scaleMax) + ")";
-    const record = document.querySelector(".record-marker"); if (record) record.style.left = Math.min(100, (best / scaleMax) * 100) + "%";
-    upcoming.forEach((target) => { const marker = document.createElement("i"); marker.className = "rivalry-progress-marker marker-" + target.type; marker.style.left = Math.min(99, (target.trigger / scaleMax) * 100) + "%"; marker.title = target.title + " · " + target.trigger.toLocaleString("pt-BR") + " pontos"; marker.dataset.score = target.trigger.toLocaleString("pt-BR"); track.appendChild(marker); });
-  }
-  function prepareRivalryTargets(rows) {
-    const sorted = rows.map((row) => ({ nickname: row.nickname || "PLAYER", score: Number(row.score) || 0 }))
-      .filter((row) => row.score > 1000).sort((a, b) => b.score - a.score);
-    const targets = [];
-    // Agrupa adversários próximos em blocos de pontuação, evitando alertas individuais.
-    let group = [];
-    const flushGroup = () => {
-      if (group.length >= 2) {
-        const floor = group[group.length - 1].score;
-        targets.push({
-          id: "group-" + floor,
-          trigger: Math.max(1001, Math.round(floor - Math.max(180, floor * .045))),
-          title: "AMEAÇA ENCONTRADA",
-          subtitle: group.length + " JOGADORES NO SEU ALCANCE",
-          type: "group",
-          rating: Math.floor(floor / 100) * 100,
-        });
-      }
-      group = [];
-    };
-    sorted.slice(10).forEach((row) => {
-      if (group.length && group[group.length - 1].score - row.score > Math.max(260, group[0].score * .12)) flushGroup();
-      group.push(row);
-    });
-    flushGroup();
-    const special = [
-      { index: 9, id: "top10", title: "TOP 10 NO RADAR", subtitle: "VOCÊ ESTÁ PRESTES A INVADIR O TOP 10", type: "top10" },
-      { index: 2, id: "top3", title: "O PÓDIO ESTÁ AO ALCANCE", subtitle: "MAIS UM AVANÇO E VOCÊ DISPUTA O TOP 3", type: "top3" },
-      { index: 0, id: "top1", title: "O TRONO ESTÁ EM RISCO", subtitle: "O PRIMEIRO LUGAR SENTIU SUA PRESENÇA", type: "top1" },
-    ];
-    special.forEach((item) => {
-      const row = sorted[item.index];
-      if (!row) return;
-      const windowSize = Math.max(220, row.score * .035);
-      targets.push({
-        id: item.id,
-        trigger: Math.max(1001, Math.round(row.score - windowSize)),
-        title: item.title,
-        subtitle: item.subtitle,
-        type: item.type,
-      });
-    });
-    rivalryTargets = targets.sort((a, b) => a.trigger - b.trigger);
-    const info = document.getElementById("bootRivalryInfo");
-    renderRivalryMarkers();
-    if (info) {
-      const top10 = sorted[9];
-      info.textContent = sorted.length
-        ? (targets.filter((item) => item.type === "group").length + " GRUPOS RIVAIS MAPEADOS" +
-          (top10 ? " · TOP 10: " + top10.score.toLocaleString("pt-BR") + " PTS" : ""))
-        : "ANÁLISE DE RIVAIS AGUARDANDO DADOS";
-    }
-  }
-  function playRivalryAlert(target) {
-    const el = ensureRivalryOverlay();
-    if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
-    el.className = "rivalry-alert rivalry-" + target.type;
-    el.querySelector(".rivalry-title").textContent = target.title;
-    el.querySelector(".rivalry-subtitle").textContent = target.subtitle;
-    const ranking = el.querySelector(".rivalry-ranking");
-    ranking.textContent = target.rating
-      ? "RANKING DA FAIXA · " + target.rating.toLocaleString("pt-BR") + " DE RATING"
-      : "";
-    el.classList.remove("show-ranking", "is-fading");
-    void el.offsetWidth;
-    el.classList.add("is-visible");
-    playHackerRain();
-    if (target.type === "group") {
-      // Caveira por 2,5 s; classificação da faixa por 0,5 s.
-      rivalryHideTimer = window.setTimeout(() => {
-        el.classList.add("show-ranking");
-        rivalryHideTimer = window.setTimeout(() => {
-          el.classList.add("is-fading");
-          rivalryHideTimer = window.setTimeout(() => {
-            el.classList.remove("is-visible", "show-ranking", "is-fading");
-          }, 250);
-        }, 500);
-      }, 2500);
-    } else {
-      rivalryHideTimer = window.setTimeout(() => {
-        el.classList.remove("is-visible");
-      }, 1800);
-    }
-  }
-  function checkRivalryProgress() {
-    if (score <= 1000 || !rivalryTargets.length) {
-      rivalryLastScore = score;
-      return;
-    }
-    const crossed = rivalryTargets.filter((target) =>
-      !rivalryFired.has(target.id) &&
-      rivalryLastScore < target.trigger && score >= target.trigger
-    );
-    if (crossed.length) {
-      // Se um movimento ultrapassar vários marcos, exibe apenas o mais importante.
-      const priority = { group: 0, top10: 1, top3: 2, top1: 3 };
-      const target = crossed.sort((a, b) => priority[b.type] - priority[a.type])[0];
-      crossed.forEach((item) => rivalryFired.add(item.id));
-      playRivalryAlert(target);
-    }
-    rivalryLastScore = score;
+    const record = document.querySelector(".record-marker");
+    if (record) record.style.left = Math.min(100, (best / scaleMax) * 100) + "%";
   }
   function playBlockedMoveGlitch(direction) {
     boardEl.classList.remove("blocked-move-glitch", "blocked-left", "blocked-right", "blocked-up", "blocked-down");
@@ -340,12 +201,6 @@
     grid = empty();
     score = 0;
     displayedScore = 0;
-    rivalryFired.clear();
-    rivalryLastScore = 0;
-    if (rivalryHideTimer) clearTimeout(rivalryHideTimer);
-    if (hackerRainTimer) clearTimeout(hackerRainTimer);
-    document.getElementById("hackerThreatRain")?.remove();
-    if (rivalryOverlay) rivalryOverlay.classList.remove("is-visible");
     stopRankingEmbers();
     activeScoreFeeds = 0;
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
@@ -395,7 +250,7 @@
     if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
     const start = displayedScore,
       delta = target - start;
-    if (immediate || !delta) {
+    if (lite || immediate || !delta) {
       displayedScore = target;
       scoreEl.textContent = target;
       return;
@@ -424,8 +279,7 @@
       localStorage.setItem("impact2048-best", best);
     }
     bestEl.textContent = best;
-    checkRivalryProgress();
-    renderRivalryMarkers();
+    renderScoreProgress();
     comboEl.textContent = "COMBO ×" + combo;
     const highComboActive = combo >= 3;
     if (highComboActive) {
@@ -442,7 +296,7 @@
     }
     if (combo >= 2) stage.classList.add("combo-state");
     else if (!stage.classList.contains("combo-cooling")) stage.classList.remove("combo-state");
-    const zoom = Math.min(1.175, 1 + Math.max(0, combo) * 0.0145);
+    const zoom = lite ? 1 : Math.min(1.175, 1 + Math.max(0, combo) * 0.0145);
     if (lastCameraZoom > 1.015 && zoom <= 1.015) {
       restartCssAnimation(boardEl, "camera-return-glitch");
     }
@@ -613,6 +467,7 @@
     if (amount) ensureFXAnimation();
   }
   function explodeBlock(x, y, value) {
+    if (lite) return burst(x, y, mergeColor(value), 6, 5);
     const requestedCount = Math.min(
         mobilePerformance ? 14 : 34,
         (mobilePerformance ? 11 : 24) + Math.floor(Math.log2(value / 2)) * 2,
@@ -691,7 +546,7 @@
   }
   // Um único pulso via compositor substitui dezenas de partículas no canvas.
   function feedScore(x, y, layout = null) {
-    if (activeScoreFeeds >= 4 || document.hidden) return;
+    if (lite || activeScoreFeeds >= 4 || document.hidden) return;
     const sr = layout?.stageRect || stage.getBoundingClientRect(),
       tr = layout?.scoreRect || scoreEl.getBoundingClientRect();
     const sx = sr.left + x, sy = sr.top + y;
@@ -723,7 +578,7 @@
 
     // Brasas de viewport: nascem na borda inferior da tela e cruzam até 70% da altura.
     // São elementos leves animados pelo compositor; não adicionam outro loop de canvas.
-    if (stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
+    if (!lite && stage.classList.contains("frenzy") && lastMove && performance.now() - lastMove >= 900 &&
       ambientEmberCount < (lite ? 3 : 7) && Math.random() < 0.055) {
       const ember = document.createElement("i");
       const size = 14 + Math.random() * 11;
@@ -828,7 +683,7 @@
     }
     floats.length = write;
     ctx.globalAlpha = 1;
-    if (shards.length || particles.length || floats.length || stage.classList.contains("frenzy")) ensureFXAnimation();
+    if (shards.length || particles.length || floats.length || (!lite && stage.classList.contains("frenzy"))) ensureFXAnimation();
     else lastFxFrame = 0;
   }
   // O brilho suave das partículas é rasterizado uma vez e reutilizado nos frames.
@@ -904,6 +759,7 @@
     statusEl.textContent = "DATA UPLINK: BÔNUS +" + bonus;
   }
   function shake(hard, freezeAtImpact = false) {
+    if (lite) return; // sacudir a tela inteira custa caro no celular
     const frozen = getComputedStyle(stage).transform;
     if (cameraHoldTimer) clearTimeout(cameraHoldTimer);
     if (cameraAnimation) cameraAnimation.cancel();
@@ -1039,7 +895,7 @@
         motion.cancel();
       };
       motion.oncancel = cleanTileMotion;
-      const steps = 1;
+      const steps = lite ? 0 : 1;
       for (let i = 0; i < steps && particles.length < particleLimit; i++) {
         const t = i / (steps + 1);
         particles.push({
@@ -1060,6 +916,7 @@
   }
   // Rastro cinético e impacto apenas para peças que realmente percorreram o tabuleiro.
   function animatePathAndImpact(moves, dir) {
+    if (lite) return;
     const leaders = new Map();
     moves.forEach((m) => {
       if (m.from[0] === m.to[0] && m.from[1] === m.to[1]) return;
@@ -1134,7 +991,7 @@
   }
   // Background estático: desenhado uma vez; sem loop de animação ou chuva digital.
   function drawSpace() {
-    if (document.hidden) return;
+    if (lite || document.hidden) return;
     const w = innerWidth, h = innerHeight, dpr = renderScale;
     if (spaceCanvas.width !== Math.round(w * dpr) || spaceCanvas.height !== Math.round(h * dpr)) {
       spaceCanvas.width = Math.round(w * dpr);
@@ -1650,13 +1507,6 @@
     const host = document.getElementById("bootRankList");
     if (!host) return;
     host.replaceChildren();
-    let info = document.getElementById("bootRivalryInfo");
-    if (!info) {
-      info = document.createElement("div");
-      info.id = "bootRivalryInfo";
-      info.className = "boot-rivalry-info";
-      host.parentElement.appendChild(info);
-    }
     rows.slice(0, 3).forEach((row, index) => {
       const item = document.createElement("div");
       item.className = "boot-rank-row rank-top-" + (index + 1);
@@ -1684,7 +1534,6 @@
       rankingLoaded = true;
       await preloadRankingFlags(rankingRowsCache);
       renderBootRanking(rankingRowsCache);
-      prepareRivalryTargets(rankingRowsCache);
       if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       return rankingRowsCache;
     })().catch((error) => {
@@ -2055,7 +1904,6 @@
         rankingLoaded = true;
         await preloadRankingFlags(rankingRowsCache);
         renderBootRanking(rankingRowsCache);
-        prepareRivalryTargets(rankingRowsCache);
         if (rankList) renderRankingRows(rankList, rankingRowsCache, false);
       } catch (error) {
         console.error("Falha ao carregar ranking:", error);
@@ -2246,8 +2094,6 @@
         }
       });
   });
-  let devCodeBuffer = "";
-  const DEV_THREAT_CODE = "KALI2048";
   let cedillaCodeCount = 0;
   let cedillaCodeTimer = 0;
   document.addEventListener("keydown", (event) => {
@@ -2261,37 +2107,14 @@
         if (cedillaCodeTimer) clearTimeout(cedillaCodeTimer);
         cedillaCodeTimer = 0;
         const newGameButton = document.getElementById("new");
-        const pointerOnNewGame = !!newGameButton?.matches(":hover");
-        if (pointerOnNewGame) {
+        if (newGameButton?.matches(":hover")) {
           score = 1;
           busy = false;
           startGameOver();
           statusEl.textContent = "PROTOCOLO Ç · ENCERRAMENTO RÁPIDO";
-        } else {
-          const nextThreat = rivalryTargets.find((target) => !rivalryFired.has(target.id) && target.trigger > score);
-          if (nextThreat) {
-            score = nextThreat.trigger;
-            updateUI(true);
-            statusEl.textContent = "PROTOCOLO Ç · AMEAÇA " + nextThreat.trigger.toLocaleString("pt-BR");
-          } else {
-            showProfanityToast();
-            statusEl.textContent = "NENHUMA AMEAÇA PENDENTE";
-          }
         }
       }
-      return;
     }
-    if (event.key.length !== 1) return;
-    cedillaCodeCount = 0;
-    if (cedillaCodeTimer) clearTimeout(cedillaCodeTimer);
-    cedillaCodeTimer = 0;
-    devCodeBuffer = (devCodeBuffer + event.key.toUpperCase()).slice(-DEV_THREAT_CODE.length);
-    if (devCodeBuffer !== DEV_THREAT_CODE) return;
-    devCodeBuffer = "";
-    const nextThreat = rivalryTargets.find((target) => !rivalryFired.has(target.id) && target.trigger > score);
-    if (!nextThreat) { statusEl.textContent = "NENHUMA AMEAÇA PENDENTE"; return; }
-    score = nextThreat.trigger; updateUI(true);
-    statusEl.textContent = "PROTOCOLO DEV · AMEAÇA " + nextThreat.trigger.toLocaleString("pt-BR");
   });
   document.getElementById("playAgain").addEventListener("click", init);
   document
@@ -2524,12 +2347,31 @@
       drawSpace();
     }
   });
+  // Abra com ?fps=1 para ver, no próprio aparelho, os quadros por segundo e o pior engasgo.
+  if (new URLSearchParams(location.search).get("fps") === "1") {
+    const meter = document.createElement("div");
+    meter.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:2147483647;padding:4px 8px;background:#000;color:#0f0;font:700 13px monospace;pointer-events:none";
+    document.body.appendChild(meter);
+    let frames = 0, worst = 0, last = performance.now(), since = last;
+    const tick = (now) => {
+      frames++;
+      worst = Math.max(worst, now - last);
+      last = now;
+      if (now - since >= 1000) {
+        meter.textContent = (lite ? "LEVE " : "COMPLETO ") + Math.round((frames * 1000) / (now - since)) + " FPS · pior " + Math.round(worst) + " ms";
+        frames = 0;
+        worst = 0;
+        since = now;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   // A partida só fica interativa depois de fontes, imagens e primeiro frame estarem prontos.
   async function bootGame() {
     const loader = document.getElementById("bootLoader");
     const startedAt = performance.now();
     const minDisplayTime = 350;
-    if (lite) ensureRivalryOverlay(); // decodifica as caveiras antes da partida
     const imagesReady = Promise.all(
       [...document.images].map((img) => {
         if (img.complete) return Promise.resolve();
@@ -2584,20 +2426,6 @@
     window.setTimeout(() => {
       init();
       statusEl.textContent = "DESLIZE PARA COMEÇAR";
-      // Preview visual isolado: permite revisar cada identidade sem jogar até o marco do ranking.
-      const skullPreview = new URLSearchParams(window.location.search).get("skullPreview");
-      const skullPreviewTargets = {
-        group: { type: "group", title: "AMEAÇA ENCONTRADA", subtitle: "2 JOGADORES NO SEU ALCANCE", rating: 1200 },
-        top10: { type: "top10", title: "TOP 10 NO RADAR", subtitle: "VOCÊ ESTÁ PRESTES A INVADIR O TOP 10" },
-        top3: { type: "top3", title: "O PÓDIO ESTÁ AO ALCANCE", subtitle: "MAIS UM AVANÇO E VOCÊ DISPUTA O TOP 3" },
-        top1: { type: "top1", title: "O TRONO ESTÁ EM RISCO", subtitle: "O PRIMEIRO LUGAR SENTIU SUA PRESENÇA" }
-      };
-      // Pré-visualização de cutscene: abra o jogo com ?cutscenePreview=64 (ou 128, 256, 512).
-      const cutscenePreview = Number(new URLSearchParams(window.location.search).get("cutscenePreview"));
-      if (CUTSCENES[cutscenePreview]) window.setTimeout(() => queueCutscenes([cutscenePreview]), 1200);
-      if (skullPreviewTargets[skullPreview]) {
-        window.setTimeout(() => playRivalryAlert(skullPreviewTargets[skullPreview]), 950);
-      }
       window.setTimeout(() => {
         loader.classList.add("is-leaving");
         loader.classList.remove("is-launching");
