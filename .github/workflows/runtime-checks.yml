@@ -56,6 +56,16 @@ jobs:
                 await page.goto('file://' + path.resolve('index.html'), {
                   waitUntil: 'domcontentloaded'
                 });
+                if (test.mobile) {
+                  // No celular o jogo está bloqueado: só o aviso aparece e nada carrega.
+                  await page.locator('#mobileBlock').waitFor({ timeout: 10000 });
+                  if (await page.locator('#board .cell').count() || errors.length) {
+                    throw new Error(test.name + ': o jogo não deveria carregar. ' + errors.join(' | '));
+                  }
+                  console.log(test.name + ': aviso de bloqueio exibido.');
+                  await page.close();
+                  continue;
+                }
                 // O jogo aguarda a escolha de tela cheia/janela antes de iniciar.
                 await page.locator('#fullscreenPrompt.open').waitFor({ timeout: 10000 });
                 await page.locator('#skipFullscreen').click({ force: true });
@@ -71,18 +81,6 @@ jobs:
                 for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
                   await page.keyboard.press(key);
                   await page.waitForTimeout(480);
-                }
-
-                if (test.mobile) {
-                  await page.dispatchEvent('body', 'pointerdown', {
-                    pointerId: 7, pointerType: 'touch', isPrimary: true,
-                    clientX: 8, clientY: 8, bubbles: true
-                  });
-                  await page.dispatchEvent('body', 'pointerup', {
-                    pointerId: 7, pointerType: 'touch', isPrimary: true,
-                    clientX: 110, clientY: 8, bubbles: true
-                  });
-                  await page.waitForTimeout(500);
                 }
 
                 if (errors.length) {

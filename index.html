@@ -13,8 +13,58 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="styles.css" />
+    <!-- O jogo ainda só suporta PC: no celular e no tablet ele nem é carregado. -->
+    <script>
+      if (matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent))
+        document.documentElement.classList.add("mobile-blocked");
+    </script>
+    <style>
+      #mobileBlock { display: none; }
+      html.mobile-blocked, html.mobile-blocked body { margin: 0; min-height: 100%; overflow: auto !important; background: #090b14 !important; }
+      html.mobile-blocked body::before, html.mobile-blocked body::after { display: none !important; }
+      html.mobile-blocked body > :not(#mobileBlock) { display: none !important; }
+      html.mobile-blocked #mobileBlock {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 24px;
+        color: #f3f6ff; text-align: center; font: 16px/1.5 "DM Mono", monospace;
+      }
+      #mobileBlock svg { width: min(100%, 340px); height: auto; }
+      #mobileBlock h1 { margin: 0; font: 900 42px/1 "Barlow Condensed", Arial, sans-serif; text-transform: uppercase; }
+      #mobileBlock p { margin: 0; max-width: 340px; color: #b9c4dc; }
+      #mobileBlock .wip { padding: 10px 14px; border: 1px solid #ffe27a; border-radius: 10px; color: #ffe27a; }
+      #mobileBlock button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: #7cf7dc; color: #090b14; font: 700 15px "DM Mono", monospace; }
+    </style>
   </head>
   <body>
+    <main id="mobileBlock">
+      <svg viewBox="0 0 340 170" role="img" aria-label="Celular bloqueado; jogue no computador">
+        <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="12" y="30" width="62" height="112" rx="11" stroke="#7c879e" />
+          <path d="M34 128h18" stroke="#7c879e" />
+          <circle cx="43" cy="82" r="24" fill="#090b14" stroke="#ff4d63" stroke-width="7" />
+          <path d="M26 65l34 34" stroke="#ff4d63" stroke-width="7" />
+          <path d="M92 86h36M114 72l15 14-15 14" stroke="#ffe27a" stroke-width="6" />
+          <rect x="146" y="14" width="182" height="120" rx="11" stroke="#7cf7dc" />
+          <path d="M237 136v18M204 157h66" stroke="#7cf7dc" />
+        </g>
+        <rect x="199" y="36" width="76" height="76" rx="12" fill="#7cf7dc" />
+        <text x="237" y="83" text-anchor="middle" font-family="Arial" font-size="25" font-weight="900" fill="#090b14">2048</text>
+        <circle cx="304" cy="120" r="26" fill="#2fd67b" />
+        <path d="M292 120l9 9 17-18" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h1>Jogue no computador</h1>
+      <p>Por enquanto, o 2048 Impact Edition só funciona no PC.</p>
+      <p class="wip">🛠️ Estamos trabalhando para fazer uma versão mobile.</p>
+      <button type="button" id="copyGameLink">COPIAR LINK PARA ABRIR NO PC</button>
+    </main>
+    <script>
+      document.getElementById("copyGameLink").addEventListener("click", function () {
+        var button = this, url = location.origin + location.pathname;
+        var fail = function () { window.prompt("Copie o link:", url); };
+        if (!navigator.clipboard) return fail();
+        navigator.clipboard.writeText(url).then(function () { button.textContent = "✓ LINK COPIADO"; }, fail);
+      });
+    </script>
     <!-- Abertura de inicialização: mantém o jogo bloqueado até a preparação visual terminar. -->
     <div class="boot-loader" id="bootLoader" role="status" aria-live="polite" aria-label="Carregando jogo">
       <div class="boot-content">
@@ -217,7 +267,14 @@
       <iframe id="cutsceneFrame" title="Cutscene" sandbox="allow-scripts" src="about:blank"></iframe>
       <button id="cutsceneSkip" type="button" aria-label="Pular cutscene">PULAR ›</button>
     </div>
-    <script src="nickname-filter.js" defer></script>
-    <script src="game.js" defer></script>
+    <script>
+      if (!document.documentElement.classList.contains("mobile-blocked"))
+        ["nickname-filter.js", "game.js"].forEach(function (src) {
+          var script = document.createElement("script");
+          script.src = src;
+          script.async = false; // mantém a ordem de execução
+          document.body.appendChild(script);
+        });
+    </script>
   </body>
 </html>

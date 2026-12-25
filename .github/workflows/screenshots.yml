@@ -70,6 +70,16 @@ jobs:
                 timeout: 30000
               });
 
+              if (isMobile) {
+                await page.locator('#mobileBlock').waitFor({ timeout: 15000 });
+                await page.screenshot({ path: 'screenshots/' + name + '.png', fullPage: true });
+                await page.close();
+                console.log(name + ': captura do aviso concluída.');
+                return;
+              }
+
+              await page.locator('#fullscreenPrompt.open').waitFor({ timeout: 15000 });
+              await page.locator('#skipFullscreen').click({ force: true });
               await page.waitForSelector('#board .tile', { timeout: 15000 });
               await page.waitForTimeout(900);
 
