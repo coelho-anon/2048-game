@@ -82,6 +82,8 @@ Cada marco abaixo dispara uma cutscene **uma única vez por partida** (se o mesm
 
 ### Experiência responsiva
 
+> **Versão mobile em desenvolvimento:** por enquanto o jogo só suporta PC. Em celulares e tablets aparece um aviso de bloqueio.
+
 - Layout adaptado para desktop e celulares.
 - Controles por teclado e gestos de deslizar.
 - Efeitos visuais reduzidos em dispositivos móveis para aliviar o processamento.
