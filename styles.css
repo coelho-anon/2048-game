@@ -4831,46 +4831,103 @@ body.cutscene-on .stage *::after {
 }
 
 /* ===== Modo leve (celular) =====
-   Ativado por game.js com a classe "lite" no <html>.
-   Os :not(#_) só aumentam a especificidade para vencer os !important anteriores. */
+   Ativado por game.js com a classe "lite" no <html>. O visual é o mesmo do PC;
+   saem só o desfoque em tempo real e o movimento ambiente constante.
+   Os :not(#_) aumentam a especificidade para vencer os !important anteriores. */
 html.lite:not(#_):not(#_) *,
 html.lite:not(#_):not(#_) *::before,
 html.lite:not(#_):not(#_) *::after {
-  /* Desfoque em tempo real é um dos efeitos mais caros em celular. */
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  /* Animações decorativas tocam uma vez em vez de rodar para sempre. */
   animation-iteration-count: 1 !important;
-  mix-blend-mode: normal !important;
 }
-/* Camadas ambientes que se redesenham o tempo todo ficam estáticas. */
-html.lite:not(#_):not(#_) .camera-rig,
-html.lite:not(#_):not(#_) [class*="dragon"] {
+/* No tabuleiro, nada anima sombra ou filtro (repinta a cada quadro). O brilho
+   fica fixo e o impacto é refeito abaixo só com transform e opacity. */
+html.lite:not(#_):not(#_) .board,
+html.lite:not(#_):not(#_) .board *,
+html.lite:not(#_):not(#_) .board *::before,
+html.lite:not(#_):not(#_) .board *::after {
+  animation: none !important;
+  filter: none !important;
+}
+html.lite:not(#_):not(#_) .merge-level-aura,
+html.lite:not(#_):not(#_) .board.combo-cooling::after,
+html.lite:not(#_):not(#_) .stage.combo-cooling::before {
+  display: none !important;
+}
+/* Peças vizinhas iguais continuam pulsando. */
+html.lite:not(#_):not(#_) .board .tile.neighbor-electric::before,
+html.lite:not(#_):not(#_) .board .cell.match-active::before {
+  animation: neighborArc 1.35s ease-out infinite !important;
+}
+/* Impacto da fusão: quanto maior a peça, maior o estouro. */
+html.lite:not(#_):not(#_) .board .tile.merge-impact {
+  --pop: 1.2;
+  animation: litePop .34s cubic-bezier(.2,.8,.3,1) !important;
+}
+html.lite:not(#_):not(#_) .board .tile.merge-tier-2 { --pop: 1.27; }
+html.lite:not(#_):not(#_) .board .tile.merge-tier-3 { --pop: 1.34; }
+html.lite:not(#_):not(#_) .board .tile.merge-tier-4 { --pop: 1.42; }
+html.lite:not(#_):not(#_) .board .cell.merge-heat::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: -4px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: none;
+  box-shadow: 0 0 12px #ff5cba;
+  opacity: 0;
+  pointer-events: none;
+  animation: liteRing .4s ease-out !important;
+}
+@keyframes litePop {
+  0% { transform: scale(.86); }
+  45% { transform: scale(var(--pop)); }
+  72% { transform: scale(.96); }
+  100% { transform: scale(1); }
+}
+@keyframes liteRing {
+  0% { opacity: 1; transform: scale(.85); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+/* Câmera ambiente parada; o dragão fica fixo, com o brilho original. */
+html.lite:not(#_):not(#_) .camera-rig:not(.blocked-screen-shake),
+html.lite:not(#_):not(#_) .dragon-mark {
   animation: none !important;
   will-change: auto !important;
 }
-/* Sombras, brilhos e filtros animados forçam repintura a cada quadro. */
-html.lite:not(#_):not(#_) *,
-html.lite:not(#_):not(#_) *::before,
-html.lite:not(#_):not(#_) *::after {
+/* Ameaças: o brilho já está dentro do PNG das caveiras. */
+html.lite:not(#_):not(#_) .rivalry-skull,
+html.lite:not(#_):not(#_) .rivalry-skull img,
+html.lite:not(#_):not(#_) .hacker-threat-rain span {
   filter: none !important;
-  box-shadow: none !important;
   text-shadow: none !important;
 }
-/* No tabuleiro sobram só os movimentos da própria peça. */
-html.lite:not(#_):not(#_) .board *::before,
-html.lite:not(#_):not(#_) .board *::after,
-html.lite:not(#_):not(#_) .merge-level-aura,
-html.lite:not(#_):not(#_) .camera-lens {
-  display: none !important;
+.merge-ghost { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+#cutsceneLayer video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #02030a;
 }
-html.lite:not(#_):not(#_) .board,
-html.lite:not(#_):not(#_) .cell {
-  animation: none !important;
-}
-/* Destaque estático para peças vizinhas iguais e para os botões selecionados. */
-html.lite:not(#_):not(#_) .tile.neighbor-electric,
-html.lite:not(#_):not(#_) .crosshair-selected {
-  outline: 2px solid #eaffff !important;
-  outline-offset: -3px;
+/* Qualquer deslize sobre o jogo é uma jogada, sem rolar a página. */
+html.lite, html.lite body { overscroll-behavior: none; }
+html.lite .stage { touch-action: none; }
+/* Celular em pé: tabuleiro embaixo, onde o polegar alcança. */
+@media (orientation: portrait) {
+  html.lite:not(#_) .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 460px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+    touch-action: none;
+  }
+  html.lite:not(#_) .camera-rig { margin-top: auto; }
+  html.lite:not(#_) .help { display: none; }
 }
